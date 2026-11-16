@@ -1,1 +1,1 @@
-# beta-java-project
+# Team Beta Java Project
