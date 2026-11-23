@@ -17,8 +17,10 @@ no database.
 to live in the browser.
 
 The team also plans to use the **AI service of FH Dortmund** instead of `gpt-6-luna`, and has
-confirmed that it **offers an API**. The request format, how to get a key, its limits and
-whether it works outside the campus network are **not known yet**.
+confirmed that it **offers an API**: a vLLM server with an OpenAI-compatible
+`/v1/chat/completions` endpoint, an API key, and two models (`qwen2.5-72b` and
+`qwen2.5-coder-32b`). The address is on the FH's **internal network**, so it is probably reachable
+only from the campus network or the FH VPN (not checked yet). Its limits are not known yet.
 
 Two facts still make this harder than "forward the request":
 
@@ -72,7 +74,8 @@ the result JSON is usable?
 4. The result JSON is **validated against a schema**. On failure, retry once, then return a clear
    error. The validated result is stored with the quiz session.
 5. The AI provider sits **behind an interface**. The first implementation targets the FH Dortmund AI
-   API once its request format and limits are confirmed. A fake implementation is used in tests.
+   through its OpenAI-compatible chat completions API. The address, the key and the model name are
+   configuration (environment variables), never code. A fake implementation is used in tests.
 6. Prompt files are versioned in the repo, and prompt changes go through an MR.
 
 ## Advantages
@@ -90,7 +93,10 @@ the result JSON is usable?
 - The database holds the answers users typed, which are personal data. They need a deletion
   path (see the question page).
 - More code than "forward the request": sessions, an interface, a validator and limits.
-- The FH Dortmund AI may have limits or availability constraints we do not know yet.
+- The FH Dortmund AI runs on the FH's internal network, so the backend (and any demo) must be able
+  to reach it, probably from the campus or the VPN. Its limits are unknown, and an open model may
+  return malformed JSON more often than a commercial one, so validation and one retry matter.
+- The API key is shared, so it must never be committed. Each developer keeps it in their own `.env`.
 
 ## Consequences
 
@@ -108,9 +114,12 @@ the result JSON is usable?
 
 ## Open questions
 
-- FH Dortmund AI (it has an API): which service exactly, the request format (is it
-  OpenAI-compatible?), how to get a key and whether it is personal or for the project, whether it
-  works outside the campus network, and its limits.
+- FH Dortmund AI: whether it is reachable from outside the campus network (VPN), its limits
+  (requests per minute, parallel users), and who may use the shared key.
+- Which model: `qwen2.5-72b` (general, proposed for judging answers) or `qwen2.5-coder-32b`. Test
+  both with sample answers.
+- Whether the server can force valid JSON (vLLM supports structured output), which would make
+  the result validation easier.
 - Streaming the model's reply or waiting for the full answer.
 - How to check that the same answers give the same level.
 - The maximum wait for the next question.
