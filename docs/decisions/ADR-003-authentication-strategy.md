@@ -12,7 +12,7 @@ origin (see [ADR-004](ADR-004-api-design.md)), which affects which options are s
 
 **Scope note (2026-11-23):** the project concept lists registration and login as out of scope
 for the MVP. The team has since decided to include a login, so this ADR is needed. The concept
-document still has to be updated. Whether to use own accounts or an FH Dortmund login is still open.
+document still has to be updated. The team chose own accounts with email and password; an FH Dortmund login may be added later.
 
 ## Problem
 
@@ -81,6 +81,8 @@ kept in a server-side session identified by a session cookie.
   because the SPA handles the login screen itself.
 - Change the session ID after login (Spring Security does this by default) to prevent session
   fixation.
+- **Own accounts (decided 2026-11-23):** users register with an email and a password. An FH
+  Dortmund login may be added later.
 - Still open, decide when building login:
   - Do we need roles? If yes, which ones and what may each do?
   - Self-registration, or accounts created by an admin?
