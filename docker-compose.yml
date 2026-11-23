@@ -1,6 +1,6 @@
 services:
   backend:
-    build: ./java-project
+    build: ./backend
     restart: unless-stopped
 
   frontend:

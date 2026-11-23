@@ -10,3 +10,8 @@ dist/
 # CI caches
 .m2/
 .npm/
+
+# IDE
+.idea/
+*.iml
+.DS_Store

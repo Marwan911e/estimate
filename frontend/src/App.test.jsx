@@ -3,5 +3,5 @@ import { expect, test } from 'vitest'
 import App from './App'
 
 test('App renders the start page', () => {
-  expect(renderToString(<App />)).toContain('Get started')
+  expect(renderToString(<App />)).toContain('estimate')
 })

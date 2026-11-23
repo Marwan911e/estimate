@@ -30,5 +30,5 @@ backend:
     paths:
       - .m2/
   script:
-    - cd java-project
+    - cd backend
     - mvn -B verify  # compiles, runs JUnit tests, builds the .jar
