@@ -1,0 +1,12 @@
+services:
+  backend:
+    build: ./java-project
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${PORT:-8080}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
