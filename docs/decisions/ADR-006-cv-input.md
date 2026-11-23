@@ -1,8 +1,8 @@
 # ADR-006: CV input — optional PDF upload that suggests a category
 
-- **Status:** Proposed (team has not voted yet)
+- **Status:** Accepted (team review pending)
 - **Date:** 2026-11-23
-- **Deciders:** proposed by one team member; the team confirms on the question page (questions c01 to c06)
+- **Deciders:** Option A chosen by one team member; the team confirms on the question page (questions c01 to c06)
 - **Related concepts:** [Prompt injection and untrusted input](../learning/SECURITY_ENGINEERING.md)
 
 ## Context
@@ -41,7 +41,7 @@ untrusted input?
 - Pros: much simpler; no file-parsing security issues.
 - Cons: the user must copy the text out of their CV first. The proposer prefers PDF upload.
 
-## Decision (proposed)
+## Decision
 
 Option A with PDF upload:
 
