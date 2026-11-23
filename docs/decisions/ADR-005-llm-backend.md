@@ -16,8 +16,9 @@ no database.
 [ADR-003](ADR-003-authentication-strategy.md)). That changes this ADR: quiz sessions no longer have
 to live in the browser.
 
-The team also plans to use the **AI service of FH Dortmund** instead of `gpt-6-luna`. Its API, key,
-limits and availability outside the campus network are **not confirmed yet**.
+The team also plans to use the **AI service of FH Dortmund** instead of `gpt-6-luna`, and has
+confirmed that it **offers an API**. The request format, how to get a key, its limits and
+whether it works outside the campus network are **not known yet**.
 
 Two facts still make this harder than "forward the request":
 
@@ -71,7 +72,7 @@ the result JSON is usable?
 4. The result JSON is **validated against a schema**. On failure, retry once, then return a clear
    error. The validated result is stored with the quiz session.
 5. The AI provider sits **behind an interface**. The first implementation targets the FH Dortmund AI
-   once its details are confirmed. A fake implementation is used in tests.
+   API once its request format and limits are confirmed. A fake implementation is used in tests.
 6. Prompt files are versioned in the repo, and prompt changes go through an MR.
 
 ## Advantages
@@ -107,8 +108,9 @@ the result JSON is usable?
 
 ## Open questions
 
-- FH Dortmund AI: which service, whether it has an API and key, whether it works outside the
-  campus network, its limits, and whether the key is personal or for the project.
+- FH Dortmund AI (it has an API): which service exactly, the request format (is it
+  OpenAI-compatible?), how to get a key and whether it is personal or for the project, whether it
+  works outside the campus network, and its limits.
 - Streaming the model's reply or waiting for the full answer.
 - How to check that the same answers give the same level.
 - The maximum wait for the next question.
@@ -118,6 +120,6 @@ the result JSON is usable?
 
 - The database or login is dropped from the first release. Then use signed browser-side state
   (the second option above).
-- The FH Dortmund AI turns out not to offer an API. Then another provider is needed, which is the
-  reason for the interface.
+- The FH Dortmund AI turns out to be too limited or unavailable outside the campus. Then another
+  provider is needed, which is the reason for the interface.
 - Quizzes are slow because of database round trips. Then consider caching the conversation.

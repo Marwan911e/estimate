@@ -67,6 +67,10 @@ service in Docker Compose.
 
 ## Consequences
 
+- **Saved history (decided):** each user's quizzes (category, mode, questions, answers) and results
+  are stored, so users can look back at past results and compare them over time. Quiz answers are
+  personal data, so a way to delete a quiz or an account with all its data is needed. Whether and
+  when answers are deleted automatically is still open.
 - New dependencies in `backend/pom.xml`: `spring-boot-starter-data-jpa`, the PostgreSQL JDBC
   driver, and a migration tool.
 - `docker-compose.yml` gets a `db` service (PostgreSQL) with a named volume for data. The
