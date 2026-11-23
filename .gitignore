@@ -7,3 +7,7 @@ target/
 node_modules/
 dist/
 .env
+# IDE
+.idea/
+*.iml
+.DS_Store
