@@ -13,7 +13,8 @@ system prompt from `base + category + mode` files. In it, **the level is the out
 not an input**.
 
 A team member proposed that the user can give the app a CV or resume, and that the interview
-starts from it.
+starts from it. The team later decided to add accounts and a database ([ADR-002](ADR-002-database-selection.md),
+[ADR-003](ADR-003-authentication-strategy.md)). This ADR keeps the CV itself out of the database.
 
 ## Problem
 
@@ -59,7 +60,7 @@ Option A with PDF upload:
 8. The backend checks the result: each strength and gap must cite one of the user's answers, and a
    level needs supporting answers.
 9. The home page says in one sentence that the CV is sent to the AI provider and is not stored.
-   The backend does not store or log CV text.
+   The backend does not store or log CV text, and the CV is not saved with the user's account.
 
 ## Advantages
 
@@ -98,5 +99,5 @@ Option A with PDF upload:
 
 - Testers find the upload step too slow. Then switch to paste-only text (a simpler option).
 - Scanned or image-based CVs are common among testers. Then consider OCR.
-- Accounts or saved history are added. Then the CV could be stored, which needs its own decision
-  about consent and deletion.
+- Users ask to keep their CV between quizzes. Then storing it with the account needs its own
+  decision about consent and deletion.

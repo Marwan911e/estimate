@@ -1,44 +1,56 @@
-# ADR-005: AI interview backend — signed state, usage limits, validated results
+# ADR-005: AI interview backend — server-side quiz sessions, usage limits, validated results
 
 - **Status:** Proposed (waiting for approval)
 - **Date:** 2026-11-23
-- **Deciders:** recommended by Claude; to be approved by the team (questions q05 to q13 on the question page)
+- **Deciders:** recommended by Claude; to be approved by the team (see the question page)
 - **Related concepts:** [Prompt injection and untrusted input](../learning/SECURITY_ENGINEERING.md), [Backend layers](../learning/BACKEND_ENGINEERING.md)
 
 ## Context
 
-The project concept (Nov 22, 2026) describes a thin, stateless Spring Boot backend. It keeps the
-LLM API key, builds the system prompt from `base + category + mode` text files, forwards the
-conversation, and "enforces the cap, not only the prompt". There are no accounts and no database.
-The model returns the final result as JSON, and the frontend renders it.
+The project concept (Nov 22, 2026) describes a thin backend that keeps the LLM API key, builds the
+system prompt from `base + category + mode` text files, forwards the conversation, and "enforces
+the cap, not only the prompt". The concept also says the backend is stateless, with no accounts and
+no database.
 
-Two facts make this harder than it looks:
+**The team has since decided to use a database and a login** ([ADR-002](ADR-002-database-selection.md),
+[ADR-003](ADR-003-authentication-strategy.md)). That changes this ADR: quiz sessions no longer have
+to live in the browser.
 
-- A stateless backend only sees what the browser sends. The browser could send a shortened
-  conversation to get more questions.
-- `/api` is public and each request costs money, so anyone who finds it can spend our budget.
+The team also plans to use the **AI service of FH Dortmund** instead of `gpt-6-luna`. Its API, key,
+limits and availability outside the campus network are **not confirmed yet**.
+
+Two facts still make this harder than "forward the request":
+
+- Each request costs money or quota, so the AI endpoint must not be open to everyone.
+- The browser must not decide how many questions a quiz has.
 
 ## Problem
 
-How does the backend enforce the question limit, protect the API budget and the key, and make
-sure the result JSON is usable, while staying stateless and simple?
+How does the backend enforce the question limit, protect the AI quota and the key, and make sure
+the result JSON is usable?
 
 ## Alternatives considered
 
-### Enforcing the question cap
-- **Trust the browser.** Simple, but anyone can cheat by sending a shortened conversation.
-- **Sign the quiz state with a server key (recommended).** The backend returns the state (mode,
-  question count, history hash) with a signature. The browser sends it back with each answer and
-  the backend verifies it. Tamper-proof and still stateless. Cost: a small signing component.
-- **Keep sessions in server memory.** Easy to check, but not stateless, and lost on restart.
+### Where the quiz state lives
+- **Server-side quiz sessions in PostgreSQL (recommended).** The backend stores the conversation and
+  the question count for each quiz, owned by the logged-in user. It counts questions itself and
+  asks the model for the final result at the cap. The browser only sends the new answer.
+  Cost: the backend is no longer stateless, which the concept assumed.
+- **Signed state kept in the browser.** The backend returns the state with a signature and checks it
+  on every request. This keeps the backend stateless, and it is the right choice if accounts and the
+  database are ever dropped. Cost: a signing key and a signer to maintain, and no resume on
+  another device.
+- **Trust the browser.** Simple, but anyone can send a shortened conversation to cheat.
 
-### Protecting the API budget
-- A rate limit per IP and per signed session, limits on answer length and conversation size, and a
-  spending cap in the provider's dashboard. None of the three is enough alone.
+### Protecting the AI quota
+- Limits per user (quizzes per day), a rate limit per IP on login and registration, maximum answer
+  length and conversation size, and a spending or quota limit at the provider. None of them is
+  enough alone. A login makes abuse easier to limit and to block.
 
 ### Where the API key lives
 - An environment variable, loaded from a gitignored `.env` locally and in Docker Compose. Never in
-  the frontend and never in Git. A masked GitLab CI variable only if CI needs it.
+  the frontend and never in Git. A masked GitLab CI variable only if CI needs it. If the key is
+  personal, it must not go into shared files.
 
 ### Handling the model's result
 - **Trust it.** Simple, but a malformed reply breaks the feedback page.
@@ -46,40 +58,48 @@ sure the result JSON is usable, while staying stateless and simple?
 
 ### Talking to the provider
 - **Call it directly.** Simplest.
-- **Behind an interface (recommended).** Switching models or using a fake model in tests changes
-  one class. Automated tests never call the paid API.
+- **Behind an interface (recommended).** Switching from one provider to another, or using a fake
+  model in tests, changes one class. Automated tests never call the real AI.
 
 ## Decision (proposed)
 
-1. The backend **signs the quiz state** and checks the signature on every request. It counts
-   questions itself and asks the model for the final result when the mode's cap is reached.
-2. **Three limits protect the budget:** a rate limit per IP and session, maximum answer length and
-   conversation size, and a spending cap at the provider.
+1. Quiz sessions are stored **server-side in PostgreSQL** and belong to the logged-in user. The
+   backend counts questions and asks the model for the final result when the mode's cap is reached.
+2. **Usage limits:** a daily quiz limit per user, a rate limit per IP on login and registration,
+   maximum answer length and conversation size, and a quota limit at the provider.
 3. The **API key is an environment variable** only.
 4. The result JSON is **validated against a schema**. On failure, retry once, then return a clear
-   error.
-5. The provider sits **behind an interface**, with a fake implementation for tests.
+   error. The validated result is stored with the quiz session.
+5. The AI provider sits **behind an interface**. The first implementation targets the FH Dortmund AI
+   once its details are confirmed. A fake implementation is used in tests.
 6. Prompt files are versioned in the repo, and prompt changes go through an MR.
 
 ## Advantages
 
-- The question limit holds even if the browser is modified.
-- The backend stays stateless: no database, no session store, and it restarts cleanly.
-- A broken model reply doesn't break the feedback page.
+- The question limit cannot be bypassed by changing the browser.
+- A user can resume a quiz after a reload or on another device.
+- Abuse is limited per user, and a misbehaving account can be blocked.
+- A broken model reply does not break the feedback page.
 - Tests are fast, free and repeatable.
 
 ## Disadvantages
 
-- A signing key to generate, store and rotate, and a few extra lines of code.
-- Rate limiting by IP is imperfect: users behind a shared network share a limit.
-- Validation and a retry add latency to the rare failing request.
-- More code than "forward the request": an interface, a validator and a signer.
+- The backend is no longer stateless as the concept said. It depends on the database for every
+  quiz request.
+- The database holds the answers users typed, which are personal data. They need a deletion
+  path (see the question page).
+- More code than "forward the request": sessions, an interface, a validator and limits.
+- The FH Dortmund AI may have limits or availability constraints we do not know yet.
 
 ## Consequences
 
-- New backend classes: a prompt builder, an LLM client interface with a real and a fake
-  implementation, a state signer, a result validator and a rate limiter, in `service/` and `config/`.
-- Docker Compose and the README document the required environment variables (API key, signing key).
+- New backend classes: a quiz session service and repository, a prompt builder, an LLM client
+  interface with a real and a fake implementation, a result validator, and limits, in `service/`,
+  `repository/` and `config/`.
+- Tables for users, quiz sessions (with the conversation) and results. The exact model is not
+  designed yet.
+- Docker Compose and the README document the required environment variables (AI key, database
+  credentials).
 - The result JSON schema is a shared contract between the prompts, the backend and the frontend. It
   should be written down before any of them are built.
 - Every strength and gap in a result must cite one of the user's answers, and the validator
@@ -87,14 +107,17 @@ sure the result JSON is usable, while staying stateless and simple?
 
 ## Open questions
 
-- Streaming the model's reply or waiting for the full answer (q11).
-- How to check that the same answers give the same level (q10).
-- Who pays for the API and the monthly budget (q13).
-- The maximum wait for the next question (p02).
+- FH Dortmund AI: which service, whether it has an API and key, whether it works outside the
+  campus network, its limits, and whether the key is personal or for the project.
+- Streaming the model's reply or waiting for the full answer.
+- How to check that the same answers give the same level.
+- The maximum wait for the next question.
+- Whether answers are deleted with the account, and after how long.
 
 ## Revisit when
 
-- Users are behind shared networks and are blocked by the IP limit. Then limit by signed session
-  only.
-- Accounts or saved history are added. Then server-side sessions may be simpler than signed state.
-- Cost grows beyond the budget. Then add caching or cheaper models for early questions.
+- The database or login is dropped from the first release. Then use signed browser-side state
+  (the second option above).
+- The FH Dortmund AI turns out not to offer an API. Then another provider is needed, which is the
+  reason for the interface.
+- Quizzes are slow because of database round trips. Then consider caching the conversation.

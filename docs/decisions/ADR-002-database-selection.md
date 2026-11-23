@@ -10,6 +10,10 @@
 The backend has no persistence yet (`repository/` and `model/` are empty). The domain model of
 **estimate** has not been written down yet.
 
+**Scope note (2026-11-23):** the project concept lists the database and saved history as out of
+scope for the MVP. The team has since decided to include a database and a login, so this ADR is
+needed. The concept document still has to be updated to match.
+
 ## Problem
 
 Which database (and data access approach) should the backend use?

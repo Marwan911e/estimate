@@ -10,6 +10,10 @@
 The application has no users or login yet. Frontend and backend are served from the same
 origin (see [ADR-004](ADR-004-api-design.md)), which affects which options are simple.
 
+**Scope note (2026-11-23):** the project concept lists registration and login as out of scope
+for the MVP. The team has since decided to include a login, so this ADR is needed. The concept
+document still has to be updated. Whether to use own accounts or an FH Dortmund login is still open.
+
 ## Problem
 
 Do users need to log in, and if so, how should the backend authenticate requests?
