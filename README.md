@@ -1,4 +1,4 @@
-Team Beta Project – **esti_mate_**
+Team Beta Project – **esti*mate***
 
 **Team Members:**
 |      Name      |   Surname   | Matr.N. |
