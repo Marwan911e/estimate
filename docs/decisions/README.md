@@ -1,0 +1,15 @@
+# Architecture Decision Records
+
+One file per important decision. Copy [TEMPLATE.md](TEMPLATE.md), use the next number, and add
+it to the table. Do not write ADRs for trivial implementation details.
+
+An ADR is **Accepted** only after the team (or the developer responsible) approved it. Open
+questions stay **Proposed** until decided. Every team member should be able to explain every
+Accepted ADR.
+
+| ADR | Title | Status |
+| --- | ----- | ------ |
+| [ADR-001](ADR-001-architecture-style.md) | Architecture style: layered monolith + React SPA | Accepted |
+| [ADR-002](ADR-002-database-selection.md) | Database selection | Proposed (open) |
+| [ADR-003](ADR-003-authentication-strategy.md) | Authentication strategy | Proposed (open) |
+| [ADR-004](ADR-004-api-design.md) | API design: REST/JSON under same-origin `/api` | Accepted |

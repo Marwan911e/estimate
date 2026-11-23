@@ -76,3 +76,9 @@ The frontend container (nginx) serves the React app and forwards `/api/*` to the
 ## CI
 
 Every push and merge request runs frontend lint, tests and build, and backend `mvn verify` (compile, JUnit tests, package).
+
+## Engineering docs
+
+- [Architecture decisions (ADRs)](docs/decisions/README.md)
+- [Engineering knowledge base](docs/learning/README.md)
+- [How we work with AI](docs/process/HUMAN_IN_THE_LOOP.md) (rules for Claude Code are in `CLAUDE.md`)
