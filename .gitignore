@@ -7,6 +7,10 @@ target/
 node_modules/
 dist/
 .env
+# CI caches
+.m2/
+.npm/
+
 # IDE
 .idea/
 *.iml

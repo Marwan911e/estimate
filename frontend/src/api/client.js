@@ -1,5 +1,6 @@
-// Base URL of the Spring Boot backend. Override with VITE_API_URL in frontend/.env.
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
+// Same-origin by default: nginx (Docker) and the Vite dev proxy forward /api to the backend.
+// Set VITE_API_URL in frontend/.env to call a backend on another address.
+const API_URL = import.meta.env.VITE_API_URL ?? ''
 
 async function request(path, options) {
   const response = await fetch(`${API_URL}${path}`, options)

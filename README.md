@@ -49,7 +49,7 @@ mvn spring-boot:run
 If port 8080 is taken, use `mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8081"`
 and set `VITE_API_URL=http://localhost:8081` in `frontend/.env`.
 
-Frontend (http://localhost:5173):
+Frontend (http://localhost:5173, Vite forwards `/api` to the backend on port 8080):
 
 ```
 cd frontend
@@ -61,5 +61,18 @@ npm run dev
 
 ```
 cd backend && mvn verify
-cd frontend && npm run lint && npm run build
+cd frontend && npm run lint && npm test && npm run build
 ```
+
+## Running with Docker
+
+```bash
+docker compose up -d --build   # app on http://localhost:8080
+PORT=3000 docker compose up -d --build   # other port
+docker compose down            # stop
+```
+The frontend container (nginx) serves the React app and forwards `/api/*` to the Spring Boot backend.
+
+## CI
+
+Every push and merge request runs frontend lint, tests and build, and backend `mvn verify` (compile, JUnit tests, package).
