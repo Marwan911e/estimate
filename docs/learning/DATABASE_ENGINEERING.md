@@ -1,6 +1,7 @@
 # Database engineering
 
-No database yet. The open decision is [ADR-002](../decisions/ADR-002-database-selection.md).
+Decision: PostgreSQL with Spring Data JPA, see [ADR-002](../decisions/ADR-002-database-selection.md).
+Not implemented yet.
 
 ## Questions to think about before choosing
 
@@ -9,5 +10,5 @@ No database yet. The open decision is [ADR-002](../decisions/ADR-002-database-se
 - What consistency guarantees do we need?
 - How will the data be queried?
 
-SQL vs NoSQL, normalization, indexing and migrations will be documented here once the
-decision is made.
+Normalization, indexing, migrations and JPA pitfalls (N+1 queries, lazy loading) will be
+documented here when the first entities are built.

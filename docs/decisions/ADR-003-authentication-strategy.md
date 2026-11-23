@@ -1,8 +1,8 @@
-# ADR-003: Authentication strategy
+# ADR-003: Authentication strategy — Spring Security with session cookies
 
-- **Status:** Proposed (open, not decided)
+- **Status:** Accepted (team review pending)
 - **Date:** 2026-11-23
-- **Deciders:** team
+- **Deciders:** approved by one team member; to be confirmed by the team
 - **Related concepts:** [Authentication and authorization](../learning/SECURITY_ENGINEERING.md)
 
 ## Context
@@ -15,6 +15,8 @@ origin (see [ADR-004](ADR-004-api-design.md)), which affects which options are s
 Do users need to log in, and if so, how should the backend authenticate requests?
 
 ## Questions to answer first
+
+These were the questions we listed before choosing. Answers still to be written down by the team:
 
 1. Does the product need user accounts at all, or is it single-user / demo only?
 2. Are there roles (e.g. team member vs project owner) with different permissions?
@@ -43,9 +45,46 @@ Do users need to log in, and if so, how should the backend authenticate requests
 
 ## Decision
 
-Not decided. Tentative recommendation if accounts are needed: Option A (session cookies), since
-we have one backend and one origin. Answer the questions above first.
+Option A: users have their own accounts. Spring Security authenticates them, and the login is
+kept in a server-side session identified by a session cookie.
 
-## Advantages / Disadvantages / Consequences / Revisit when
+## Advantages
 
-To be filled in when decided.
+- Spring Security supports it out of the box. It needs less custom code than JWT.
+- The browser sends the cookie automatically. The frontend does not store any token, so XSS
+  cannot steal it when the cookie is `HttpOnly`.
+- Logout and revoking access are simple: invalidate the session on the server.
+- Same-origin `/api` ([ADR-004](ADR-004-api-design.md)) means no cross-site cookie or CORS setup.
+
+## Disadvantages
+
+- The backend keeps session state. If we ever run several backend instances, sessions must be
+  shared (e.g. Spring Session backed by the database) or requests must be sticky.
+- Cookies are sent automatically, so the app is exposed to CSRF. We must keep CSRF protection on.
+- We store passwords ourselves, so we are responsible for hashing them correctly.
+
+## Consequences
+
+- New dependency: `spring-boot-starter-security`. Security configuration goes in `config/`.
+- Passwords are hashed with a slow hash (BCrypt via Spring's `PasswordEncoder`), never stored
+  in plain text. User accounts are stored in PostgreSQL ([ADR-002](ADR-002-database-selection.md)).
+- Session cookie flags: `HttpOnly`, `SameSite=Lax` (or `Strict`), and `Secure` when served over
+  HTTPS.
+- CSRF protection stays enabled. The React app reads the CSRF token Spring provides (cookie
+  `XSRF-TOKEN`) and sends it back in the `X-XSRF-TOKEN` header on state-changing requests
+  (`POST`, `PUT`, `PATCH`, `DELETE`).
+- The API returns `401` for unauthenticated requests instead of redirecting to a login page,
+  because the SPA handles the login screen itself.
+- Change the session ID after login (Spring Security does this by default) to prevent session
+  fixation.
+- Still open, decide when building login:
+  - Do we need roles? If yes, which ones and what may each do?
+  - Self-registration, or accounts created by an admin?
+  - Session timeout length.
+
+## Revisit when
+
+- The backend needs to run as several instances (then add shared sessions, or reconsider JWT).
+- A non-browser client (mobile app, another service) needs to call the API.
+- Users should log in with an existing account (university, GitHub). Then add OAuth2/OIDC
+  (Option C) on top of Spring Security.

@@ -1,8 +1,8 @@
-# ADR-002: Database selection
+# ADR-002: Database selection — PostgreSQL + Spring Data JPA
 
-- **Status:** Proposed (open, not decided)
+- **Status:** Accepted (team review pending)
 - **Date:** 2026-11-23
-- **Deciders:** team
+- **Deciders:** approved by one team member; to be confirmed by the team
 - **Related concepts:** [SQL vs NoSQL, normalization](../learning/DATABASE_ENGINEERING.md)
 
 ## Context
@@ -16,7 +16,7 @@ Which database (and data access approach) should the backend use?
 
 ## Questions to answer first
 
-Discuss these as a team before choosing:
+These were the questions we listed before choosing. Answers still to be written down by the team:
 
 1. What are the main entities (users, projects, estimates, tasks, ...) and how do they relate?
 2. Do operations need transactions, e.g. updating several records that must stay consistent?
@@ -43,17 +43,45 @@ Discuss these as a team before choosing:
 
 ## Decision
 
-Not decided. Tentative recommendation, if the domain turns out to be relational: Option A
-(PostgreSQL), with H2 or Testcontainers for tests. Confirm after the questions above are answered.
+Option A: PostgreSQL as the database, accessed through Spring Data JPA. PostgreSQL runs as a
+service in Docker Compose.
 
-## Advantages / Disadvantages
+## Advantages
 
-To be filled in when decided.
+- Relational tables and foreign keys suit data where entities relate to each other
+  (users, projects, estimates).
+- ACID transactions keep multi-record updates consistent.
+- One well-documented stack (Spring Data JPA + PostgreSQL) that most tutorials cover.
+- Local, CI and Docker setups all run the same database engine.
+
+## Disadvantages
+
+- Every schema change needs a migration script.
+- JPA hides SQL, so performance problems (N+1 queries, lazy loading errors) can go unnoticed
+  until we look at the generated SQL.
+- One more container to run locally. It needs to be up before the backend starts.
 
 ## Consequences
 
-To be filled in when decided (Docker Compose service, credentials handling, migrations, CI).
+- New dependencies in `backend/pom.xml`: `spring-boot-starter-data-jpa`, the PostgreSQL JDBC
+  driver, and a migration tool.
+- `docker-compose.yml` gets a `db` service (PostgreSQL) with a named volume for data. The
+  backend gets `depends_on: db`.
+- Database credentials come from environment variables (`.env`, gitignored). They are never
+  committed. See [SECURITY_ENGINEERING.md](../learning/SECURITY_ENGINEERING.md#secrets).
+- Entities go in `model/`, Spring Data repositories in `repository/`. Controllers return DTOs,
+  never entities ([ADR-001](ADR-001-architecture-style.md)).
+- Do not use `spring.jpa.hibernate.ddl-auto=update` for the real schema. The schema is owned
+  by migration scripts.
+- Still open, decide when the first entity is added:
+  - Migration tool: Flyway or Liquibase.
+  - Test database: Testcontainers (real PostgreSQL, needs Docker in CI) or H2 (faster, but a
+    different SQL dialect).
 
 ## Revisit when
 
-To be filled in when decided.
+- The domain model turns out to be mostly nested documents with few relationships.
+  Then reconsider Option C.
+- The course or deployment target requires a different database.
+- Tests against PostgreSQL make CI too slow or too fragile. Then reconsider only the test
+  database choice, not the production one.

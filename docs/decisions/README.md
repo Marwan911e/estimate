@@ -10,6 +10,6 @@ Accepted ADR.
 | ADR | Title | Status |
 | --- | ----- | ------ |
 | [ADR-001](ADR-001-architecture-style.md) | Architecture style: layered monolith + React SPA | Accepted |
-| [ADR-002](ADR-002-database-selection.md) | Database selection | Proposed (open) |
-| [ADR-003](ADR-003-authentication-strategy.md) | Authentication strategy | Proposed (open) |
+| [ADR-002](ADR-002-database-selection.md) | Database: PostgreSQL + Spring Data JPA | Accepted |
+| [ADR-003](ADR-003-authentication-strategy.md) | Authentication: Spring Security with session cookies | Accepted |
 | [ADR-004](ADR-004-api-design.md) | API design: REST/JSON under same-origin `/api` | Accepted |

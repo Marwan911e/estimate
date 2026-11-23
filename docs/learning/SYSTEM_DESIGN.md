@@ -6,7 +6,7 @@
 Browser ──► frontend (nginx in Docker / Vite in dev)
               ├── /        → React single-page app (static files)
               └── /api/*   → backend (Spring Boot, port 8080)
-                               └── (database: not chosen yet, see ADR-002)
+                               └── PostgreSQL (planned, see ADR-002)
 ```
 
 - One backend process, one frontend, one repository.

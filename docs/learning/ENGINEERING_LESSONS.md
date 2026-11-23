@@ -29,8 +29,8 @@ the template page was replaced, the test would have failed in CI.
 
 ## Questions to revisit
 
-- What is the domain model of `estimate`? Needed for [ADR-002](../decisions/ADR-002-database-selection.md).
-- Do we need user accounts and roles? Needed for [ADR-003](../decisions/ADR-003-authentication-strategy.md).
+- What is the domain model of `estimate`? Needed to design the tables for [ADR-002](../decisions/ADR-002-database-selection.md).
+- Do we need roles, and what may each role do? Left open in [ADR-003](../decisions/ADR-003-authentication-strategy.md).
 - What error response format should the API use?
 
 ## Misconceptions corrected
