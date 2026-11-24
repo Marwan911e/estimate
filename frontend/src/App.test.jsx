@@ -22,6 +22,7 @@ test.each([
   ['/skill-card', 'estimate'],
   ['/resume-report', 'estimate'],
   ['/job-trial', 'estimate'],
+  ['/interview', 'Start interview'],
 ])('route %s renders', (path, text) => {
   expect(renderAt(path)).toContain(text)
 })

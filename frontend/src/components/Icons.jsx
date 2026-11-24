@@ -94,3 +94,12 @@ export const GoalHexIcon = ({ size = 20 }) => (
     <polygon points="11,2 19,6.5 19,15.5 11,20 3,15.5 3,6.5" style={{ fill: 'none', stroke: 'var(--goal)' }} strokeWidth="2" strokeDasharray="3 2" />
   </svg>
 )
+
+export function ChatIcon({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...base}>
+      <path d="M4 5h16v11H9l-5 4z" />
+      <path d="M8 9.5h8M8 12.5h5" />
+    </svg>
+  )
+}

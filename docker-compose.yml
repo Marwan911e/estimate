@@ -2,6 +2,11 @@ services:
   backend:
     build: ./backend
     restart: unless-stopped
+    # Qwen2.5 settings, read from .env in this folder (see .env.example). Never commit .env.
+    environment:
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5-72b}
 
   frontend:
     build: ./frontend

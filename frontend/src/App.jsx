@@ -10,6 +10,7 @@ import Result from './pages/Result.jsx'
 import SkillCard from './pages/SkillCard.jsx'
 import ResumeReport from './pages/ResumeReport.jsx'
 import JobTrial from './pages/JobTrial.jsx'
+import Interview from './pages/Interview.jsx'
 
 const routes = {
   '/': { page: SignUp, layout: PlainLayout },
@@ -21,6 +22,7 @@ const routes = {
   '/skill-card': { page: SkillCard, layout: AppLayout },
   '/resume-report': { page: ResumeReport, layout: AppLayout },
   '/job-trial': { page: JobTrial, layout: AppLayout },
+  '/interview': { page: Interview, layout: AppLayout },
 }
 
 function Screen() {

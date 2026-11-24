@@ -1300,3 +1300,43 @@ ol {
     order: -1;
   }
 }
+
+/* ---------- Live AI interview (chat) ---------- */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.chat__msg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 85%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.chat__msg--user {
+  align-self: flex-end;
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+  border-color: var(--accent-border);
+}
+.chat__who {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+}
+.chat__text {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+@media (max-width: 720px) {
+  .chat__msg {
+    max-width: 100%;
+  }
+}

@@ -2,9 +2,10 @@ import { Link, NavLink } from '../router.jsx'
 import { useTheme } from '../theme.jsx'
 import { useGoal } from '../goal.jsx'
 import { user } from '../data/mock.js'
-import { BriefcaseIcon, CloseIcon, DocIcon, HexIcon, LogoMark, MoonIcon, SunIcon, TargetIcon } from './Icons.jsx'
+import { BriefcaseIcon, ChatIcon, CloseIcon, DocIcon, HexIcon, LogoMark, MoonIcon, SunIcon, TargetIcon } from './Icons.jsx'
 
 const sections = [
+  { to: '/interview', label: 'AI Interview', short: 'Interview', icon: ChatIcon },
   { to: '/skill-card', label: 'Skill Card', short: 'Skill Card', icon: HexIcon },
   { to: '/goal', label: 'Drill', short: 'Drill', icon: TargetIcon, match: ['/goal', '/drill', '/result'] },
   { to: '/resume-report', label: 'Resume Report', short: 'Resume', icon: DocIcon },

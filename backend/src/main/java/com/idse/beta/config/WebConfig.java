@@ -8,10 +8,12 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
-    private static final String FRONTEND_ORIGIN = "http://localhost:5173";
+    // Development only: the Vite dev server runs on localhost, on 5173 or the next free port.
+    // In Docker the frontend and the API share one origin, so CORS is not used there.
+    private static final String LOCAL_DEV_ORIGINS = "http://localhost:[*]";
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/api/**").allowedOrigins(FRONTEND_ORIGIN);
+        registry.addMapping("/api/**").allowedOriginPatterns(LOCAL_DEV_ORIGINS);
     }
 }
