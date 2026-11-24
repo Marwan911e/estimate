@@ -1,0 +1,105 @@
+/* Color tokens. Components use only these names, never raw colors,
+   so the light and dark themes stay in one place. */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --surface-alt: #fafaf8;
+  --muted-bg: #f1f2f4;
+  --tag-bg: #e9e9e4;
+
+  --text: #15171c;
+  --text-2: #3f4450;
+  --text-3: #5b616e;
+
+  --line: #e3e3de;
+  --line-strong: #cfd1cc;
+  --dashed: #a9adb6;
+
+  --accent: #2448d6;
+  --accent-text: #2448d6;
+  --accent-text-hover: #1a36a8;
+  --accent-border: #2448d6;
+  --accent-soft: #e9edfc;
+  --accent-soft-text: #1a2f8f;
+  --accent-weak: #8ea0ec;
+  --on-accent: #ffffff;
+
+  /* dark cards (suggested Drill, Learn next) */
+  --inverse: #15171c;
+  --on-inverse: #ffffff;
+  --on-inverse-2: #d4d7de;
+  --on-inverse-3: #c2c6cf;
+  --inverse-kicker: #aeb6ff;
+  --inverse-line: #4a4f5c;
+
+  /* the Goal is orange everywhere */
+  --goal: #d9792f;
+  --goal-text: #7a3608;
+  --goal-soft: #fbf1e8;
+  --goal-soft-text: #5c2a06;
+  --goal-soft-line: #ebc7a6;
+
+  --ok-soft: #e6f3ea;
+  --ok-text: #1e5b32;
+
+  --chart-grid: #d5d7dc;
+  --chart-ring: #e3e3de;
+  --chart-bg: #fafaf8;
+  --chart-empty: #e4e5e9;
+  --chart-empty-line: #b9bcc4;
+  --chart-label-muted: #6b7080;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0f1115;
+  --surface: #181b21;
+  --surface-alt: #1c1f26;
+  --muted-bg: #232730;
+  --tag-bg: #252931;
+
+  --text: #ecedef;
+  --text-2: #c4c8d0;
+  --text-3: #9aa1ae;
+
+  --line: #2c313a;
+  --line-strong: #3a404b;
+  --dashed: #5f6673;
+
+  --accent: #3557e8;
+  --accent-text: #93a8ff;
+  --accent-text-hover: #b5c3ff;
+  --accent-border: #6f8bff;
+  --accent-soft: #1e2748;
+  --accent-soft-text: #b5c3ff;
+  --accent-weak: #4a5a99;
+  --on-accent: #ffffff;
+
+  --inverse: #2e3440;
+  --on-inverse: #ffffff;
+  --on-inverse-2: #d4d7de;
+  --on-inverse-3: #c2c6cf;
+  --inverse-kicker: #aeb6ff;
+  --inverse-line: #4a4f5c;
+
+  --goal: #e08a45;
+  --goal-text: #f0a56a;
+  --goal-soft: #33241a;
+  --goal-soft-text: #f3c29a;
+  --goal-soft-line: #6b4a30;
+
+  --ok-soft: #173222;
+  --ok-text: #8fd6a6;
+
+  --chart-grid: #3a404b;
+  --chart-ring: #2c313a;
+  --chart-bg: #1c1f26;
+  --chart-empty: #2f343e;
+  --chart-empty-line: #59606d;
+  --chart-label-muted: #8c93a0;
+}
