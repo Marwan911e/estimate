@@ -11,6 +11,16 @@ flowchart LR
   S -. Entity .- R
 ```
 
+## Current backend (package by feature)
+```mermaid
+flowchart LR
+  FE[React interview UI] -->|"GET /api/interview/topics<br/>POST /api/interview"| W[interview.web]
+  W --> IS[interview.service<br/>InterviewService, TopicCatalog]
+  IS -->|hidden prompt added here| LC[llm.LlmClient]
+  LC --> Q[Qwen2.5 server]
+```
+Browser holds the conversation (prototype); target is server-side sessions per the model below.
+
 ## Dual-agent security model
 Agent 1 sees dialogue only (no rubric). Agent 2 sees full transcript + hidden rubric and outputs JSON.
 ```mermaid

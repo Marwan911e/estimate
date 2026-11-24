@@ -4,11 +4,12 @@
 - Backend: Spring Boot 3.4 (Java 21), Maven, JUnit 5 + Mockito – `backend/`
 - Frontend: React + Vite – `frontend/`
 - Run: `docker compose up -d --build` (app on :8080)
-- Backend package root: `com.idse.beta` (config, controller, service, repository, model, dto)
+- Backend package root: `com.idse.beta`, package-by-feature: `interview/{web,service}`, `llm`, `hello/web`, `config` (add `repository`/`model` per feature)
 
 ## Rules
 - DTOs are never entities: controllers accept/return `dto/` types only; map in the service layer.
-- Layering: controller -> service -> repository. No business logic in controllers.
+- Layering: web -> service -> repository. No business logic in controllers. `ArchitectureTest` (ArchUnit) enforces it, incl. no cycles between features.
+- LLM access only via `llm.LlmClient`; hidden prompts/rubric stay server-side, never in a DTO.
 - TDD: write the failing JUnit 5/Mockito test first, then the implementation.
 - Keep changes small and scoped to the current story in `docs/feature-backlog.md`.
 
