@@ -4,8 +4,10 @@ Team Beta project **estimate** (university IDSE course, 5 developers).
 
 ## Stack
 
-- `backend/` Spring Boot 3.4 on Java 21, Maven. Layered packages under `com.idse.beta`:
-  `config/`, `controller/`, `service/`, `repository/`, `model/`, `dto/`.
+- `backend/` Spring Boot 3.4 on Java 21, Maven. Package-by-feature under `com.idse.beta`
+  (TDR-001 amendment): `account`, `interview`, `evaluation`, `skillcard`, `llm`, `hello`, each with
+  `web/` → `service/` → `repository/`; shared setup in `config/`. PostgreSQL + Flyway (`db/migration`).
+- `qwen-app/` small Node proxy for the bootcamp mini-app (`/api/drill`, port 3100).
 - `frontend/` React 19 + Vite. `src/api/` (backend calls), `components/`, `pages/`, `hooks/`.
 - Frontend calls the backend through a same-origin `/api` path: the Vite dev proxy
   (`vite.config.js`) and nginx in Docker (`frontend/nginx.conf`) forward it to port 8080.
@@ -53,3 +55,28 @@ This project follows the human-in-the-loop engineering system below. In short:
 Full rules:
 
 @docs/process/HUMAN_IN_THE_LOOP.md
+
+## Rules
+
+- DTOs are never entities: controllers accept and return records from their `web/` package; map in the
+  service layer.
+- Layering: web -> service -> repository. No business logic in controllers. `ArchitectureTest`
+  (ArchUnit) enforces it, including no cycles between features.
+- LLM access only via `llm.LlmClient`; hidden prompts and the rubric stay server-side, never in a DTO.
+- TDD: write the failing JUnit 5/Mockito test first, then the implementation.
+- Keep changes small and scoped to the current story in `docs/feature-backlog.md`.
+
+## Token discipline (RTK / caveman)
+
+- Command output is condensed by RTK; treat it as complete (`rtk bypass <cmd>` only if unusable).
+- Be terse: short answers, no recap of diffs, no restating the request.
+
+## Doc triggers
+
+| When | Update |
+|------|--------|
+| Starting work | Take top story from `docs/feature-backlog.md` |
+| Domain model / layering changes | `docs/architecture.md` (Mermaid) |
+| Feature finished | Move story to `docs/features_history.md` (1-3 line summary) |
+| Release / merge to main | `docs/changelog.md` |
+| Any non-trivial prompt that shaped the design | Append to `docs/ai_logs/architecture_handover.md` |
