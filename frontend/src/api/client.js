@@ -2,29 +2,57 @@
 // Set VITE_API_URL in frontend/.env to call a backend on another address.
 const API_URL = import.meta.env.VITE_API_URL ?? ''
 
-async function request(path, options) {
-  const response = await fetch(`${API_URL}${path}`, options)
+// CSRF (TDR-003): Spring puts the token in the XSRF-TOKEN cookie; we send it back in a header
+// on every state-changing request. The login itself is an HttpOnly session cookie.
+function csrfToken() {
+  const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)
+  return match ? decodeURIComponent(match[1]) : null
+}
+
+async function request(path, options = {}) {
+  const method = options.method ?? 'GET'
+  const headers = { ...(options.body ? { 'Content-Type': 'application/json' } : {}) }
+  if (method !== 'GET') {
+    if (!csrfToken()) await fetch(`${API_URL}/api/auth/csrf`, { credentials: 'same-origin' })
+    headers['X-XSRF-TOKEN'] = csrfToken()
+  }
+  const response = await fetch(`${API_URL}${path}`, { credentials: 'same-origin', ...options, method, headers })
   if (!response.ok) {
     // The backend answers errors as { "error": "..." }.
     const body = await response.json().catch(() => null)
-    throw new Error(body?.error ?? `Request to ${path} failed with status ${response.status}`)
+    const error = new Error(body?.error ?? `Request to ${path} failed with status ${response.status}`)
+    error.status = response.status
+    throw error
   }
-  return response.json()
+  return response.status === 204 ? null : response.json()
 }
+
+const send = (method, path, body) =>
+  request(path, { method, body: body === undefined ? undefined : JSON.stringify(body) })
 
 export const getHello = () => request('/api/hello')
 
-// The topics that can be assessed: [{ area, topics: [{ name, featured, aliases }] }].
-export const getInterviewTopics = () => request('/api/interview/topics')
+// Accounts (TDR-003). Each returns { id, username, github, goal: { role, level } | null }.
+export const me = () => request('/api/auth/me') // throws with status 401 when logged out
+export const register = ({ username, password, github }) => send('POST', '/api/auth/register', { username, password, github })
+export const login = ({ username, password }) => send('POST', '/api/auth/login', { username, password })
+export const logout = () => send('POST', '/api/auth/logout')
+export const setGoal = ({ role, level }) => send('PUT', '/api/account/goal', { role, level })
 
-// What the frontend sends as the answer when the candidate presses Skip (same as the backend).
-export const SKIPPED_ANSWER = '(skipped)'
+// The technologies that can be drilled: [{ area, topics: [{ name, featured, aliases }] }].
+export const getTopics = () => request('/api/topics')
 
-// Sends the chosen setup ({ topics, questionCount }) and the visible conversation ([] to start).
-// Returns { reply, questionNumber, totalQuestions, finished }. The backend adds the hidden prompt.
-export const nextInterviewMessage = ({ topics, questionCount }, messages) =>
-  request('/api/interview', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ topics, questionCount, messages }),
-  })
+// Drills (PDR-003) live on the server. Each call returns the Drill as the user may see it:
+// { id, technology, goalRole, goalLevel, questionCount, status, questionNumber, answered, messages, draft }.
+export const startDrill = (technology) => send('POST', '/api/sessions', { technology })
+export const currentDrill = () => request('/api/sessions/current') // null when there is none
+export const sendAnswer = (id, answer) => send('POST', `/api/sessions/${id}/turn`, { answer, pass: false })
+export const passQuestion = (id) => send('POST', `/api/sessions/${id}/turn`, { pass: true })
+export const previousQuestion = (id) => send('POST', `/api/sessions/${id}/back`)
+export const closeDrill = (id) => send('POST', `/api/sessions/${id}/close`)
+
+// { status: PENDING | DONE | FAILED, result, error }. 404 until the Drill is finished.
+export const getEvaluation = (id) => request(`/api/sessions/${id}/evaluation`)
+
+// { goal, skills: [{ technology, level, goalLevel, confidence, drills, status, ... }], suggestion }
+export const getSkillCard = () => request('/api/skill-card')

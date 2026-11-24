@@ -1,7 +1,7 @@
 package com.idse.beta.llm;
 
 import java.time.Duration;
-import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 
 import org.springframework.http.MediaType;
@@ -35,15 +35,20 @@ class OpenAiCompatibleLlmClient implements LlmClient {
     }
 
     @Override
-    public String chat(List<LlmMessage> messages) {
+    public String chat(LlmRequest request) {
         if (!properties.isConfigured()) {
             throw new LlmUnavailableException("The AI model is not configured. Set LLM_BASE_URL in .env.");
         }
-        var body = Map.of(
-                "model", properties.model(),
-                "messages", messages,
-                "temperature", TEMPERATURE,
-                "max_tokens", MAX_TOKENS);
+        String model = request.model() == null || request.model().isBlank() ? properties.model() : request.model();
+        Map<String, Object> body = new HashMap<>();
+        body.put("model", model);
+        body.put("messages", request.messages());
+        body.put("temperature", request.jsonOutput() ? 0.0 : TEMPERATURE);
+        body.put("max_tokens", MAX_TOKENS);
+        if (request.jsonOutput()) {
+            // vLLM and OpenAI: the reply must be a single JSON object.
+            body.put("response_format", Map.of("type", "json_object"));
+        }
         try {
             JsonNode response = restClient.post()
                     .uri(properties.baseUrl().replaceAll("/+$", "") + "/chat/completions")

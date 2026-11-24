@@ -1,129 +1,164 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from '../router.jsx'
-import { MicIcon, TrendIcon } from '../components/Icons.jsx'
-import { drill } from '../data/mock.js'
+import { closeDrill, currentDrill, passQuestion, previousQuestion, sendAnswer } from '../api/client.js'
 
-const LETTERS = ['A', 'B', 'C', 'D']
+const MAX_ANSWER_CHARS = 2000
 
+// A Drill (PDR-003): one technology, one question per screen, the expected answer depth on every
+// question, and Pass. The Drill lives on the server, so a reload continues where it was.
 export default function Drill() {
   const { navigate } = useRouter()
-  const [index, setIndex] = useState(0)
-  const [choice, setChoice] = useState(null)
-  const [text, setText] = useState('')
-  const [passed, setPassed] = useState(false)
-  const [mode, setMode] = useState('written')
+  const [drill, setDrill] = useState(null)
+  const [answer, setAnswer] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
-  const total = drill.questions.length
-  const q = drill.questions[index]
-  const isLast = index === total - 1
-  const isChoice = q.type === 'choice'
-  const minutesLeft = Math.max(2, (total - index - 1) * 2)
+  useEffect(() => {
+    currentDrill()
+      .then((d) => {
+        if (!d) navigate('/goal')
+        else if (d.status === 'FINISHED') navigate('/result')
+        else {
+          setDrill(d)
+          setAnswer(d.draft ?? '')
+        }
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once
+  }, [])
 
-  const next = () => {
-    // Prototype: answers are not sent anywhere. The real app POSTs each answer
-    // and the backend returns the next question.
-    if (isLast) {
-      navigate('/result')
-      return
+  const call = async (action) => {
+    setLoading(true)
+    setError(null)
+    try {
+      const updated = await action()
+      if (updated.status === 'FINISHED') {
+        navigate('/result')
+        return
+      }
+      setDrill(updated)
+      setAnswer(updated.draft ?? '')
+      window.scrollTo(0, 0)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setLoading(false)
     }
-    setIndex(index + 1)
-    setChoice(null)
-    setText('')
-    setPassed(false)
-    setMode('written')
-    window.scrollTo(0, 0)
   }
+
+  const send = (e) => {
+    e?.preventDefault()
+    if (answer.trim() && !loading) call(() => sendAnswer(drill.id, answer.trim()))
+  }
+
+  const leave = async () => {
+    if (drill.answered > 0 && !window.confirm('Leave this Drill? Your answers so far will be lost.')) return
+    await closeDrill(drill.id).catch(() => {})
+    navigate('/goal')
+  }
+
+  if (!drill) {
+    return error ? (
+      <p className="callout callout--goal" role="alert">
+        {error}
+      </p>
+    ) : (
+      <p className="muted">Loading your Drill…</p>
+    )
+  }
+
+  const total = drill.questionCount
+  // The open question is the last interviewer message; a "not counted" answer before it is shown too.
+  const question = [...drill.messages].reverse().find((m) => m.role === 'assistant')
+  const lastNotCounted = drill.messages.at(-2)?.counted === false ? drill.messages.at(-2) : null
 
   return (
     <>
       <div className="stack stack--sm">
         <div className="spread mono" style={{ fontSize: 14 }}>
           <span>
-            Question <strong>{index + 1}</strong> / {total} · Technology: {drill.technology}
+            Question <strong>{drill.questionNumber}</strong> / {total} · Technology: {drill.technology}
           </span>
-          <span className="small">about {minutesLeft} min left</span>
+          <span className="small">Goal for {drill.technology}: {drill.goalLevel}</span>
         </div>
-        <div className="progress" role="progressbar" aria-label="Drill progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={index + 1}>
-          <span style={{ width: `${((index + 1) / total) * 100}%` }} />
+        <div
+          className="progress"
+          role="progressbar"
+          aria-label={`${drill.answered} of ${total} questions answered`}
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={drill.answered}
+        >
+          <span style={{ width: `${(drill.answered / total) * 100}%` }} />
         </div>
       </div>
 
       <section className="card" style={{ gap: 20 }}>
         <div className="cluster">
-          <span className="tag">Skill: {drill.skill}</span>
-          <span className="tag">Level: {q.level}</span>
-          <span className="tag">{isChoice ? 'Multiple choice' : 'Written answer'}</span>
+          <span className="tag">Technology: {drill.technology}</span>
+          {question.difficulty && <span className="tag">Level: {question.difficulty}</span>}
+          <span className="tag">Written answer</span>
         </div>
-        <p className="small cluster">
-          <TrendIcon />
-          {q.adaptive}
-        </p>
-        <h1 className="h2" style={{ fontSize: 24, lineHeight: 1.3 }}>
-          {q.text}
+        {lastNotCounted && (
+          <p className="callout callout--goal">
+            Your last message was not counted as an answer: “{lastNotCounted.content}”. Please answer the question, or
+            press Pass.
+          </p>
+        )}
+        <h1 className="h2" style={{ fontSize: 24, lineHeight: 1.3 }} aria-live="polite">
+          {loading ? 'Thinking…' : question.content}
         </h1>
-        <p className="callout callout--accent">
-          <strong>Expected depth:</strong> {q.depth}
-        </p>
-
-        {!passed && isChoice && (
-          <div className="stack stack--sm" role="group" aria-label="Answer options">
-            {q.options.map((o, k) => (
-              <button key={o} type="button" className="option" aria-pressed={choice === k} onClick={() => setChoice(k)}>
-                <span className="option__letter">{LETTERS[k]}</span>
-                <span>{o}</span>
-              </button>
-            ))}
-          </div>
+        {question.depth && (
+          <p className="callout callout--accent">
+            <strong>Expected depth:</strong> {question.depth}
+          </p>
         )}
-
-        {!passed && !isChoice && (
-          <div className="stack stack--sm">
-            <div className="toggle-group" role="group" aria-label="Answer type">
-              <button type="button" aria-pressed={mode === 'written'} onClick={() => setMode('written')}>
-                Written
-              </button>
-              <button type="button" aria-pressed={mode === 'voice'} onClick={() => setMode('voice')}>
-                Voice
-              </button>
-            </div>
-            {mode === 'written' ? (
-              <div className="field">
-                <label className="label" htmlFor="drill-answer">
-                  Your answer
-                </label>
-                <textarea id="drill-answer" className="textarea" rows={6} placeholder="Write your answer here…" value={text} onChange={(e) => setText(e.target.value)} />
-                <span className="small">Graded against what {q.level} means for React. Spelling doesn’t count.</span>
-              </div>
-            ) : (
-              <div className="voice-box">
-                <button type="button" className="record-btn" aria-label="Start recording">
-                  <MicIcon />
-                </button>
-                Tap to record. We transcribe it and grade it like a written answer.
-              </div>
-            )}
-          </div>
-        )}
-
-        {passed && (
-          <div className="callout callout--goal stack stack--sm">
-            <p>
-              <strong>Passed. No penalty.</strong> “{q.topic}” is marked as not learned yet and goes into your Training Plan.
-            </p>
-            <label className="label" htmlFor="drill-partial">
-              What do you know about it? <span style={{ fontWeight: 400 }}>(optional, for partial credit)</span>
-            </label>
-            <textarea id="drill-partial" className="textarea" rows={2} />
-          </div>
+        <form className="field" onSubmit={send}>
+          <label className="label" htmlFor="drill-answer">
+            Your answer
+          </label>
+          <textarea
+            id="drill-answer"
+            className="textarea"
+            rows={6}
+            maxLength={MAX_ANSWER_CHARS}
+            placeholder="Write your answer here… (Ctrl+Enter to send)"
+            value={answer}
+            disabled={loading}
+            onChange={(e) => setAnswer(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && send(e)}
+          />
+          <span className="small">
+            {answer.length} / {MAX_ANSWER_CHARS} · Spelling doesn’t count.
+          </span>
+        </form>
+        {error && (
+          <p className="callout callout--goal" role="alert">
+            {error}
+          </p>
         )}
       </section>
 
       <div className="drill-actions">
-        <button type="button" className="btn btn--secondary" onClick={() => setPassed(!passed)}>
-          {passed ? 'Undo Pass' : <>Pass<span className="hide-mobile">&nbsp;· Not familiar with this</span></>}
+        <button type="button" className="btn btn--secondary" disabled={loading} onClick={() => call(() => passQuestion(drill.id))}>
+          Pass<span className="hide-mobile">&nbsp;· Not familiar with this</span>
         </button>
-        <button type="button" className="btn btn--primary" onClick={next}>
-          {isLast ? 'Finish and see result' : 'Next question'}
+        <button type="button" className="btn btn--primary" disabled={loading || !answer.trim()} onClick={send}>
+          {loading ? 'Waiting…' : drill.questionNumber === total ? 'Finish and see result' : 'Next question'}
+        </button>
+      </div>
+      <div className="spread">
+        <button type="button" className="btn btn--secondary btn--sm" disabled={loading} onClick={leave}>
+          ← Back to Goal
+        </button>
+        <button
+          type="button"
+          className="btn btn--secondary btn--sm"
+          disabled={loading || drill.answered === 0}
+          onClick={() => call(() => previousQuestion(drill.id))}
+        >
+          ← Previous question
         </button>
       </div>
     </>

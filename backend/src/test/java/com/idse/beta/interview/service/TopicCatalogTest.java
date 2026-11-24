@@ -25,7 +25,7 @@ class TopicCatalogTest {
     void everyTopicPassesTheTopicCharacterRule() {
         // Catalog names go into the prompt, so they must pass the same check as typed topics.
         for (TopicCatalog.Topic topic : TopicCatalog.all()) {
-            assertThat(InterviewService.normalizeTopics(java.util.List.of(topic.name()))).containsExactly(topic.name());
+            assertThat(InterviewRules.technology(topic.name())).isEqualTo(topic.name());
         }
     }
 }

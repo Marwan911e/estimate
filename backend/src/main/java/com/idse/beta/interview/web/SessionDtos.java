@@ -1,0 +1,51 @@
+package com.idse.beta.interview.web;
+
+import java.util.List;
+import java.util.UUID;
+
+import com.idse.beta.interview.service.SessionView;
+
+/** JSON records of the /api/sessions (Drill) endpoints. */
+final class SessionDtos {
+
+    private SessionDtos() {
+    }
+
+    /** POST /api/sessions: start a Drill on one technology. */
+    record StartRequest(String technology) {
+    }
+
+    /** POST /api/sessions/{id}/turn. {@code pass}: the candidate pressed Pass. */
+    record TurnRequest(String answer, boolean pass) {
+    }
+
+    /** A Drill as the candidate may see it. */
+    record SessionResponse(
+            UUID id,
+            String technology,
+            String goalRole,
+            String goalLevel,
+            int questionCount,
+            String status,
+            int questionNumber,
+            int answered,
+            List<Message> messages,
+            String draft) {
+
+        static SessionResponse from(SessionView v) {
+            return new SessionResponse(v.id(), v.technology(), v.goalRole(), v.goalLevel(), v.questionCount(),
+                    v.status().name(), v.questionNumber(), v.answered(), v.messages().stream().map(Message::from).toList(),
+                    v.draft());
+        }
+    }
+
+    /** Role is "assistant" (interviewer) or "user". Depth and difficulty are set on questions. */
+    record Message(String role, int questionNumber, String content, String depth, String difficulty, boolean counted,
+            boolean passed) {
+
+        static Message from(SessionView.ShownMessage m) {
+            return new Message(m.role() == SessionView.Role.INTERVIEWER ? "assistant" : "user", m.questionNumber(),
+                    m.content(), m.depth(), m.difficulty(), m.counted(), m.passed());
+        }
+    }
+}

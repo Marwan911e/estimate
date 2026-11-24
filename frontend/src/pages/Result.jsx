@@ -1,153 +1,143 @@
-import { useState } from 'react'
-import { Link } from '../router.jsx'
+import { useEffect, useState } from 'react'
+import { Link, useRouter } from '../router.jsx'
+import { currentDrill, getEvaluation } from '../api/client.js'
 import LevelScale from '../components/LevelScale.jsx'
-import { drill, drillResult as r } from '../data/mock.js'
 
-const PASS_SCORE = 0.7
+const POLL_MS = 2000
 
+// The Drill result (PDR-003): level vs Goal, confidence, and 2–3 "learn next" items, each citing
+// the answer or Pass it comes from. The evaluator runs in the background, so this page polls.
 export default function Result() {
-  const [open, setOpen] = useState(4)
+  const { navigate } = useRouter()
+  const [drill, setDrill] = useState(null)
+  const [evaluation, setEvaluation] = useState({ status: 'PENDING' })
+
+  useEffect(() => {
+    let stopped = false
+    let timer = null
+    const poll = async (id) => {
+      try {
+        const data = await getEvaluation(id)
+        if (stopped) return
+        setEvaluation(data)
+        if (data.status !== 'PENDING') return
+      } catch (e) {
+        if (stopped) return
+        if (e.status !== 404) {
+          setEvaluation({ status: 'FAILED', error: e.message })
+          return
+        }
+      }
+      timer = setTimeout(() => poll(id), POLL_MS)
+    }
+    currentDrill()
+      .then((d) => {
+        if (stopped) return
+        if (!d || d.status !== 'FINISHED') {
+          navigate(d ? '/drill' : '/skill-card')
+          return
+        }
+        setDrill(d)
+        poll(d.id)
+      })
+      .catch((e) => setEvaluation({ status: 'FAILED', error: e.message }))
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once
+  }, [])
+
+  if (!drill || evaluation.status === 'PENDING') {
+    return (
+      <section className="card stack" aria-live="polite">
+        <p className="kicker kicker--caps">Drill result{drill ? ` · ${drill.technology}` : ''}</p>
+        <h1 className="h2">Evaluating your answers…</h1>
+        <p className="muted">A separate evaluator grades the whole Drill against a hidden rubric. This takes a few seconds.</p>
+      </section>
+    )
+  }
+
+  if (evaluation.status === 'FAILED') {
+    return (
+      <p className="callout callout--goal" role="alert">
+        The evaluation could not be finished: {evaluation.error ?? 'unknown error'}
+      </p>
+    )
+  }
+
+  const r = evaluation.result
+  const questions = drill.messages.filter((m) => m.role === 'assistant' && m.counted)
+  const answerTo = (n) => drill.messages.find((m) => m.role === 'user' && m.counted && m.questionNumber === n)
 
   return (
-    <>
-      <section className="card card--row">
-        <div className="col-half stack stack--sm">
-          <p className="kicker">
-            Drill result · {drill.questions.length} questions · {r.minutes} min
-          </p>
-          <h1 className="h1 h1--xl">
-            {r.technology}: <span className="accent-text">{r.level}</span>
+    <div className="row">
+      <div className="col-main stack stack--lg">
+        <section className="stack stack--sm">
+          <p className="kicker mono">Drill result · {drill.questionCount} questions</p>
+          <h1 className="h1">
+            {r.technology}: {r.level}
           </h1>
           <p className="lead">
-            Goal: <span className="goal-text">{r.goalLevel}</span> · 1 level to go
+            Goal: <strong className="goal-text">{r.goalLevel}</strong> · Confidence: {r.confidence}
           </p>
-          <div className="cluster">
-            <span className="pill pill--ok">Confidence: {r.confidence}</span>
-            <span className="pill pill--neutral">
-              {r.answered} answered · {r.passed} Pass
-            </span>
-          </div>
-        </div>
-        <div className="col-half">
           <LevelScale level={r.level} goal={r.goalLevel} />
-        </div>
-      </section>
+          <p>{r.summary}</p>
+        </section>
 
-      <div className="row">
-        <div className="col-main stack stack--lg">
-          <section className="card">
-            <div className="stack stack--xs">
-              <h2 className="h2">How this level was reached</h2>
-              <p className="muted">
-                Your level is the highest level where you passed at least 70% of the questions. An answer passes at a score of 0.7 or more. The black line marks 70%.
-              </p>
-            </div>
-            {r.byLevel.map((l) => {
-              const pct = Math.round((l.passedCount / l.asked) * 100)
-              const ok = pct >= 70
+        <section className="card stack">
+          <h2 className="h3">Question by question</h2>
+          <ol className="stack stack--sm" style={{ paddingLeft: 20 }}>
+            {questions.map((q) => {
+              const a = answerTo(q.questionNumber)
               return (
-                <div key={l.level} className="level-row">
-                  <strong>{l.level}</strong>
-                  <div className="meter">
-                    <span className={'meter__fill' + (ok ? '' : ' meter__fill--weak')} style={{ width: `${Math.max(pct, 2)}%` }} />
-                    <span className="meter__mark" style={{ left: '70%' }} aria-hidden="true" />
-                  </div>
-                  <span>
-                    <strong>
-                      {l.passedCount} of {l.asked}
-                    </strong>{' '}
-                    · {pct}% {ok ? <span className="ok-text">✓ passed</span> : <span className="small">{l.note}</span>}
-                  </span>
-                </div>
+                <li key={q.questionNumber}>
+                  <strong>{q.content}</strong> <span className="small">({q.depth})</span>
+                  <p className={a?.passed ? 'muted' : undefined}>{a?.passed ? 'Passed' : a?.content}</p>
+                </li>
               )
             })}
-          </section>
-
-          <section className="card">
-            <div className="spread">
-              <h2 className="h2">Question by question</h2>
-              <span className="small">Select a question to see the feedback</span>
-            </div>
-            <div className="xlist">
-              {drill.questions.map((q, i) => {
-                const res = r.questions[i]
-                const isPass = res.score === null
-                const on = open === i
-                return (
-                  <div key={i} className={'xrow' + (on ? ' is-open' : '')}>
-                    <button type="button" className="xrow__btn qrow" aria-expanded={on} onClick={() => setOpen(on ? -1 : i)}>
-                      <span className="mono small">{i + 1}</span>
-                      <span className="stack" style={{ gap: 1 }}>
-                        <span style={{ fontWeight: 500 }}>{q.topic}</span>
-                        <span className="small">
-                          {q.level} · {q.type === 'choice' ? 'Multiple choice' : 'Written'}
-                        </span>
-                      </span>
-                      {isPass ? (
-                        <span className="score">
-                          <span className="pill pill--sm pill--goal">Pass</span>
-                        </span>
-                      ) : (
-                        <span className="score">
-                          <span className="score__bar">
-                            <span
-                              style={{
-                                width: `${Math.max(res.score * 100, 4)}%`,
-                                background: res.score >= PASS_SCORE ? 'var(--accent)' : 'var(--accent-weak)',
-                              }}
-                            />
-                          </span>
-                          <span className="score__num">{res.score.toFixed(1)}</span>
-                        </span>
-                      )}
-                    </button>
-                    {on && <p className="xrow__body">{res.feedback}</p>}
-                  </div>
-                )
-              })}
-            </div>
-          </section>
-        </div>
-
-        <aside className="col-side stack stack--lg">
-          <section className="card card--inverse">
-            <div className="stack stack--xs">
-              <h2 className="h2">Learn next</h2>
-              <p className="small">From weak answers and Passes, biggest gap to your Goal first.</p>
-            </div>
-            <ol className="plan">
-              {r.trainingPlan.map((t, i) => (
-                <li key={t.title}>
-                  <span className="plan__num">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="stack" style={{ gap: 2 }}>
-                    <span className="plan__title">{t.title}</span>
-                    <span className="plan__meta">{t.meta}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <Link to="/goal" className="btn btn--light btn--block">
-              Start next Drill
-            </Link>
-          </section>
-
-          <section className="card">
-            <h2 className="h3">What changed on your Skill Card</h2>
-            <div className="callout callout--muted stack stack--xs">
-              <strong>Frameworks</strong>
-              <span className="cluster">
-                <span className="pill pill--sm pill--dashed">not assessed</span>
-                <span aria-hidden="true">→</span>
-                <span className="pill pill--sm pill--accent">Junior</span>
-              </span>
-              <span className="small">Goal outline: Mid-level</span>
-            </div>
-            <Link to="/skill-card" className="btn btn--secondary btn--block">
-              Open Skill Card
-            </Link>
-          </section>
-        </aside>
+          </ol>
+        </section>
       </div>
-    </>
+
+      <aside className="card col-side stack">
+        <h2 className="h2">Learn next</h2>
+        <ol className="stack stack--sm" style={{ paddingLeft: 20 }}>
+          {r.learnNext.map((item) => (
+            <li key={item.text}>
+              <strong>{item.text}</strong>
+              <p className="small">
+                From your {item.source === 'pass' ? 'Pass on' : 'answer to'} question {item.question}
+              </p>
+            </li>
+          ))}
+        </ol>
+        <Findings title="Strengths" items={r.strengths} />
+        <Findings title="Gaps" items={r.gaps} />
+        <Link to="/goal" className="btn btn--primary btn--block">
+          Next Drill
+        </Link>
+        <Link to="/skill-card" className="btn btn--secondary btn--block">
+          Skill Card
+        </Link>
+      </aside>
+    </div>
+  )
+}
+
+function Findings({ title, items }) {
+  if (!items?.length) return null
+  return (
+    <div className="stack stack--xs">
+      <h3 className="label">{title}</h3>
+      <ul className="stack stack--xs" style={{ paddingLeft: 20 }}>
+        {items.map((f, i) => (
+          <li key={i}>
+            {f.text} <span className="small">(question {f.question})</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

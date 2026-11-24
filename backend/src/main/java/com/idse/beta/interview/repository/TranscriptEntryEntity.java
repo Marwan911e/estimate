@@ -1,0 +1,109 @@
+package com.idse.beta.interview.repository;
+
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+import org.hibernate.annotations.Immutable;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+/**
+ * One entry of the interview ledger. Entries are only ever inserted: {@link Immutable} stops
+ * Hibernate from updating them, and on PostgreSQL a trigger rejects any UPDATE.
+ */
+@Entity
+@Immutable
+@Table(name = "transcript_entry")
+public class TranscriptEntryEntity {
+
+    public enum Kind {
+        /** A question from the interviewer. */
+        QUESTION,
+        /** A counted answer (including a skip). */
+        ANSWER,
+        /** A candidate message that was not an answer. */
+        NOT_COUNTED,
+        /** The interviewer asking the same question again after a NOT_COUNTED message. */
+        REPEAT,
+        /** "Previous question": withdraws the last answer and the question after it. */
+        BACK
+    }
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "session_id", nullable = false)
+    private UUID sessionId;
+
+    @Column(nullable = false)
+    private int seq;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Kind kind;
+
+    @Column(name = "question_number", nullable = false)
+    private int questionNumber;
+
+    @Column(nullable = false, length = 4000)
+    private String content;
+
+    @Column(name = "created_at", nullable = false)
+    private OffsetDateTime createdAt;
+
+    /** For questions: how detailed the answer should be (PDR-003). */
+    @Column(length = 40)
+    private String depth;
+
+    /** For questions: Junior, Mid-level or Senior. */
+    @Column(length = 20)
+    private String difficulty;
+
+    protected TranscriptEntryEntity() {
+        // for JPA
+    }
+
+    public TranscriptEntryEntity(UUID sessionId, int seq, Kind kind, int questionNumber, String content, String depth,
+            String difficulty, OffsetDateTime createdAt) {
+        this.sessionId = sessionId;
+        this.seq = seq;
+        this.kind = kind;
+        this.questionNumber = questionNumber;
+        this.content = content;
+        this.depth = depth;
+        this.difficulty = difficulty;
+        this.createdAt = createdAt;
+    }
+
+    public String getDepth() {
+        return depth;
+    }
+
+    public String getDifficulty() {
+        return difficulty;
+    }
+
+    public int getSeq() {
+        return seq;
+    }
+
+    public Kind getKind() {
+        return kind;
+    }
+
+    public int getQuestionNumber() {
+        return questionNumber;
+    }
+
+    public String getContent() {
+        return content;
+    }
+}

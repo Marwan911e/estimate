@@ -39,6 +39,14 @@ frontend/   React + Vite app
 
 ## Running locally
 
+The backend stores interviews in PostgreSQL. Start the database first (needs Docker Desktop):
+
+```
+docker compose up -d db
+```
+
+Flyway creates the tables on the backend's first start. Tests do not need Docker: they use H2.
+
 The AI interview (`#/interview`) needs the Qwen2.5 model on the FH Dortmund AI server, so you
 must be on the FH network or VPN. Copy `.env.example` to `.env` in the repo root and fill in the
 values (ask the team for the key, never commit `.env`). The backend reads it on start, and Docker

@@ -1,0 +1,189 @@
+package com.idse.beta.interview.service;
+
+import static com.idse.beta.FakeLlm.interviewer;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+
+import com.idse.beta.FakeLlm;
+import com.idse.beta.account.service.AccountService;
+import com.idse.beta.evaluation.service.EvaluationService;
+import com.idse.beta.evaluation.service.EvaluationView;
+import com.idse.beta.skillcard.service.SkillCardService;
+
+/** Drills end to end on H2 with the fake model: Goal, ledger, both agents, Skill Card. */
+@SpringBootTest
+@Import(FakeLlm.Config.class)
+class InterviewFlowTest {
+
+    @Autowired
+    InterviewService drills;
+    @Autowired
+    EvaluationService evaluations;
+    @Autowired
+    AccountService accounts;
+    @Autowired
+    SkillCardService skillCards;
+    @Autowired
+    FakeLlm llm;
+
+    private UUID user;
+
+    @BeforeEach
+    void setUp() {
+        llm.reset();
+        user = newUser("Backend", "Mid-level");
+    }
+
+    private UUID newUser(String role, String level) {
+        UUID id = accounts.register("u" + UUID.randomUUID().toString().substring(0, 8), "password123", null).id();
+        if (role != null) {
+            accounts.setGoal(id, role, level);
+        }
+        return id;
+    }
+
+    @Test
+    void aDrillNeedsAGoalAndOneCatalogTechnology() {
+        UUID noGoal = newUser(null, null);
+        assertThatThrownBy(() -> drills.start(noGoal, "Java")).hasMessageContaining("Set your Goal");
+        assertThatThrownBy(() -> drills.start(user, "banana")).isInstanceOf(InvalidInterviewException.class);
+    }
+
+    @Test
+    void everyQuestionShowsItsDepthAndTheInterviewerNeverSeesTheRubric() {
+        SessionView s = drills.start(user, "java");
+
+        assertThat(s.technology()).isEqualTo("Java");
+        assertThat(s.goalLevel()).isEqualTo("Mid-level");
+        assertThat(s.questionCount()).isEqualTo(InterviewRules.DRILL_QUESTIONS);
+        assertThat(s.messages().get(0).depth()).isEqualTo("one sentence");
+        assertThat(s.messages().get(0).difficulty()).isEqualTo("Junior");
+
+        String prompt = llm.interviewerRequests().get(0).messages().get(0).content();
+        assertThat(prompt).contains("all about Java").contains("Backend, Mid-level").doesNotContain("Rubric");
+        assertThat(llm.interviewerRequests().get(0).jsonOutput()).isTrue();
+    }
+
+    @Test
+    void aFinishedDrillIsGradedAgainstTheGoalAndShowsOnTheSkillCard() throws Exception {
+        SessionView s = finishDrill("Java", false);
+
+        assertThat(s.status()).isEqualTo(SessionView.Status.FINISHED);
+        EvaluationView result = awaitEvaluation(s.id());
+        assertThat(result.status()).isEqualTo(EvaluationView.Status.DONE);
+        assertThat(result.result().technology()).isEqualTo("Java");
+        assertThat(result.result().level()).isEqualTo("Junior+");
+        assertThat(result.result().goalLevel()).isEqualTo("Mid-level");
+        assertThat(result.result().learnNext()).hasSize(2);
+
+        var evaluatorPrompt = llm.evaluatorRequests().get(0).messages();
+        assertThat(evaluatorPrompt.get(0).content()).contains("Rubric").contains("Java");
+        assertThat(evaluatorPrompt.get(1).content()).contains("\"depth\":\"one sentence\"").contains("Answer 6");
+
+        var card = skillCards.card(user);
+        var java = card.skills().stream().filter(k -> k.technology().equals("Java")).findFirst().orElseThrow();
+        assertThat(java.level()).isEqualTo("Junior+");
+        assertThat(java.status()).isEqualTo(SkillCardService.Status.BELOW_GOAL);
+        assertThat(card.suggestion()).isEqualTo("Spring Boot"); // next not-yet-drilled Backend technology
+    }
+
+    @Test
+    void aNonAnswerIsKeptButNotCounted() {
+        SessionView s = drills.start(user, "Java");
+        llm.interviewerReplies.add(interviewer("REPEAT", "Please answer: what is the JVM?"));
+
+        s = drills.answer(user, s.id(), "What is the weather?", false);
+
+        assertThat(s.answered()).isZero();
+        assertThat(s.questionNumber()).isEqualTo(1);
+        assertThat(s.messages().get(1).counted()).isFalse();
+        assertThat(s.messages().get(2).depth()).isEqualTo("one sentence");
+    }
+
+    @Test
+    void anEarlyDoneIsRetriedSoNoQuestionIsEverEmpty() {
+        SessionView s = drills.start(user, "Java");
+        llm.interviewerReplies.add(interviewer("DONE", ""));
+        llm.interviewerReplies.add(interviewer("ASK", "What is a record?"));
+
+        s = drills.answer(user, s.id(), "The JVM runs bytecode", false);
+
+        assertThat(s.answered()).isEqualTo(1);
+        assertThat(s.messages().get(2).content()).isEqualTo("What is a record?");
+    }
+
+    @Test
+    void passCountsAndPreviousReopensTheQuestionWithTheOldAnswer() {
+        SessionView s = drills.start(user, "Java");
+        s = drills.answer(user, s.id(), "The JVM runs bytecode", false);
+        s = drills.answer(user, s.id(), null, true);
+        assertThat(s.answered()).isEqualTo(2);
+        assertThat(s.messages().get(3).passed()).isTrue();
+
+        s = drills.back(user, s.id());
+        assertThat(s.answered()).isEqualTo(1);
+        assertThat(s.draft()).isEmpty(); // the withdrawn answer was a Pass
+
+        s = drills.back(user, s.id());
+        assertThat(s.answered()).isZero();
+        assertThat(s.draft()).isEqualTo("The JVM runs bytecode");
+    }
+
+    @Test
+    void aReloadRestoresTheDrillUntilItIsClosed() {
+        SessionView s = drills.start(user, "Java");
+        drills.answer(user, s.id(), "Answer 1", false);
+
+        assertThat(drills.current(user).orElseThrow().answered()).isEqualTo(1);
+        drills.close(user, s.id());
+        assertThat(drills.current(user)).isEmpty();
+    }
+
+    @Test
+    void anotherUserCannotSeeOrContinueTheDrill() {
+        SessionView s = drills.start(user, "Java");
+        UUID stranger = newUser("Backend", "Junior");
+
+        assertThatThrownBy(() -> drills.get(stranger, s.id())).isInstanceOf(SessionNotFoundException.class);
+        assertThatThrownBy(() -> drills.answer(stranger, s.id(), "hi", false)).isInstanceOf(SessionNotFoundException.class);
+        assertThat(evaluations.find(stranger, s.id())).isEmpty();
+    }
+
+    @Test
+    void anInvalidResultIsRetriedOnceThenMarkedFailed() throws Exception {
+        llm.evaluatorReplies.add("not json");
+        llm.evaluatorReplies.add("{\"level\":\"Guru\"}");
+
+        EvaluationView result = awaitEvaluation(finishDrill("Java", false).id());
+
+        assertThat(result.status()).isEqualTo(EvaluationView.Status.FAILED);
+        assertThat(llm.evaluatorRequests()).hasSize(2);
+    }
+
+    private SessionView finishDrill(String technology, boolean passAll) {
+        SessionView s = drills.start(user, technology);
+        for (int i = 1; i <= InterviewRules.DRILL_QUESTIONS; i++) {
+            s = drills.answer(user, s.id(), "Answer " + i, passAll);
+        }
+        return s;
+    }
+
+    private EvaluationView awaitEvaluation(UUID sessionId) throws InterruptedException {
+        for (int i = 0; i < 100; i++) {
+            EvaluationView v = evaluations.find(user, sessionId).orElseThrow();
+            if (v.status() != EvaluationView.Status.PENDING) {
+                return v;
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError("evaluation still pending");
+    }
+}

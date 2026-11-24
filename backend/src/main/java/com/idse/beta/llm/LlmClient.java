@@ -13,5 +13,19 @@ public interface LlmClient {
      *
      * @throws LlmUnavailableException if the model cannot be reached or returns nothing usable
      */
-    String chat(List<LlmMessage> messages);
+    String chat(LlmRequest request);
+
+    /** One call to the model. */
+    record LlmRequest(String model, List<LlmMessage> messages, boolean jsonOutput) {
+
+        /** A normal chat reply from the given model (null = the default model). */
+        public static LlmRequest text(String model, List<LlmMessage> messages) {
+            return new LlmRequest(model, messages, false);
+        }
+
+        /** Asks the server to return one JSON object (OpenAI {@code response_format}). */
+        public static LlmRequest json(String model, List<LlmMessage> messages) {
+            return new LlmRequest(model, messages, true);
+        }
+    }
 }

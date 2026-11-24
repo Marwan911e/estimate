@@ -1,11 +1,9 @@
 import { Link, NavLink } from '../router.jsx'
 import { useTheme } from '../theme.jsx'
-import { useGoal } from '../goal.jsx'
-import { user } from '../data/mock.js'
-import { BriefcaseIcon, ChatIcon, CloseIcon, DocIcon, HexIcon, LogoMark, MoonIcon, SunIcon, TargetIcon } from './Icons.jsx'
+import { useAuth } from '../auth.jsx'
+import { BriefcaseIcon, CloseIcon, DocIcon, HexIcon, LogoMark, MoonIcon, SunIcon, TargetIcon } from './Icons.jsx'
 
 const sections = [
-  { to: '/interview', label: 'AI Interview', short: 'Interview', icon: ChatIcon },
   { to: '/skill-card', label: 'Skill Card', short: 'Skill Card', icon: HexIcon },
   { to: '/goal', label: 'Drill', short: 'Drill', icon: TargetIcon, match: ['/goal', '/drill', '/result'] },
   { to: '/resume-report', label: 'Resume Report', short: 'Resume', icon: DocIcon },
@@ -38,12 +36,17 @@ function Logo() {
 }
 
 function Avatar() {
+  const { account, signOut } = useAuth()
+  if (!account) return null
   return (
     <span className="user">
       <span className="avatar" aria-hidden="true">
-        {user.initials}
+        {account.username.slice(0, 2).toUpperCase()}
       </span>
-      <span className="user__name">{user.username}</span>
+      <span className="user__name">{account.username}</span>
+      <button type="button" className="btn btn--secondary btn--sm" onClick={signOut}>
+        Log out
+      </button>
     </span>
   )
 }
@@ -87,7 +90,7 @@ export function AppLayout({ children }) {
 
 // The Drill: no navigation, so nothing pulls the user away from the question.
 export function FocusLayout({ children }) {
-  const { goal } = useGoal()
+  const goal = useAuth().account?.goal ?? { role: '', level: '—' }
   return (
     <div className="app">
       <header className="app-header">

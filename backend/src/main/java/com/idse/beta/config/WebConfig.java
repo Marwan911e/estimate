@@ -14,6 +14,9 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/api/**").allowedOriginPatterns(LOCAL_DEV_ORIGINS);
+        // The default is only GET, HEAD and POST; the Goal is saved with PUT.
+        registry.addMapping("/api/**")
+                .allowedOriginPatterns(LOCAL_DEV_ORIGINS)
+                .allowedMethods("GET", "POST", "PUT", "DELETE");
     }
 }
