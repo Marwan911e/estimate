@@ -1,4 +1,4 @@
-package com.idse.beta.service.llm;
+package com.idse.beta.llm;
 
 import java.time.Duration;
 import java.util.List;
@@ -11,15 +11,14 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.idse.beta.config.LlmProperties;
-import com.idse.beta.dto.ChatMessage;
+
 
 /**
  * Calls an OpenAI-compatible {@code /chat/completions} endpoint, such as the vLLM server that
- * hosts Qwen2.5 at FH Dortmund.
+ * hosts Qwen2.5 at FH Dortmund. Package-private: other features use {@link LlmClient}.
  */
 @Component
-public class OpenAiCompatibleLlmClient implements LlmClient {
+class OpenAiCompatibleLlmClient implements LlmClient {
 
     private static final double TEMPERATURE = 0.4;
     private static final int MAX_TOKENS = 1200;
@@ -27,7 +26,7 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
     private final LlmProperties properties;
     private final RestClient restClient;
 
-    public OpenAiCompatibleLlmClient(LlmProperties properties, RestClient.Builder builder) {
+    OpenAiCompatibleLlmClient(LlmProperties properties, RestClient.Builder builder) {
         this.properties = properties;
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(10));
@@ -36,7 +35,7 @@ public class OpenAiCompatibleLlmClient implements LlmClient {
     }
 
     @Override
-    public String chat(List<ChatMessage> messages) {
+    public String chat(List<LlmMessage> messages) {
         if (!properties.isConfigured()) {
             throw new LlmUnavailableException("The AI model is not configured. Set LLM_BASE_URL in .env.");
         }

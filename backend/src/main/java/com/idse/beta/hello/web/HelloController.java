@@ -1,4 +1,4 @@
-package com.idse.beta.controller;
+package com.idse.beta.hello.web;
 
 import java.util.Map;
 

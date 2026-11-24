@@ -1,4 +1,4 @@
-package com.idse.beta.config;
+package com.idse.beta.llm;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

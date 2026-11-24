@@ -1178,7 +1178,7 @@ ol {
 
   .tabbar {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     position: fixed;
     left: 0;
     right: 0;
@@ -1322,6 +1322,10 @@ ol {
   background: var(--accent-soft);
   color: var(--accent-soft-text);
   border-color: var(--accent-border);
+}
+.chat__msg--not-counted {
+  opacity: 0.6;
+  border-style: dashed;
 }
 .chat__who {
   font-size: 12px;

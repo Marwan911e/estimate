@@ -14,11 +14,17 @@ async function request(path, options) {
 
 export const getHello = () => request('/api/hello')
 
-// Sends the visible conversation ([] to start) and returns
-// { reply, questionNumber, totalQuestions, finished }. The assessment prompt is added by the backend.
-export const nextInterviewMessage = (messages) =>
+// The topics that can be assessed: [{ area, topics: [{ name, featured, aliases }] }].
+export const getInterviewTopics = () => request('/api/interview/topics')
+
+// What the frontend sends as the answer when the candidate presses Skip (same as the backend).
+export const SKIPPED_ANSWER = '(skipped)'
+
+// Sends the chosen setup ({ topics, questionCount }) and the visible conversation ([] to start).
+// Returns { reply, questionNumber, totalQuestions, finished }. The backend adds the hidden prompt.
+export const nextInterviewMessage = ({ topics, questionCount }, messages) =>
   request('/api/interview', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ topics, questionCount, messages }),
   })

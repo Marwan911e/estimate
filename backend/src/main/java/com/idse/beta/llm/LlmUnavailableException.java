@@ -1,4 +1,4 @@
-package com.idse.beta.service.llm;
+package com.idse.beta.llm;
 
 /** The model could not be reached or returned something unusable. */
 public class LlmUnavailableException extends RuntimeException {

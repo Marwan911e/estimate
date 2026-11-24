@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { nextInterviewMessage } from '../api/client.js'
+import { nextInterviewMessage, SKIPPED_ANSWER } from '../api/client.js'
+import InterviewSetup from '../components/InterviewSetup.jsx'
 
 const MAX_ANSWER_CHARS = 2000
 
 // The live AI interview: questions come from Qwen2.5 through the backend, which adds the
 // hidden assessment prompt. This page only knows the visible questions and answers.
 export default function Interview() {
+  const [setup, setSetup] = useState({ topics: [], questionCount: 6 })
+  // What the backend gets: real questions and the answers that counted.
+  const [history, setHistory] = useState([])
+  // What the candidate sees: also messages that were not answers, and the repeated questions.
   const [messages, setMessages] = useState([])
   const [answer, setAnswer] = useState('')
   const [progress, setProgress] = useState(null)
@@ -15,46 +20,93 @@ export default function Interview() {
 
   const started = messages.length > 0
   const finished = progress?.finished === true
+  const answered = history.filter((m) => m.role === 'user').length
 
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' })
   }, [messages, loading])
 
-  const ask = async (conversation) => {
+  const begin = async (chosen) => {
     setLoading(true)
     setError(null)
     try {
-      const data = await nextInterviewMessage(conversation)
-      setMessages([...conversation, { role: 'assistant', content: data.reply }])
+      const data = await nextInterviewMessage(chosen, [])
+      const question = { role: 'assistant', content: data.reply }
+      setHistory([question])
+      setMessages([question])
       setProgress(data)
-      return true
     } catch (e) {
       setError(e.message)
-      return false
     } finally {
       setLoading(false)
     }
   }
 
-  const start = () => {
+  const start = (chosen) => {
+    setSetup(chosen)
+    setHistory([])
     setMessages([])
     setProgress(null)
     setAnswer('')
-    ask([])
+    begin(chosen)
   }
 
-  const send = async (e) => {
+  // Back to the setup screen, keeping the last choice.
+  const restart = () => {
+    setHistory([])
+    setMessages([])
+    setProgress(null)
+    setAnswer('')
+    setError(null)
+  }
+
+  // "Back to topics": leave the interview. Confirm first if answers would be lost.
+  const backToTopics = () => {
+    if (answered > 0 && !finished && !window.confirm('Leave this interview? Your answers so far will be lost.')) return
+    restart()
+  }
+
+  // "Previous question": reopen the last answered question, with the old answer in the box.
+  const previous = () => {
+    if (answered === 0 || loading || finished) return
+    const lastAnswer = history[history.length - 2]
+    const reopened = history.slice(0, -2)
+    setHistory(reopened)
+    setMessages(reopened)
+    setAnswer(lastAnswer.content === SKIPPED_ANSWER ? '' : lastAnswer.content)
+    setProgress({ ...progress, questionNumber: answered, finished: false, repeated: false })
+    setError(null)
+  }
+
+  const skip = () => send(null, SKIPPED_ANSWER)
+
+  const send = async (e, forced) => {
     e?.preventDefault()
-    const text = answer.trim()
+    const text = forced ?? answer.trim()
     if (!text || loading || finished) return
-    const conversation = [...messages, { role: 'user', content: text }]
-    setMessages(conversation)
-    const ok = await ask(conversation)
-    if (ok) {
-      setAnswer('')
-    } else {
+    const mine = { role: 'user', content: text }
+    const shownBefore = messages
+    setMessages([...messages, mine])
+    setLoading(true)
+    setError(null)
+    try {
+      const data = await nextInterviewMessage(setup, [...history, mine])
+      const reply = { role: 'assistant', content: data.reply }
+      if (data.repeated) {
+        // Not an answer: it does not count, and the same question stays open.
+        setMessages([...shownBefore, { ...mine, notCounted: true }, reply])
+      } else {
+        setHistory([...history, mine, reply])
+        setMessages([...shownBefore, mine, reply])
+      }
+      setProgress(data)
+      if (!forced) setAnswer('')
+    } catch (err) {
       // Keep the answer in the box so it can be sent again.
-      setMessages(messages)
+      setMessages(shownBefore)
+      setError(err.message)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -63,62 +115,48 @@ export default function Interview() {
   }
 
   if (!started && !loading) {
-    return (
-      <section className="card card--roomy stack" style={{ maxWidth: 680, margin: '0 auto' }}>
-        <p className="kicker kicker--caps">Live AI interview · Qwen2.5</p>
-        <h1 className="h1">Find your area and level</h1>
-        <p className="lead">
-          The interviewer asks 6 questions, one at a time. The first 3 cover Backend, Frontend and DevOps to find
-          your strongest area. The last 3 go deeper there. Then you get your level and what to learn next.
-        </p>
-        <p className="small">
-          Answers are sent to the FH Dortmund AI server to be evaluated. They are not saved. Write “I don’t know” to
-          skip a question.
-        </p>
-        {error && (
-          <p className="callout callout--goal" role="alert">
-            {error}
-          </p>
-        )}
-        <button type="button" className="btn btn--primary" onClick={start}>
-          Start interview
-        </button>
-      </section>
-    )
+    return <InterviewSetup initial={setup} error={error} onStart={start} />
   }
 
-  const shownQuestion = progress && !finished ? progress.questionNumber : null
+  const total = progress?.totalQuestions ?? setup.questionCount
+  const done = finished ? total : answered
 
   return (
     <div className="stack" style={{ maxWidth: 760, margin: '0 auto', width: '100%' }}>
       {progress && (
         <div className="stack stack--sm">
           <div className="spread mono" style={{ fontSize: 14 }}>
-            <span>{finished ? 'Interview finished' : `Question ${shownQuestion} / ${progress.totalQuestions}`}</span>
-            <span className="small">Qwen2.5</span>
+            <span>{finished ? 'Interview finished' : `Question ${progress.questionNumber} / ${total}`}</span>
+            <span className="small">{setup.topics.length ? setup.topics.join(' · ') : 'Finding your area'}</span>
           </div>
           <div
             className="progress"
             role="progressbar"
-            aria-label="Interview progress"
+            aria-label={`${done} of ${total} questions answered`}
             aria-valuemin={0}
-            aria-valuemax={progress.totalQuestions}
-            aria-valuenow={finished ? progress.totalQuestions : shownQuestion}
+            aria-valuemax={total}
+            aria-valuenow={done}
           >
-            <span
-              style={{
-                width: `${((finished ? progress.totalQuestions : shownQuestion) / progress.totalQuestions) * 100}%`,
-              }}
-            />
+            <span style={{ width: `${(done / total) * 100}%` }} />
           </div>
         </div>
       )}
 
       <section className="chat" aria-live="polite">
         {messages.map((m, i) => (
-          <div key={i} className={`chat__msg chat__msg--${m.role === 'user' ? 'user' : 'ai'}`}>
-            <span className="chat__who">{m.role === 'user' ? 'You' : 'Interviewer'}</span>
-            <p className="chat__text">{m.content}</p>
+          <div
+            key={i}
+            className={`chat__msg chat__msg--${m.role === 'user' ? 'user' : 'ai'}${m.notCounted ? ' chat__msg--not-counted' : ''}`}
+          >
+            <span className="chat__who">
+              {m.role === 'user' ? 'You' : 'Interviewer'}
+              {m.notCounted && ' · not counted as an answer'}
+            </span>
+            {m.content === SKIPPED_ANSWER && m.role === 'user' ? (
+              <p className="chat__text muted">Skipped</p>
+            ) : (
+              <p className="chat__text">{m.content}</p>
+            )}
           </div>
         ))}
         {loading && (
@@ -137,7 +175,7 @@ export default function Interview() {
       )}
 
       {finished ? (
-        <button type="button" className="btn btn--primary" onClick={start}>
+        <button type="button" className="btn btn--primary" onClick={restart}>
           Start a new interview
         </button>
       ) : (
@@ -166,6 +204,22 @@ export default function Interview() {
           </div>
         </form>
       )}
+
+      <div className="spread interview-nav">
+        <button type="button" className="btn btn--secondary btn--sm" onClick={backToTopics} disabled={loading}>
+          ← Back to topics
+        </button>
+        {!finished && (
+          <div className="cluster" style={{ gap: 8 }}>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={previous} disabled={loading || answered === 0}>
+              ← Previous question
+            </button>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={skip} disabled={loading}>
+              Skip →
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
