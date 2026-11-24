@@ -1,25 +1,32 @@
 import { useState } from 'react'
 import { Link } from '../router.jsx'
 import LevelScale from '../components/LevelScale.jsx'
-import { drill, drillResult as r } from '../data/mock.js'
+import { useGoal } from '../goal.jsx'
+import { LEVELS, drill, drillResult } from '../data/mock.js'
 
 const PASS_SCORE = 0.7
 
 export default function Result() {
-  const [open, setOpen] = useState(4)
+  const { run } = useGoal()
+  // A finished Qwen-graded Drill, or the prototype's mock result.
+  const r = run ? { ...run.result, minutes: run.minutes } : drillResult
+  const questions = run ? run.questions : drill.questions
+  const gap = LEVELS.indexOf(r.goalLevel) - LEVELS.indexOf(r.level)
+  const [open, setOpen] = useState(run ? 0 : 4)
 
   return (
     <>
       <section className="card card--row">
         <div className="col-half stack stack--sm">
           <p className="kicker">
-            Drill result · {drill.questions.length} questions · {r.minutes} min
+            Drill result · {questions.length} questions · {r.minutes} min
           </p>
           <h1 className="h1 h1--xl">
             {r.technology}: <span className="accent-text">{r.level}</span>
           </h1>
           <p className="lead">
-            Goal: <span className="goal-text">{r.goalLevel}</span> · 1 level to go
+            Goal: <span className="goal-text">{r.goalLevel}</span> ·{' '}
+            {gap > 0 ? `${gap} level${gap > 1 ? 's' : ''} to go` : 'Goal reached'}
           </p>
           <div className="cluster">
             <span className="pill pill--ok">Confidence: {r.confidence}</span>
@@ -69,8 +76,8 @@ export default function Result() {
               <span className="small">Select a question to see the feedback</span>
             </div>
             <div className="xlist">
-              {drill.questions.map((q, i) => {
-                const res = r.questions[i]
+              {questions.map((q, i) => {
+                const res = r.questions[i] ?? { score: null, feedback: '' }
                 const isPass = res.score === null
                 const on = open === i
                 return (
@@ -134,13 +141,13 @@ export default function Result() {
           <section className="card">
             <h2 className="h3">What changed on your Skill Card</h2>
             <div className="callout callout--muted stack stack--xs">
-              <strong>Frameworks</strong>
+              <strong>{r.technology}</strong>
               <span className="cluster">
                 <span className="pill pill--sm pill--dashed">not assessed</span>
                 <span aria-hidden="true">→</span>
-                <span className="pill pill--sm pill--accent">Junior</span>
+                <span className="pill pill--sm pill--accent">{r.level}</span>
               </span>
-              <span className="small">Goal outline: Mid-level</span>
+              <span className="small">Goal outline: {r.goalLevel}</span>
             </div>
             <Link to="/skill-card" className="btn btn--secondary btn--block">
               Open Skill Card

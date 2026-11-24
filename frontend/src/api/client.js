@@ -28,3 +28,10 @@ export const nextInterviewMessage = ({ topics, questionCount }, messages) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ topics, questionCount, messages }),
   })
+
+// Drill endpoints are served by qwen-app (the Qwen2.5 proxy that holds the hidden prompts).
+const post = (path, body) =>
+  request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+
+export const nextDrillQuestion = (goal, history) => post('/api/drill/next', { goal, history })
+export const gradeDrill = (goal, history) => post('/api/drill/grade', { goal, history })
