@@ -4,7 +4,6 @@ Prioritized, top = next. Already built (see `features_history.md`): live Qwen2.5
 Each story is TDD-sized: one failing JUnit 5/Mockito test first, DTOs only at the API.
 
 ## MVP
-- [ ] **S1 Domain entities** — As a dev, I want JPA entities `AssessmentTemplate`, `QuestionDefinition`, `AssessmentSession`, `TranscriptLog`, `EvaluationScorecard` + repositories, so that the lifecycle is persisted. Acceptance: repository tests save/load each entity; FKs per ER model; `status` is an enum (CREATED, IN_PROGRESS, EVALUATING, COMPLETED).
 - [ ] **S2 Start session** — As a candidate, I want `POST /api/sessions` with `templateId` + `candidateId`, so that I get a session and the first question. Acceptance: returns `SessionDto` (no rubric); picks a `QuestionDefinition` of the template; `currentTurn = 0`, status `IN_PROGRESS`.
 - [ ] **S3 Turn limit** — As the operator, I want `currentTurn` enforced against `template.maxTurns`, so that LLM loops and budget drain are impossible. Acceptance: turn beyond max → 409; reaching max sets status `EVALUATING`.
 - [ ] **S4 Interviewer turn (Agent 1)** — As a candidate, I want `POST /api/sessions/{id}/turn` to answer my message with the next adaptive question. Acceptance: `InterviewService` sends dialogue only (never the rubric) to the LLM client (mocked in tests); both messages appended to `TranscriptLog`; `currentTurn++`.
