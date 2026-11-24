@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "qwen-app", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "qwen-app", "start"], "port": 3100, "autoPort": false }
+  ]
+}
