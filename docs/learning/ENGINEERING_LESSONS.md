@@ -18,7 +18,7 @@ branches. Announce them, do them early, and merge through an MR so others see th
 `PORT=3000 docker compose up`, the page loaded on port 3000 but still called 8080.
 
 **Lesson.** Let the infrastructure route requests (relative `/api` + proxy) instead of
-baking environment details into the frontend build. See [ADR-004](../decisions/ADR-004-api-design.md).
+baking environment details into the frontend build. See [TDR-004](../decisions/technical/TDR-004-api-design.md).
 
 ## 2026-11-23: Template tests keep testing the template
 
@@ -29,9 +29,11 @@ the template page was replaced, the test would have failed in CI.
 
 ## Questions to revisit
 
-- What is the domain model of `estimate`? Needed to design the tables for [ADR-002](../decisions/ADR-002-database-selection.md).
-- Do we need roles, and what may each role do? Left open in [ADR-003](../decisions/ADR-003-authentication-strategy.md).
+- What is the domain model of `estimate`? Needed to design the tables for [TDR-002](../decisions/technical/TDR-002-database-selection.md).
+- Do we need roles, and what may each role do? Left open in [TDR-003](../decisions/technical/TDR-003-authentication-strategy.md).
 - What error response format should the API use?
+- What does each level mean for each role and technology (the level rubric)? Needed before Goal
+  comparison can work in [PDR-003](../decisions/product/PDR-003-goal-and-drills.md).
 
 ## Misconceptions corrected
 

@@ -36,9 +36,12 @@ This project follows the human-in-the-loop engineering system below. In short:
 - **Decision gate:** for significant features or architecture choices, investigate, present
   options with trade-offs and a recommendation, and wait for approval before implementing.
   Bug fixes and routine work need only a short heads-up. Never stop for trivial choices.
-- **ADRs:** record important decisions in `docs/decisions/` using `TEMPLATE.md`, and add them
-  to the index in `docs/decisions/README.md`. Never write an ADR as "Accepted" unless the
-  developer approved the decision; open questions stay "Proposed".
+- **ADRs:** record important decisions using `docs/decisions/TEMPLATE.md`: technical ones (how
+  we build it) in `docs/decisions/technical/`, product ones (what the app does for the user) in
+  `docs/decisions/product/`. Each folder has its own numbering: `TDR-NNN` for technical,
+  `PDR-NNN` for product. Add each ADR to the matching table in `docs/decisions/README.md`.
+  Never write an ADR as "Accepted" unless the developer approved the decision; open questions
+  stay "Proposed".
 - **Knowledge base:** when a decision introduces a concept, add or update the entry in the
   matching `docs/learning/*.md` file and link the ADR. Record real lessons and corrected
   misconceptions in `docs/learning/ENGINEERING_LESSONS.md`. Teach a topic only when the

@@ -1,9 +1,9 @@
-# ADR-002: Database selection — PostgreSQL + Spring Data JPA
+# TDR-002: Database selection — PostgreSQL + Spring Data JPA
 
 - **Status:** Accepted (team review pending)
 - **Date:** 2026-11-23
 - **Deciders:** approved by one team member; to be confirmed by the team
-- **Related concepts:** [SQL vs NoSQL, normalization](../learning/DATABASE_ENGINEERING.md)
+- **Related concepts:** [SQL vs NoSQL, normalization](../../learning/DATABASE_ENGINEERING.md)
 
 ## Context
 
@@ -77,9 +77,9 @@ service in Docker Compose.
 - `docker-compose.yml` gets a `db` service (PostgreSQL) with a named volume for data. The
   backend gets `depends_on: db`.
 - Database credentials come from environment variables (`.env`, gitignored). They are never
-  committed. See [SECURITY_ENGINEERING.md](../learning/SECURITY_ENGINEERING.md#secrets).
+  committed. See [SECURITY_ENGINEERING.md](../../learning/SECURITY_ENGINEERING.md#secrets).
 - Entities go in `model/`, Spring Data repositories in `repository/`. Controllers return DTOs,
-  never entities ([ADR-001](ADR-001-architecture-style.md)).
+  never entities ([TDR-001](TDR-001-architecture-style.md)).
 - Do not use `spring.jpa.hibernate.ddl-auto=update` for the real schema. The schema is owned
   by migration scripts.
 - Still open, decide when the first entity is added:

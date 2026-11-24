@@ -25,7 +25,7 @@ When an endpoint changes, one file changes.
 same (`nginx.conf`).
 
 **Why it matters.** The app works on any host and port, with no CORS needed.
-See [ADR-004](../decisions/ADR-004-api-design.md) and the lesson in
+See [TDR-004](../decisions/technical/TDR-004-api-design.md) and the lesson in
 [ENGINEERING_LESSONS.md](ENGINEERING_LESSONS.md).
 
 ## `useEffect` for loading data

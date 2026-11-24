@@ -1,9 +1,10 @@
-# ADR-007: Discovery-first assessment — find the user's area, then go deeper
+# PDR-002: Discovery-first assessment — find the user's area, then go deeper
 
-- **Status:** Accepted (team review pending)
+- **Status:** Accepted (team review pending). To be superseded by
+  [PDR-003](PDR-003-goal-and-drills.md) (Proposed) when that is accepted.
 - **Date:** 2026-11-23
 - **Deciders:** Option A chosen by one team member; the team confirms on the question page
-- **Related concepts:** [Layered architecture](../learning/ARCHITECTURE_CONCEPTS.md)
+- **Related concepts:** [Layered architecture](../../learning/ARCHITECTURE_CONCEPTS.md)
 
 ## Context
 
@@ -23,7 +24,7 @@ A short mixed round (a few questions across Backend, Frontend and DevOps) shows 
 strongest area. The remaining questions go deeper in that area, and the result names the area and
 the level.
 - Pros: the user does not need to know their area; fits the idea "your mate for estimating your
-  level"; works well with an optional CV ([ADR-006](ADR-006-cv-input.md)).
+  level"; works well with an optional CV ([PDR-001](PDR-001-cv-input.md)).
 - Cons: the app decides the topic during the quiz, so the prompt and the backend are more complex;
   the mixed round gives less depth per topic.
 
@@ -38,7 +39,7 @@ Option A.
 1. The quiz starts with a **short mixed round**. It is proposed to use about half of the questions
    (for example 3 of 6 in Quick mode). The exact split is still open.
 2. The AI picks the **strongest area** from those answers. If a CV was given, it can help the AI
-   choose the first topics, but it never sets the level ([ADR-006](ADR-006-cv-input.md)).
+   choose the first topics, but it never sets the level ([PDR-001](PDR-001-cv-input.md)).
 3. The remaining questions go **deeper in that area**.
 4. The result names the **area and the level**, for example "Backend, Junior+".
 5. The user does not pick a category on the home page.
@@ -64,7 +65,7 @@ Option A.
 - The question format includes a **topic** and a **difficulty**, so the backend can count questions
   per area.
 - The concept document needs updating: the home page flow changes, and one mode comes first.
-- The question cap stays enforced by the backend ([ADR-005](ADR-005-llm-backend.md)).
+- The question cap stays enforced by the backend ([TDR-005](../technical/TDR-005-llm-backend.md)).
 
 ## Open questions
 

@@ -1,6 +1,6 @@
 # Database engineering
 
-Decision: PostgreSQL with Spring Data JPA, see [ADR-002](../decisions/ADR-002-database-selection.md).
+Decision: PostgreSQL with Spring Data JPA, see [TDR-002](../decisions/technical/TDR-002-database-selection.md).
 Not implemented yet.
 
 ## Questions to think about before choosing

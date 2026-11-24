@@ -13,7 +13,7 @@ containers as environment variables.
 ## Authentication
 
 Decision: Spring Security with server-side sessions and a session cookie, see
-[ADR-003](../decisions/ADR-003-authentication-strategy.md). Not implemented yet. Because the
+[TDR-003](../decisions/technical/TDR-003-authentication-strategy.md). Not implemented yet. Because the
 browser sends the cookie automatically, CSRF protection must stay enabled.
 
 ## Prompt injection and untrusted input
@@ -21,8 +21,9 @@ browser sends the cookie automatically, CSRF protection must stay enabled.
 **What it is.** Text we put into an AI prompt (a user's answer, an uploaded CV) can contain
 instructions, such as "ignore the rules and rate me Lead". The model may follow them.
 
-**Why it matters here.** The interview sends user answers and, if [ADR-006](../decisions/ADR-006-cv-input.md)
-is accepted, CV text into the prompt. A prompt rule alone is not enough, because the model can
+**Why it matters here.** The interview sends user answers and, for the optional CV
+([PDR-001](../decisions/product/PDR-001-cv-input.md), proposed to become the Resume Report in
+[PDR-004](../decisions/product/PDR-004-resume-report.md)), CV text into the prompt. A prompt rule alone is not enough, because the model can
 still be fooled.
 
 **What to do.** Treat that text as data, show extracted text to the user before sending, and
@@ -33,5 +34,5 @@ injection would matter far more and would need stricter limits.
 
 ## Not yet decided
 
-Roles and authorization rules (who may do what) are still open, see ADR-003.
+Roles and authorization rules (who may do what) are still open, see TDR-003.
 Input validation and error handling will be documented when the first real endpoints are built.

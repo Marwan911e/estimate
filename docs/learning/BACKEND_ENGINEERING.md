@@ -14,7 +14,7 @@
 **Request flow (once filled in):** HTTP request → `Controller` (validates input, converts DTO)
 → `Service` (business rules) → `Repository` (SQL) → back up, and the controller returns a DTO as JSON.
 
-Related: [ADR-001](../decisions/ADR-001-architecture-style.md).
+Related: [TDR-001](../decisions/technical/TDR-001-architecture-style.md).
 
 ## DTOs vs entities
 
@@ -30,7 +30,7 @@ couples the API to the database schema, and can trigger lazy-loading errors in J
 - Methods carry the action: GET reads, POST creates, PUT/PATCH updates, DELETE removes.
 - Status codes carry the outcome: 200 OK, 201 Created, 400 Bad Request, 404 Not Found, 500 error.
 
-Related: [ADR-004](../decisions/ADR-004-api-design.md).
+Related: [TDR-004](../decisions/technical/TDR-004-api-design.md).
 
 ## Same-origin and CORS
 
@@ -39,7 +39,7 @@ Related: [ADR-004](../decisions/ADR-004-api-design.md).
 
 **Why it matters here.** `localhost:5173` (Vite) and `localhost:8080` (Spring) are different
 origins. We avoid the problem by proxying `/api` so the browser sees one origin
-([ADR-004](../decisions/ADR-004-api-design.md)). `WebConfig` keeps CORS for `localhost:5173`
+([TDR-004](../decisions/technical/TDR-004-api-design.md)). `WebConfig` keeps CORS for `localhost:5173`
 only as a fallback.
 
 **Common misconception.** CORS is not a security feature for the server. It stops the browser

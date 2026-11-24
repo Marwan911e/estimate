@@ -1,9 +1,9 @@
-# ADR-004: API design — REST/JSON under a same-origin `/api` path
+# TDR-004: API design — REST/JSON under a same-origin `/api` path
 
 - **Status:** Accepted (team review pending)
 - **Date:** 2026-11-23
 - **Deciders:** one team member during the Docker/CI merge; to be confirmed by the team
-- **Related concepts:** [REST, same-origin and CORS](../learning/BACKEND_ENGINEERING.md), [Frontend API client](../learning/FRONTEND_ENGINEERING.md)
+- **Related concepts:** [REST, same-origin and CORS](../../learning/BACKEND_ENGINEERING.md), [Frontend API client](../../learning/FRONTEND_ENGINEERING.md)
 
 ## Context
 

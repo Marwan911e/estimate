@@ -12,7 +12,7 @@ be swapped without changing callers. Prefer constructor injection over `@Autowir
 ## Single responsibility (the S in SOLID)
 
 Each class has one reason to change. That is why `App.java` only starts the app, and the
-endpoint moved to `HelloController` and CORS to `WebConfig` ([ADR-001](../decisions/ADR-001-architecture-style.md)).
+endpoint moved to `HelloController` and CORS to `WebConfig` ([TDR-001](../decisions/technical/TDR-001-architecture-style.md)).
 
 ## Not yet introduced
 

@@ -1,6 +1,6 @@
 # Distributed systems
 
-Not a focus yet: the system is one backend and one frontend ([ADR-001](../decisions/ADR-001-architecture-style.md)).
+Not a focus yet: the system is one backend and one frontend ([TDR-001](../decisions/technical/TDR-001-architecture-style.md)).
 
 ## Already relevant: two containers
 

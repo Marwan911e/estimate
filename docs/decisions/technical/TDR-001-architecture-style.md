@@ -1,9 +1,9 @@
-# ADR-001: Architecture style — layered monolith backend + React SPA
+# TDR-001: Architecture style — layered monolith backend + React SPA
 
 - **Status:** Accepted (team review pending)
 - **Date:** 2026-11-23
 - **Deciders:** approved by one team member during the project restructure; to be confirmed by the team
-- **Related concepts:** [Monolith vs microservices, layered architecture](../learning/ARCHITECTURE_CONCEPTS.md), [Backend layers](../learning/BACKEND_ENGINEERING.md)
+- **Related concepts:** [Monolith vs microservices, layered architecture](../../learning/ARCHITECTURE_CONCEPTS.md), [Backend layers](../../learning/BACKEND_ENGINEERING.md)
 
 ## Context
 

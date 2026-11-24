@@ -1,14 +1,14 @@
-# ADR-003: Authentication strategy — Spring Security with session cookies
+# TDR-003: Authentication strategy — Spring Security with session cookies
 
 - **Status:** Accepted (team review pending)
 - **Date:** 2026-11-23
 - **Deciders:** approved by one team member; to be confirmed by the team
-- **Related concepts:** [Authentication and authorization](../learning/SECURITY_ENGINEERING.md)
+- **Related concepts:** [Authentication and authorization](../../learning/SECURITY_ENGINEERING.md)
 
 ## Context
 
 The application has no users or login yet. Frontend and backend are served from the same
-origin (see [ADR-004](ADR-004-api-design.md)), which affects which options are simple.
+origin (see [TDR-004](TDR-004-api-design.md)), which affects which options are simple.
 
 **Scope note (2026-11-23):** the project concept lists registration and login as out of scope
 for the MVP. The team has since decided to include a login, so this ADR is needed. The concept
@@ -58,7 +58,7 @@ kept in a server-side session identified by a session cookie.
 - The browser sends the cookie automatically. The frontend does not store any token, so XSS
   cannot steal it when the cookie is `HttpOnly`.
 - Logout and revoking access are simple: invalidate the session on the server.
-- Same-origin `/api` ([ADR-004](ADR-004-api-design.md)) means no cross-site cookie or CORS setup.
+- Same-origin `/api` ([TDR-004](TDR-004-api-design.md)) means no cross-site cookie or CORS setup.
 
 ## Disadvantages
 
@@ -71,7 +71,7 @@ kept in a server-side session identified by a session cookie.
 
 - New dependency: `spring-boot-starter-security`. Security configuration goes in `config/`.
 - Passwords are hashed with a slow hash (BCrypt via Spring's `PasswordEncoder`), never stored
-  in plain text. User accounts are stored in PostgreSQL ([ADR-002](ADR-002-database-selection.md)).
+  in plain text. User accounts are stored in PostgreSQL ([TDR-002](TDR-002-database-selection.md)).
 - Session cookie flags: `HttpOnly`, `SameSite=Lax` (or `Strict`), and `Secure` when served over
   HTTPS.
 - CSRF protection stays enabled. The React app reads the CSRF token Spring provides (cookie

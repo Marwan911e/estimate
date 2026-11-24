@@ -1,9 +1,10 @@
-# ADR-006: CV input — optional PDF upload that suggests a category
+# PDR-001: CV input — optional PDF upload that suggests a category
 
-- **Status:** Accepted (team review pending)
+- **Status:** Accepted (team review pending). To be superseded by
+  [PDR-004](PDR-004-resume-report.md) (Proposed) when that is accepted.
 - **Date:** 2026-11-23
 - **Deciders:** Option A chosen by one team member; the team confirms on the question page (questions c01 to c06)
-- **Related concepts:** [Prompt injection and untrusted input](../learning/SECURITY_ENGINEERING.md)
+- **Related concepts:** [Prompt injection and untrusted input](../../learning/SECURITY_ENGINEERING.md)
 
 ## Context
 
@@ -13,8 +14,8 @@ system prompt from `base + category + mode` files. In it, **the level is the out
 not an input**.
 
 A team member proposed that the user can give the app a CV or resume, and that the interview
-starts from it. The team later decided to add accounts and a database ([ADR-002](ADR-002-database-selection.md),
-[ADR-003](ADR-003-authentication-strategy.md)). This ADR keeps the CV itself out of the database.
+starts from it. The team later decided to add accounts and a database ([TDR-002](../technical/TDR-002-database-selection.md),
+[TDR-003](../technical/TDR-003-authentication-strategy.md)). This ADR keeps the CV itself out of the database.
 
 ## Problem
 

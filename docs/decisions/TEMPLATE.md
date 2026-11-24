@@ -1,6 +1,6 @@
-# ADR-NNN: <Decision title>
+# TDR-NNN / PDR-NNN: <Decision title>
 
-- **Status:** Proposed | Accepted | Rejected | Superseded by ADR-XXX
+- **Status:** Proposed | Accepted | Rejected | Superseded by TDR-XXX / PDR-XXX
 - **Date:** YYYY-MM-DD
 - **Deciders:** <who approved it>
 - **Related concepts:** <links into docs/learning/>

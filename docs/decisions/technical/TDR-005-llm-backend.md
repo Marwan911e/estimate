@@ -1,9 +1,9 @@
-# ADR-005: AI interview backend — server-side quiz sessions, usage limits, validated results
+# TDR-005: AI interview backend — server-side quiz sessions, usage limits, validated results
 
 - **Status:** Proposed (waiting for approval)
 - **Date:** 2026-11-23
 - **Deciders:** recommended by Claude; to be approved by the team (see the question page)
-- **Related concepts:** [Prompt injection and untrusted input](../learning/SECURITY_ENGINEERING.md), [Backend layers](../learning/BACKEND_ENGINEERING.md)
+- **Related concepts:** [Prompt injection and untrusted input](../../learning/SECURITY_ENGINEERING.md), [Backend layers](../../learning/BACKEND_ENGINEERING.md)
 
 ## Context
 
@@ -12,8 +12,8 @@ system prompt from `base + category + mode` text files, forwards the conversatio
 the cap, not only the prompt". The concept also says the backend is stateless, with no accounts and
 no database.
 
-**The team has since decided to use a database and a login** ([ADR-002](ADR-002-database-selection.md),
-[ADR-003](ADR-003-authentication-strategy.md)). That changes this ADR: quiz sessions no longer have
+**The team has since decided to use a database and a login** ([TDR-002](TDR-002-database-selection.md),
+[TDR-003](TDR-003-authentication-strategy.md)). That changes this ADR: quiz sessions no longer have
 to live in the browser.
 
 The team also plans to use the **AI service of FH Dortmund** instead of `gpt-6-luna`, and has
@@ -110,7 +110,9 @@ the result JSON is usable?
 - The result JSON schema is a shared contract between the prompts, the backend and the frontend. It
   should be written down before any of them are built.
 - Every strength and gap in a result must cite one of the user's answers, and the validator
-  checks it (see [ADR-006](ADR-006-cv-input.md)).
+  checks it (see [PDR-001](../product/PDR-001-cv-input.md)). Proposed extensions: "learn next"
+  items in [PDR-003](../product/PDR-003-goal-and-drills.md) and claim verdicts in
+  [PDR-004](../product/PDR-004-resume-report.md) cite answers too.
 
 ## Open questions
 

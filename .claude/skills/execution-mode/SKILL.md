@@ -12,7 +12,7 @@ In this mode:
 - New significant architecture decisions still need approval; they are not covered by an
   earlier approval for a different task.
 - Still briefly explain any major decision you make, and record it as an ADR in
-  `docs/decisions/` when it is significant.
+  `docs/decisions/` when it is significant (`technical/TDR-NNN` or `product/PDR-NNN`).
 - State the assumptions you made.
 - Do not hide complexity, risks or technical debt.
 - Report verification exactly: what was run, what passed, what failed, what was not run.
