@@ -37,3 +37,7 @@ Log of key prompts and resulting decisions, for the Friday defense.
 - **Prompt:** "Yes we chose option C. Keep going." plus: tests, prompt injection, persistence, reload/restoration, size limits, clarification limits.
 - **Decision / outcome:** TDR-006 Option C implemented. Audit found persistence, reload restoration and the spare-turn cap already in place; added the template service, untrusted-data wrapping, leak check, 16 KB body limit, control-character stripping, stale-evaluation recovery and retry. Real-model injection testing is still open (the fake model only proves what the server sends).
 - **Files touched:** backend assessment/interview/evaluation/config + tests, V5 migration, docs/*
+## 2026-11-25 – User chooses the Drill length
+- **Prompt:** "احساس میکنم ۶ کمه، یه کاری کن بین ۸ و ۱۲ انتخاب کنه کاربر" (6 feels too few; let the user choose between 8 and 12). Clarified: number of questions; options 8, 10, 12.
+- **Decision / outcome:** Optional `questionCount` on session start, validated on the server, default 8. No schema change (`question_count` existed). Spare turns stay at 6. Noted the conflict with the persona's "sessions too long" for team review.
+- **Files touched:** interview backend and tests, Goal and SignUp pages, API client and test, docs/*

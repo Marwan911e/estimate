@@ -55,7 +55,7 @@ public class SessionController {
     @PostMapping("/sessions")
     @ResponseStatus(HttpStatus.CREATED)
     public SessionResponse start(@AuthenticationPrincipal AuthenticatedUser user, @RequestBody StartRequest body) {
-        return SessionResponse.from(interviews.start(user.id(), body.technology()));
+        return SessionResponse.from(interviews.start(user.id(), body.technology(), body.questionCount()));
     }
 
     /** The Drill to restore after a reload; 204 when there is none. */

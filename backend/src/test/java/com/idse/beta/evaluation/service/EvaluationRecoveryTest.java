@@ -43,7 +43,7 @@ class EvaluationRecoveryTest {
 
     @Test
     void stalePendingEvaluationsAreMarkedFailed() {
-        UUID session = drills.start(user, "Java").id();
+        UUID session = drills.start(user, "Java", null).id();
         // A PENDING row whose background job died with the server (nothing ever completes it).
         evaluations.register(new InterviewFinishedEvent(session, user.toString(), "Java", "Backend", "Mid-level", 1, java.util.List.of()));
         assertThat(evaluations.find(user, session).orElseThrow().status()).isEqualTo(EvaluationView.Status.PENDING);
@@ -87,8 +87,8 @@ class EvaluationRecoveryTest {
     }
 
     private UUID finish() {
-        UUID id = drills.start(user, "Java").id();
-        for (int i = 1; i <= InterviewRules.DRILL_QUESTIONS; i++) {
+        UUID id = drills.start(user, "Java", null).id();
+        for (int i = 1; i <= InterviewRules.DEFAULT_QUESTIONS; i++) {
             drills.answer(user, id, "Answer " + i, false);
         }
         return id;

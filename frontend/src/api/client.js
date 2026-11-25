@@ -44,7 +44,8 @@ export const getTopics = () => request('/api/topics')
 
 // Drills (PDR-003) live on the server. Each call returns the Drill as the user may see it:
 // { id, technology, goalRole, goalLevel, questionCount, status, questionNumber, answered, messages, draft }.
-export const startDrill = (technology) => send('POST', '/api/sessions', { technology })
+// questionCount is 8, 10 or 12; without it the backend uses its default.
+export const startDrill = (technology, questionCount) => send('POST', '/api/sessions', { technology, questionCount })
 export const currentDrill = () => request('/api/sessions/current') // null when there is none
 export const sendAnswer = (id, answer) => send('POST', `/api/sessions/${id}/turn`, { answer, pass: false })
 export const passQuestion = (id) => send('POST', `/api/sessions/${id}/turn`, { pass: true })

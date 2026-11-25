@@ -6,13 +6,12 @@ import java.util.regex.Pattern;
 /** The limits of a Drill (PDR-003) and the checks on what the candidate sends. */
 public final class InterviewRules {
 
-    /** Questions per Drill (PDR-003 proposal: about 6). */
-    public static final int DRILL_QUESTIONS = 6;
+    /** The Drill lengths the user can choose from (PDR-003). */
+    public static final List<Integer> QUESTION_COUNTS = List.of(8, 10, 12);
+    public static final int DEFAULT_QUESTIONS = 8;
 
     /** Drills one user may start per UTC day (proposed in the backlog, S12). */
     public static final int DAILY_DRILL_LIMIT = 10;
-    /** Biggest turn budget a template may give a Drill (see AssessmentTemplateService). */
-    static final int MAX_TURNS_LIMIT = 50;
     public static final int MAX_TOPIC_CHARS = 40;
     public static final int MAX_ANSWER_CHARS = 2000;
     /** Appears only in the hidden prompts; a reply containing it leaked them. */
@@ -53,6 +52,17 @@ public final class InterviewRules {
      */
     static String untrusted(String candidateText) {
         return OPEN_TAG + candidateText.replaceAll("(?i)</?\\s*candidate_answer\\s*>", "") + CLOSE_TAG;
+    }
+
+    /** The chosen Drill length; the default when none is given. */
+    static int questionCount(Integer chosen) {
+        if (chosen == null) {
+            return DEFAULT_QUESTIONS;
+        }
+        if (!QUESTION_COUNTS.contains(chosen)) {
+            throw new InvalidInterviewException("A Drill has 8, 10 or 12 questions.");
+        }
+        return chosen;
     }
 
     static String answer(String text) {

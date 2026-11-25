@@ -50,7 +50,7 @@ export default function SignUp() {
             <span className="badge">Goal</span>Set the role and level you are aiming for
           </li>
           <li>
-            <span className="badge">Drill</span>6 questions on one technology; Pass when you don’t know
+            <span className="badge">Drill</span>8, 10 or 12 questions on one technology; Pass when you don’t know
           </li>
           <li>
             <span className="badge">Skill Card</span>See every technology against your Goal

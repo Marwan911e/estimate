@@ -55,30 +55,30 @@ class InterviewFlowTest {
     @Test
     void aDrillNeedsAGoalAndOneCatalogTechnology() {
         UUID noGoal = newUser(null, null);
-        assertThatThrownBy(() -> drills.start(noGoal, "Java")).hasMessageContaining("Set your Goal");
-        assertThatThrownBy(() -> drills.start(user, "banana")).isInstanceOf(InvalidInterviewException.class);
+        assertThatThrownBy(() -> drills.start(noGoal, "Java", null)).hasMessageContaining("Set your Goal");
+        assertThatThrownBy(() -> drills.start(user, "banana", null)).isInstanceOf(InvalidInterviewException.class);
     }
 
     @Test
     void startingBeyondTheDailyLimitIsRejectedWithoutAModelCall() {
         for (int i = 0; i < InterviewRules.DAILY_DRILL_LIMIT; i++) {
-            drills.start(user, "Java");
+            drills.start(user, "Java", null);
         }
         int callsBefore = llm.interviewerRequests().size();
 
-        assertThatThrownBy(() -> drills.start(user, "Java")).isInstanceOf(DailyLimitReachedException.class);
+        assertThatThrownBy(() -> drills.start(user, "Java", null)).isInstanceOf(DailyLimitReachedException.class);
         assertThat(llm.interviewerRequests()).hasSize(callsBefore);
         // Other users are not affected.
-        assertThat(drills.start(newUser("Backend", "Junior"), "Java").status()).isEqualTo(SessionView.Status.ACTIVE);
+        assertThat(drills.start(newUser("Backend", "Junior"), "Java", null).status()).isEqualTo(SessionView.Status.ACTIVE);
     }
 
     @Test
     void everyQuestionShowsItsDepthAndTheInterviewerNeverSeesTheRubric() {
-        SessionView s = drills.start(user, "java");
+        SessionView s = drills.start(user, "java", null);
 
         assertThat(s.technology()).isEqualTo("Java");
         assertThat(s.goalLevel()).isEqualTo("Mid-level");
-        assertThat(s.questionCount()).isEqualTo(InterviewRules.DRILL_QUESTIONS);
+        assertThat(s.questionCount()).isEqualTo(InterviewRules.DEFAULT_QUESTIONS);
         assertThat(s.messages().get(0).depth()).isEqualTo("one sentence");
         assertThat(s.messages().get(0).difficulty()).isEqualTo("Junior");
 
@@ -112,7 +112,7 @@ class InterviewFlowTest {
 
     @Test
     void aNonAnswerIsKeptButNotCounted() {
-        SessionView s = drills.start(user, "Java");
+        SessionView s = drills.start(user, "Java", null);
         llm.interviewerReplies.add(interviewer("REPEAT", "Please answer: what is the JVM?"));
 
         s = drills.answer(user, s.id(), "What is the weather?", false);
@@ -125,7 +125,7 @@ class InterviewFlowTest {
 
     @Test
     void anEarlyDoneIsRetriedSoNoQuestionIsEverEmpty() {
-        SessionView s = drills.start(user, "Java");
+        SessionView s = drills.start(user, "Java", null);
         llm.interviewerReplies.add(interviewer("DONE", ""));
         llm.interviewerReplies.add(interviewer("ASK", "What is a record?"));
 
@@ -137,7 +137,7 @@ class InterviewFlowTest {
 
     @Test
     void passCountsAndPreviousReopensTheQuestionWithTheOldAnswer() {
-        SessionView s = drills.start(user, "Java");
+        SessionView s = drills.start(user, "Java", null);
         s = drills.answer(user, s.id(), "The JVM runs bytecode", false);
         s = drills.answer(user, s.id(), null, true);
         assertThat(s.answered()).isEqualTo(2);
@@ -154,7 +154,7 @@ class InterviewFlowTest {
 
     @Test
     void aReloadRestoresTheDrillUntilItIsClosed() {
-        SessionView s = drills.start(user, "Java");
+        SessionView s = drills.start(user, "Java", null);
         drills.answer(user, s.id(), "Answer 1", false);
 
         assertThat(drills.current(user).orElseThrow().answered()).isEqualTo(1);
@@ -164,7 +164,7 @@ class InterviewFlowTest {
 
     @Test
     void anotherUserCannotSeeOrContinueTheDrill() {
-        SessionView s = drills.start(user, "Java");
+        SessionView s = drills.start(user, "Java", null);
         UUID stranger = newUser("Backend", "Junior");
 
         assertThatThrownBy(() -> drills.get(stranger, s.id())).isInstanceOf(SessionNotFoundException.class);
@@ -185,7 +185,7 @@ class InterviewFlowTest {
 
     @Test
     void previousQuestionStopsWhenTheSpareTurnsAreUsedUp() {
-        UUID id = drills.start(user, "Java").id();
+        UUID id = drills.start(user, "Java", null).id();
         drills.answer(user, id, "Answer 1", false);
         for (int i = 0; i < SPARE_TURNS; i++) {
             drills.back(user, id);
@@ -226,20 +226,20 @@ class InterviewFlowTest {
     }
 
     @Test
-    void aDrillWithoutSpareTurnsStillFinishesAfterThirteenInterviewerCalls() {
+    void aDrillWithoutSpareTurnsStillFinishesWithinItsCallLimit() {
         UUID id = useUpSpareTurnsWithNonAnswers();
         SessionView s = drills.get(user, id);
-        for (int i = 1; i <= InterviewRules.DRILL_QUESTIONS; i++) {
+        for (int i = 1; i <= InterviewRules.DEFAULT_QUESTIONS; i++) {
             s = drills.answer(user, id, "Answer " + i, false);
         }
 
         assertThat(s.status()).isEqualTo(SessionView.Status.FINISHED);
         // first question + one per answer + one per spare turn
-        assertThat(llm.interviewerRequests()).hasSize(1 + InterviewRules.DRILL_QUESTIONS + SPARE_TURNS);
+        assertThat(llm.interviewerRequests()).hasSize(1 + InterviewRules.DEFAULT_QUESTIONS + SPARE_TURNS);
     }
 
     private UUID useUpSpareTurnsWithNonAnswers() {
-        UUID id = drills.start(user, "Java").id();
+        UUID id = drills.start(user, "Java", null).id();
         for (int i = 0; i < SPARE_TURNS; i++) {
             llm.interviewerReplies.add(interviewer("REPEAT", "Please answer: what is the JVM?"));
             drills.answer(user, id, "What is the weather?", false);
@@ -248,8 +248,8 @@ class InterviewFlowTest {
     }
 
     private SessionView finishDrill(String technology, boolean passAll) {
-        SessionView s = drills.start(user, technology);
-        for (int i = 1; i <= InterviewRules.DRILL_QUESTIONS; i++) {
+        SessionView s = drills.start(user, technology, null);
+        for (int i = 1; i <= InterviewRules.DEFAULT_QUESTIONS; i++) {
             s = drills.answer(user, s.id(), "Answer " + i, passAll);
         }
         return s;

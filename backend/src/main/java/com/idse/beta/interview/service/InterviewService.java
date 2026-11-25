@@ -28,8 +28,8 @@ import com.idse.beta.interview.service.InterviewerAgent.Drill;
 /**
  * Public contract of the interview feature: runs Drills (PDR-003) on the server.
  *
- * <p>A Drill is one technology, {@value InterviewRules#DRILL_QUESTIONS} questions, measured against the
- * user's Goal. Every step is appended to the Drill's transcript (an append-only ledger), so a
+ * <p>A Drill is one technology, {@link InterviewRules#QUESTION_COUNTS 8, 10 or 12} questions (the user
+ * chooses), measured against the user's Goal. Every step is appended to the Drill's transcript (an append-only ledger), so a
  * reload restores it and the browser cannot rewrite history. Questions come from the
  * {@link InterviewerAgent}; when the last question is answered an {@link InterviewFinishedEvent}
  * is published and the evaluation feature grades the transcript separately.
@@ -61,9 +61,10 @@ public class InterviewService {
 
     /** Starts a Drill on one technology and asks question 1. The user needs a Goal first. */
     @Transactional
-    public SessionView start(UUID userId, String rawTechnology) {
+    public SessionView start(UUID userId, String rawTechnology, Integer chosenQuestionCount) {
         Goal goal = accounts.goal(userId).orElseThrow(() -> new InvalidInterviewException("Set your Goal before the first Drill."));
         String technology = InterviewRules.technology(rawTechnology);
+        int questionCount = InterviewRules.questionCount(chosenQuestionCount);
         String owner = userId.toString();
         OffsetDateTime startOfDay = now().withOffsetSameInstant(ZoneOffset.UTC).toLocalDate().atStartOfDay().atOffset(ZoneOffset.UTC);
         if (sessions.countByOwnerIdAndCreatedAtGreaterThanEqual(owner, startOfDay) >= InterviewRules.DAILY_DRILL_LIMIT) {
@@ -75,9 +76,11 @@ public class InterviewService {
 
         // The blueprint (TDR-006): turn budget and starting scenarios. The rubric stays with the evaluator.
         TemplateView template = templates.forTechnology(technology);
-        int maxTurns = Math.min(Math.max(template.maxTurns(), InterviewRules.DRILL_QUESTIONS), InterviewRules.MAX_TURNS_LIMIT);
+        // The template budget is for a default-length Drill; extra questions do not shrink the spare turns.
+        int spareTurns = Math.max(0, template.maxTurns() - InterviewRules.DEFAULT_QUESTIONS);
+        int maxTurns = questionCount + spareTurns;
         var session = sessions.save(new InterviewSessionEntity(UUID.randomUUID(), owner, technology,
-                InterviewRules.DRILL_QUESTIONS, maxTurns, goal.role(), goal.level(), now()));
+                questionCount, maxTurns, goal.role(), goal.level(), now()));
         var first = interviewer.ask(drill(session, template.scenarios()), List.of(), false, true);
         append(session, 1, Kind.QUESTION, 1, first.question(), first.depth(), first.difficulty());
         return view(session);

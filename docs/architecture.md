@@ -78,7 +78,7 @@ erDiagram
     UUID id PK
     String topic "unique, catalog name"
     String hiddenRubric "evaluator only, never in a DTO"
-    int maxTurns "questions + spare turns"
+    int maxTurns "8 questions + spare turns"
   }
   QuestionDefinition {
     UUID id PK

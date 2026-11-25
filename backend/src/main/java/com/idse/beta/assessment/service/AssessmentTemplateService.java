@@ -23,8 +23,11 @@ import com.idse.beta.assessment.repository.QuestionDefinitionRepository;
 @Service
 public class AssessmentTemplateService {
 
-    /** Questions (6) plus 6 spare turns for repeats and "Previous question". */
-    public static final int DEFAULT_MAX_TURNS = 12;
+    /**
+     * Turn budget of a default Drill: 8 questions plus 6 spare turns for repeats and "Previous question".
+     * A Drill with more questions keeps the same spare turns (budget minus 8).
+     */
+    public static final int DEFAULT_MAX_TURNS = 14;
     private static final int MAX_RUBRIC_CHARS = 10_000;
     private static final int MAX_SCENARIO_CHARS = 4_000;
 

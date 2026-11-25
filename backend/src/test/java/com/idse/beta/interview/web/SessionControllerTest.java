@@ -18,6 +18,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.idse.beta.FakeLlm;
@@ -45,6 +46,45 @@ class SessionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.goal.level").value("Mid-level"));
         return session;
+    }
+
+    @Test
+    void theUserChoosesEightTenOrTwelveQuestions() throws Exception {
+        MockHttpSession me = registerWithGoal();
+        for (int count : new int[] {8, 10, 12}) {
+            startDrill(me, "{\"technology\":\"Java\",\"questionCount\":" + count + "}")
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.questionCount").value(count));
+        }
+        startDrill(me, "{\"technology\":\"Java\"}").andExpect(jsonPath("$.questionCount").value(8));
+    }
+
+    @Test
+    void otherDrillLengthsAreRejected() throws Exception {
+        MockHttpSession me = registerWithGoal();
+        for (int count : new int[] {0, 6, 9, 13}) {
+            startDrill(me, "{\"technology\":\"Java\",\"questionCount\":" + count + "}")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("A Drill has 8, 10 or 12 questions."));
+        }
+    }
+
+    @Test
+    void aTwelveQuestionDrillEndsAfterTheTwelfthAnswer() throws Exception {
+        MockHttpSession me = registerWithGoal();
+        String id = json.readTree(startDrill(me, "{\"technology\":\"Java\",\"questionCount\":12}")
+                .andReturn().getResponse().getContentAsString()).get("id").asText();
+        for (int i = 1; i <= 12; i++) {
+            mvc.perform(post("/api/sessions/" + id + "/turn").session(me).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"answer\":\"Answer " + i + "\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value(i < 12 ? "ACTIVE" : "FINISHED"));
+        }
+    }
+
+    private ResultActions startDrill(MockHttpSession session, String body) throws Exception {
+        return mvc.perform(post("/api/sessions").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(body));
     }
 
     @Test

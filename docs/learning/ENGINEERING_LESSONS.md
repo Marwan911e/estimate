@@ -4,7 +4,7 @@ Real lessons from this project. Add new entries at the top.
 
 ## 2026-11-25: A fixed number of questions does not limit model calls
 
-**What happened.** A Drill has 6 questions, but repeated non-answers and "Previous question"
+**What happened.** A Drill had a fixed number of questions, but repeated non-answers and "Previous question"
 each called the model without counting a new question. Found by reading the code, reproduced
 with tests and fixed the same day with one shared limit.
 
