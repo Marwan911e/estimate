@@ -12,13 +12,11 @@ The loop sign up -> Goal -> Drill -> evaluation -> Skill Card works. The MVP is 
 cannot drain the AI budget, lose a result or get stuck. **All MVP stories are built** (history below).
 
 ## Post-MVP
-- [ ] Per-user rate limit for turns (a burst of answers); today a Drill is bounded by its turn budget and the daily Drill limit.
 - [ ] GitHub suggestions, Job Trial, Training Plan (screens show mock data).
 - [ ] Resume Report follow-ups: untick claims or hide contact details before sending (not wanted for now), OCR for scanned CVs, CV-based Drill suggestions on the Skill Card.
 - [ ] Evaluation queue that survives restarts; server push instead of polling.
 - [ ] Grow the prompt-injection test set (`LiveModelInjectionTest` has 4 cases, run with `LIVE_LLM=true`): more languages, longer answers, multi-turn attacks.
 - [ ] Per-session token and cost tracking.
-- [ ] Test the PostgreSQL append-only trigger in CI (tests run on H2).
 - [ ] Compare Qwen2.5 with Claude Haiku (interviewer) and Sonnet (evaluator).
 
 ## Original S1-S9

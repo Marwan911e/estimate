@@ -23,12 +23,23 @@ frontend:
 backend:
   stage: check
   image: maven:3.9-eclipse-temurin-21
+  # A real PostgreSQL for PostgresIntegrationTest: migrations, schema validation, the append-only trigger.
+  # The other tests use H2. Without POSTGRES_TEST_URL that test is skipped.
+  services:
+    - name: postgres:17-alpine
+      alias: postgres
   variables:
     MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2"
+    POSTGRES_DB: estimate
+    POSTGRES_USER: estimate
+    POSTGRES_PASSWORD: estimate
+    POSTGRES_TEST_URL: "jdbc:postgresql://postgres:5432/estimate"
+    POSTGRES_TEST_USER: estimate
+    POSTGRES_TEST_PASSWORD: estimate
   cache:
     key: maven
     paths:
       - .m2/
   script:
     - cd backend
-    - mvn -B verify  # compiles, runs JUnit tests, builds the .jar
+    - mvn -B verify  # compiles, runs JUnit tests (H2 and the PostgreSQL service), builds the .jar

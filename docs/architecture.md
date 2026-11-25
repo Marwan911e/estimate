@@ -146,4 +146,5 @@ A claim that holds up on a catalog technology feeds the Skill Card (level capped
 - Answers: at most 2000 characters, control characters removed, empty rejected.
 - Candidate text reaches the model only inside `<candidate_answer>` tags (tags typed by the candidate are removed); both prompts declare it untrusted data. A reply that quotes the hidden prompt is rejected.
 - CV upload: PDF only (magic bytes), 2 MB, 10 pages, text 100-20,000 characters; 3 reports per user per day; the body limit is 3 MB for the upload and 128 KB for the other resume calls.
+- Burst: 12 model-calling requests per user per minute (`ModelCallLimiter`), 429 before the model is called.
 - Cost: 10 Drills per user per day, turn budget per Drill (`max_turns`), model calls only after the checks pass.
