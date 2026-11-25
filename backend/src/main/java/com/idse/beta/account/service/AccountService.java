@@ -1,12 +1,15 @@
 package com.idse.beta.account.service;
 
 import java.time.Clock;
+import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -32,11 +35,13 @@ public class AccountService implements UserDetailsService {
 
     private final UserRepository users;
     private final PasswordEncoder passwords;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
-    AccountService(UserRepository users, PasswordEncoder passwords, Clock clock) {
+    AccountService(UserRepository users, PasswordEncoder passwords, ApplicationEventPublisher events, Clock clock) {
         this.users = users;
         this.passwords = passwords;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -46,8 +51,10 @@ public class AccountService implements UserDetailsService {
         if (!USERNAME.matcher(username).matches()) {
             throw new AccountException("Usernames have 3 to 40 characters: letters, digits, . _ -");
         }
-        if (password == null || password.length() < MIN_PASSWORD || password.length() > MAX_PASSWORD) {
-            throw new AccountException("Passwords have " + MIN_PASSWORD + " to " + MAX_PASSWORD + " characters.");
+        // BCrypt only reads the first 72 BYTES, so the limit is on bytes (an umlaut or emoji counts more than one).
+        if (password == null || password.length() < MIN_PASSWORD || password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD) {
+            throw new AccountException("Passwords have " + MIN_PASSWORD + " to " + MAX_PASSWORD
+                    + " characters (at most " + MAX_PASSWORD + " bytes: special characters count more).");
         }
         String github = rawGithub == null || rawGithub.isBlank() ? null : rawGithub.strip();
         if (github != null && !GITHUB.matcher(github).matches()) {
@@ -56,9 +63,28 @@ public class AccountService implements UserDetailsService {
         if (users.existsByUsername(username)) {
             throw new AccountException("This username is taken.");
         }
-        UserEntity user = users.save(new UserEntity(UUID.randomUUID(), username, passwords.encode(password), github,
-                OffsetDateTime.now(clock)));
-        return view(user);
+        try {
+            // Flush now: two sign-ups with the same name at once pass the check above, the database stops the second.
+            UserEntity user = users.saveAndFlush(new UserEntity(UUID.randomUUID(), username, passwords.encode(password), github,
+                    OffsetDateTime.now(clock)));
+            return view(user);
+        } catch (DataIntegrityViolationException e) {
+            throw new AccountException("This username is taken.");
+        }
+    }
+
+    /**
+     * Deletes the account and, through {@link AccountDeletedEvent}, all data other features keep for it
+     * (TDR-002). The password is required, so a stolen session cannot erase an account.
+     */
+    @Transactional
+    public void deleteAccount(UUID userId, String password) {
+        UserEntity user = users.findById(userId).orElseThrow(() -> new AccountException("Account not found."));
+        if (password == null || !passwords.matches(password, user.getPasswordHash())) {
+            throw new AccountException("Wrong password.");
+        }
+        events.publishEvent(new AccountDeletedEvent(userId));
+        users.delete(user);
     }
 
     /** Used by Spring Security at login. */

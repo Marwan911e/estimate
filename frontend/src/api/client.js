@@ -37,6 +37,8 @@ export const me = () => request('/api/auth/me') // throws with status 401 when l
 export const register = ({ username, password, github }) => send('POST', '/api/auth/register', { username, password, github })
 export const login = ({ username, password }) => send('POST', '/api/auth/login', { username, password })
 export const logout = () => send('POST', '/api/auth/logout')
+// Deletes the account and all its data (Drills, answers, results); needs the password. 204, the session ends.
+export const deleteAccount = (password) => send('POST', '/api/account/delete', { password })
 export const setGoal = ({ role, level }) => send('PUT', '/api/account/goal', { role, level })
 
 // The technologies that can be drilled: [{ area, topics: [{ name, featured, aliases }] }].

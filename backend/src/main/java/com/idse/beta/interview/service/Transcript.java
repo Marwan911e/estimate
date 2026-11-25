@@ -43,7 +43,7 @@ final class Transcript {
                 effective.add(entry);
                 shown.add(shown(entry, true));
             }
-            case ANSWER -> {
+            case ANSWER, PASS -> {
                 effective.add(entry);
                 shown.add(shown(entry, true));
             }
@@ -72,11 +72,11 @@ final class Transcript {
     }
 
     private static boolean isPass(TranscriptEntryEntity entry) {
-        return entry.getKind() == Kind.ANSWER && InterviewService.PASSED_ANSWER.equals(entry.getContent());
+        return entry.getKind() == Kind.PASS;
     }
 
     int answered() {
-        return (int) effective.stream().filter(e -> e.getKind() == Kind.ANSWER).count();
+        return (int) effective.stream().filter(e -> e.getKind() == Kind.ANSWER || e.getKind() == Kind.PASS).count();
     }
 
     boolean hasSpareTurn() {

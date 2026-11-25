@@ -42,6 +42,9 @@ public class AuthController {
     record GoalRequest(String role, String level) {
     }
 
+    record DeleteRequest(String password) {
+    }
+
     private final AccountService accounts;
     private final AuthenticationManager authentication;
     private final SecurityContextRepository contexts;
@@ -90,6 +93,14 @@ public class AuthController {
     @PutMapping("/api/account/goal")
     public AccountView setGoal(@AuthenticationPrincipal AuthenticatedUser user, @RequestBody GoalRequest body) {
         return accounts.setGoal(user.id(), body.role(), body.level());
+    }
+
+    /** Deletes the account and all its data, then logs out. Needs the password. */
+    @PostMapping("/api/account/delete")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteAccount(@AuthenticationPrincipal AuthenticatedUser user, @RequestBody DeleteRequest body, HttpServletRequest req) {
+        accounts.deleteAccount(user.id(), body.password());
+        logout(req);
     }
 
     private AccountView logIn(String username, String password, HttpServletRequest req, HttpServletResponse res) {

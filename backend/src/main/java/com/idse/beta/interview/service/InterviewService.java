@@ -9,11 +9,13 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.idse.beta.account.service.AccountDeletedEvent;
 import com.idse.beta.account.service.AccountService;
 import com.idse.beta.account.service.Goal;
 import com.idse.beta.assessment.service.AssessmentTemplateService;
@@ -160,7 +162,7 @@ public class InterviewService {
             tx.executeWithoutResult(status -> releaseTurn(sessionId, token));
             throw e;
         }
-        return tx.execute(status -> commitTurn(userId, sessionId, turn, reply, content));
+        return tx.execute(status -> commitTurn(userId, sessionId, turn, reply, content, pass));
     }
 
     private Turn beginTurn(UUID userId, UUID sessionId, String content, boolean pass, UUID token) {
@@ -176,7 +178,7 @@ public class InterviewService {
 
         if (pass && last) {
             // No model call is needed: the Drill ends here.
-            append(session, seq, Kind.ANSWER, open, content, null, null);
+            append(session, seq, Kind.PASS, open, content, null, null);
             return new Turn(finish(session), token, null, null, false, open, seq, true, null, null);
         }
         List<InterviewMessage> conversation = new ArrayList<>(state.conversation());
@@ -190,7 +192,7 @@ public class InterviewService {
         sessions.findForUpdate(sessionId).filter(s -> s.ownsTurn(token)).ifPresent(InterviewSessionEntity::endTurn);
     }
 
-    private SessionView commitTurn(UUID userId, UUID sessionId, Turn turn, Reply reply, String content) {
+    private SessionView commitTurn(UUID userId, UUID sessionId, Turn turn, Reply reply, String content, boolean pass) {
         var session = owned(userId, sessions.findForUpdate(sessionId));
         // The Drill must still be the one the model answered about (not closed, not changed by anyone else).
         if (session.getStatus() != Status.ACTIVE || !session.ownsTurn(turn.token()) || replay(session).nextSeq() != turn.seq()) {
@@ -203,7 +205,7 @@ public class InterviewService {
             append(session, turn.seq() + 1, Kind.REPEAT, turn.open(), reply.question(), turn.openDepth(), turn.openDifficulty());
             return view(session);
         }
-        append(session, turn.seq(), Kind.ANSWER, turn.open(), content, null, null);
+        append(session, turn.seq(), pass ? Kind.PASS : Kind.ANSWER, turn.open(), content, null, null);
         if (turn.last()) {
             return finish(session);
         }
@@ -241,6 +243,12 @@ public class InterviewService {
             throw new InvalidInterviewException("This Drill is not finished.");
         }
         events.publishEvent(finishedEvent(session));
+    }
+
+    /** Account deletion (TDR-002): removes the user's Drills; the transcript and the result go with them (cascade). */
+    @EventListener
+    public void deleteDrillsOf(AccountDeletedEvent deleted) {
+        sessions.deleteByOwnerId(deleted.userId().toString());
     }
 
     /** Leaves the Drill: it is not restored on reload any more. A model answer still on its way is discarded. */

@@ -117,6 +117,26 @@ class DrillSafetyTest {
         assertThat(s.toString()).doesNotContain(InterviewRules.PROMPT_CANARY).doesNotContain("Rubric");
     }
 
+    @Test
+    void typingPassedIsNotAPass() throws Exception {
+        SessionView s = drills.start(user, "Java", null);
+        s = drills.answer(user, s.id(), "(passed)", false);
+        assertThat(s.messages().get(1).passed()).isFalse();
+        assertThat(s.answered()).isEqualTo(1);
+
+        s = drills.answer(user, s.id(), null, true);
+        assertThat(s.messages().get(3).passed()).isTrue();
+
+        for (int i = 2; i < InterviewRules.DEFAULT_QUESTIONS; i++) {
+            s = drills.answer(user, s.id(), "answer " + i, false);
+        }
+        Thread.sleep(500);
+        String transcript = llm.evaluatorRequests().stream().map(r -> r.messages().get(1).content())
+                .filter(c -> c.contains("answer 7")).findFirst().orElseThrow();
+        assertThat(transcript).contains("\"passed\":true").contains("\"passed\":false");
+        assertThat(transcript.split("\"passed\":true", -1)).hasSize(2); // only the real Pass, not the typed text
+    }
+
     // ---------- input limits ----------
 
     @Test

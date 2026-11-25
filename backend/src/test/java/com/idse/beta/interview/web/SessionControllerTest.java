@@ -137,6 +137,25 @@ class SessionControllerTest {
     }
 
     @Test
+    void deletingTheAccountOverHttpNeedsThePasswordAndEndsTheSession() throws Exception {
+        MockHttpSession me = registerWithGoal();
+        mvc.perform(post("/api/sessions").session(me).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"technology\":\"Java\"}"))
+                .andExpect(status().isCreated());
+
+        mvc.perform(post("/api/account/delete").session(me).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"wrong-password\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Wrong password."));
+        mvc.perform(get("/api/sessions/current").session(me)).andExpect(status().isOk());
+
+        mvc.perform(post("/api/account/delete").session(me).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"password123\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/auth/me").session(me)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void loginLogoutAndWrongPassword() throws Exception {
         MockHttpSession first = registerWithGoal();
         String name = json.readTree(mvc.perform(get("/api/auth/me").session(first)).andReturn().getResponse()

@@ -26,8 +26,10 @@ public class TranscriptEntryEntity {
     public enum Kind {
         /** A question from the interviewer. */
         QUESTION,
-        /** A counted answer (including a skip). */
+        /** A counted answer the candidate typed. */
         ANSWER,
+        /** A counted Pass. Its own kind, so typing "(passed)" is never mistaken for a Pass. */
+        PASS,
         /** A candidate message that was not an answer. */
         NOT_COUNTED,
         /** The interviewer asking the same question again after a NOT_COUNTED message. */

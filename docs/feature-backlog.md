@@ -9,16 +9,7 @@ accept and return records only. Numbers marked *(proposed)* need a team decision
 ## MVP
 
 The loop sign up -> Goal -> Drill -> evaluation -> Skill Card works. The MVP is done when it
-cannot drain the AI budget, lose a result or get stuck.
-
-### Epic C: robust interview and account
-- [ ] **S16 Typed "(passed)" is an answer** (E7). A Pass is stored as its own entry kind or flag. Test: `typingPassedIsNotAPass`.
-- [ ] **S17 Duplicate username race** (E8). The constraint violation returns 400 "This username is taken." Test: `concurrentDuplicateRegistrationReturns400`.
-- [ ] **S18 Password byte limit** (E10). Reject passwords over 72 bytes. Test: `passwordOver72BytesIsRejected`.
-- [ ] **S19 Delete my account** (E11, TDR-002). Removes the user, Drills, transcripts and results. Test: `deletingAnAccountRemovesAllItsData`.
-
-### Epic D: trustworthy levels
-- [ ] **S20 Review the rubrics** (E12). A draft rubric exists for every technology (`technology-rubrics.md`, written by the AI). The team reviews and edits them; React, Java and SQL first.
+cannot drain the AI budget, lose a result or get stuck. **All MVP stories are built** (history below).
 
 ## Post-MVP
 - [ ] Frontend: show the 413 "request too large" message (429 and backend messages already surface through the API client).

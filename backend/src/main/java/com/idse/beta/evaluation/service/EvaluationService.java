@@ -59,7 +59,10 @@ public class EvaluationService {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void evaluate(InterviewFinishedEvent interview) {
-        EvaluationEntity entity = evaluations.findById(interview.sessionId()).orElseThrow();
+        EvaluationEntity entity = evaluations.findById(interview.sessionId()).orElse(null);
+        if (entity == null) {
+            return; // the account was deleted while the evaluator was working: nothing to store
+        }
         try {
             EvaluationResult result = evaluator.evaluate(interview);
             entity.done(json.writeValueAsString(result), now());
