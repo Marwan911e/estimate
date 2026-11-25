@@ -15,3 +15,7 @@ dist/
 .idea/
 *.iml
 .DS_Store
+
+# Claude Code personal settings (contains API key)
+.claude/settings.local.json
+CLAUDE.local.md
