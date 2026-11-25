@@ -28,16 +28,28 @@ public class FakeLlm implements LlmClient {
                           {"text":"Streams","question":3,"source":"answer"}],
              "summary":"A solid start."}""";
 
+    /** Default reply of the resume claim extraction: a catalog claim (Docker) and a non-catalog one (Jest). */
+    public static final String VALID_CLAIMS = """
+            {"claims":[
+              {"technology":"Docker","claim":"Docker based CI pipelines","claimedLevel":"Mid-level",
+               "questions":["How do you keep Docker images small?","How would you debug a container that exits at start?"]},
+              {"technology":"","claim":"Jest unit testing setup","claimedLevel":"Junior",
+               "questions":["What is the difference between a mock and a spy in Jest?","How do you test an async function in Jest?"]}]}""";
+
+    private static final Pattern CLAIM_NUMBER = Pattern.compile("\"claim\":(\\d+)");
     private static final Pattern ASK = Pattern.compile("(?i)ask question (\\d+) of");
 
     public final List<LlmRequest> requests = new ArrayList<>();
     public final Deque<String> interviewerReplies = new ArrayDeque<>();
     public final Deque<String> evaluatorReplies = new ArrayDeque<>();
+    /** Replies of the resume agent (claim extraction and verdicts), in call order. */
+    public final Deque<String> resumeReplies = new ArrayDeque<>();
 
     public synchronized void reset() {
         requests.clear();
         interviewerReplies.clear();
         evaluatorReplies.clear();
+        resumeReplies.clear();
     }
 
     /** A JSON reply of the interviewer agent. */
@@ -80,6 +92,12 @@ public class FakeLlm implements LlmClient {
         if (system.contains("You are the evaluator")) {
             return evaluatorReplies.isEmpty() ? VALID_RESULT : evaluatorReplies.poll();
         }
+        if (system.contains("You extract skill claims")) {
+            return resumeReplies.isEmpty() ? VALID_CLAIMS : resumeReplies.poll();
+        }
+        if (system.contains("You are the resume evaluator")) {
+            return resumeReplies.isEmpty() ? holdsUpEverything(request.messages().get(1).content()) : resumeReplies.poll();
+        }
         if (!interviewerReplies.isEmpty()) {
             return interviewerReplies.poll();
         }
@@ -90,12 +108,33 @@ public class FakeLlm implements LlmClient {
         return interviewer("ASK", "Question " + (m.find() ? m.group(1) : "?") + " of the drill");
     }
 
+    /** A valid verdict list for every claim number found in the evaluator's user message: all hold up. */
+    private static String holdsUpEverything(String userMessage) {
+        var verdicts = new ArrayList<String>();
+        Matcher m = CLAIM_NUMBER.matcher(userMessage);
+        while (m.find()) {
+            verdicts.add("{\"claim\":" + m.group(1) + ",\"verdict\":\"HOLDS_UP\",\"assessedLevel\":\"Mid-level\","
+                    + "\"feedback\":\"Concrete, correct answers.\",\"cites\":[1]}");
+        }
+        return "{\"claims\":[" + String.join(",", verdicts) + "]}";
+    }
+
+    private static boolean isResume(LlmRequest r) {
+        String system = r.messages().get(0).content();
+        return system.contains("You extract skill claims") || system.contains("You are the resume evaluator");
+    }
+
+    /** Requests of the resume agent: claim extraction and evaluation. */
+    public synchronized List<LlmRequest> resumeRequests() {
+        return requests.stream().filter(FakeLlm::isResume).toList();
+    }
+
     public synchronized List<LlmRequest> evaluatorRequests() {
         return requests.stream().filter(r -> r.messages().get(0).content().contains("You are the evaluator")).toList();
     }
 
     public synchronized List<LlmRequest> interviewerRequests() {
-        return requests.stream().filter(r -> !r.messages().get(0).content().contains("You are the evaluator")).toList();
+        return requests.stream().filter(r -> !r.messages().get(0).content().contains("You are the evaluator") && !isResume(r)).toList();
     }
 
     @TestConfiguration

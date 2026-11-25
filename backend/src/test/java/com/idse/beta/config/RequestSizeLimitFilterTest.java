@@ -4,6 +4,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -25,6 +27,14 @@ class RequestSizeLimitFilterTest {
 
         mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(huge))
                 .andExpect(status().isPayloadTooLarge());
+    }
+
+    @Test
+    void theCvEndpointsAllowBiggerBodiesButNotUnlimitedOnes() {
+        assertThat(RequestSizeLimitFilter.limitFor("/api/sessions/x/turn")).isEqualTo(RequestSizeLimitFilter.MAX_BODY_BYTES);
+        assertThat(RequestSizeLimitFilter.limitFor("/api/resume/reports")).isEqualTo(RequestSizeLimitFilter.MAX_RESUME_BODY_BYTES);
+        assertThat(RequestSizeLimitFilter.limitFor("/api/resume/extract")).isEqualTo(RequestSizeLimitFilter.MAX_UPLOAD_BYTES);
+        assertThat(RequestSizeLimitFilter.MAX_UPLOAD_BYTES).isGreaterThan(2 * 1024 * 1024); // the 2 MB file fits
     }
 
     @Test

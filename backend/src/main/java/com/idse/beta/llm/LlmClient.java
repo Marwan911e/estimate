@@ -16,7 +16,18 @@ public interface LlmClient {
     String chat(LlmRequest request);
 
     /** One call to the model. */
-    record LlmRequest(String model, List<LlmMessage> messages, boolean jsonOutput) {
+    record LlmRequest(String model, List<LlmMessage> messages, boolean jsonOutput, int maxTokens) {
+
+        public static final int DEFAULT_MAX_TOKENS = 1200;
+
+        public LlmRequest(String model, List<LlmMessage> messages, boolean jsonOutput) {
+            this(model, messages, jsonOutput, DEFAULT_MAX_TOKENS);
+        }
+
+        /** A JSON reply that may be longer than the default (for example a list of claims). */
+        public static LlmRequest json(String model, List<LlmMessage> messages, int maxTokens) {
+            return new LlmRequest(model, messages, true, maxTokens);
+        }
 
         /** A normal chat reply from the given model (null = the default model). */
         public static LlmRequest text(String model, List<LlmMessage> messages) {

@@ -21,7 +21,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 class OpenAiCompatibleLlmClient implements LlmClient {
 
     private static final double TEMPERATURE = 0.4;
-    private static final int MAX_TOKENS = 1200;
 
     private final LlmProperties properties;
     private final RestClient restClient;
@@ -44,7 +43,7 @@ class OpenAiCompatibleLlmClient implements LlmClient {
         body.put("model", model);
         body.put("messages", request.messages());
         body.put("temperature", request.jsonOutput() ? 0.0 : TEMPERATURE);
-        body.put("max_tokens", MAX_TOKENS);
+        body.put("max_tokens", request.maxTokens());
         if (request.jsonOutput()) {
             // vLLM and OpenAI: the reply must be a single JSON object.
             body.put("response_format", Map.of("type", "json_object"));

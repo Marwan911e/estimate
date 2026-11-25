@@ -14,6 +14,8 @@ import com.idse.beta.account.service.Goal;
 import com.idse.beta.evaluation.service.DrillResult;
 import com.idse.beta.evaluation.service.EvaluationService;
 import com.idse.beta.interview.service.TopicCatalog;
+import com.idse.beta.resume.service.ResumeService;
+import com.idse.beta.resume.service.ResumeService.VerifiedSkill;
 
 /**
  * The Skill Card (PDR-003): the Goal as an outline and the levels reached so far, plus a suggested
@@ -28,9 +30,19 @@ public class SkillCardService {
         AT_GOAL
     }
 
-    /** One technology on the card. {@code level} and {@code confidence} are null until drilled. */
+    /** Where a level comes from: a Drill, or a claim of the CV that held up in the Resume Report. */
+    public enum Source {
+        NONE,
+        DRILL,
+        RESUME
+    }
+
+    /**
+     * One technology on the card. {@code level} and {@code confidence} are null until assessed. A Drill
+     * always beats a Resume Report for the same technology.
+     */
     public record Skill(String technology, boolean inGoalRole, String level, String goalLevel, String confidence,
-            int drills, OffsetDateTime lastDrill, UUID lastSessionId, Status status) {
+            int drills, OffsetDateTime lastDrill, UUID lastSessionId, Status status, Source source) {
     }
 
     /**
@@ -43,10 +55,12 @@ public class SkillCardService {
 
     private final AccountService accounts;
     private final EvaluationService evaluations;
+    private final ResumeService resumes;
 
-    SkillCardService(AccountService accounts, EvaluationService evaluations) {
+    SkillCardService(AccountService accounts, EvaluationService evaluations, ResumeService resumes) {
         this.accounts = accounts;
         this.evaluations = evaluations;
+        this.resumes = resumes;
     }
 
     public SkillCard card(UUID userId) {
@@ -60,27 +74,37 @@ public class SkillCardService {
             byTechnology.computeIfAbsent(r.technology(), t -> new ArrayList<>()).add(r);
         }
 
+        Map<String, VerifiedSkill> verified = new LinkedHashMap<>();
+        resumes.verifiedSkills(userId).forEach(v -> verified.put(v.technology(), v));
+
         List<Skill> skills = new ArrayList<>();
         List<String> roleTechnologies = TopicCatalog.byArea().getOrDefault(goal.role(), List.of()).stream()
                 .filter(TopicCatalog.Topic::featured)
                 .map(TopicCatalog.Topic::name)
                 .toList();
         for (String technology : roleTechnologies) {
-            skills.add(skill(technology, true, goal.level(), byTechnology.remove(technology)));
+            skills.add(skill(technology, true, goal.level(), byTechnology.remove(technology), verified.remove(technology)));
         }
-        byTechnology.forEach((technology, results) -> skills.add(skill(technology, false, goal.level(), results)));
+        byTechnology.forEach((technology, results) -> skills.add(skill(technology, false, goal.level(), results, verified.remove(technology))));
+        // Technologies that only the CV check covered (never drilled), after the drilled ones.
+        verified.forEach((technology, v) -> skills.add(skill(technology, false, goal.level(), null, v)));
 
         return new SkillCard(goal, skills, suggest(skills));
     }
 
-    private static Skill skill(String technology, boolean inRole, String goalLevel, List<DrillResult> results) {
+    private static Skill skill(String technology, boolean inRole, String goalLevel, List<DrillResult> results, VerifiedSkill fromResume) {
         if (results == null || results.isEmpty()) {
-            return new Skill(technology, inRole, null, goalLevel, null, 0, null, null, Status.NOT_ASSESSED);
+            if (fromResume == null) {
+                return new Skill(technology, inRole, null, goalLevel, null, 0, null, null, Status.NOT_ASSESSED, Source.NONE);
+            }
+            Status status = Goal.rank(fromResume.level()) >= Goal.rank(goalLevel) ? Status.AT_GOAL : Status.BELOW_GOAL;
+            return new Skill(technology, inRole, fromResume.level(), goalLevel, fromResume.confidence(), 0, fromResume.when(), null, status,
+                    Source.RESUME);
         }
         DrillResult latest = results.get(0);
         Status status = Goal.rank(latest.level()) >= Goal.rank(goalLevel) ? Status.AT_GOAL : Status.BELOW_GOAL;
         return new Skill(technology, inRole, latest.level(), goalLevel, latest.confidence(), results.size(),
-                latest.completedAt(), latest.sessionId(), status);
+                latest.completedAt(), latest.sessionId(), status, Source.DRILL);
     }
 
     /** First not-yet-drilled technology of the role; otherwise the one furthest below the Goal. */

@@ -26,6 +26,18 @@ import jakarta.servlet.http.HttpServletResponse;
 public class RequestSizeLimitFilter extends OncePerRequestFilter {
 
     public static final int MAX_BODY_BYTES = 16 * 1024;
+    /** Resume Report: pasted CV text and the answer form (up to 30 answers). */
+    public static final int MAX_RESUME_BODY_BYTES = 128 * 1024;
+    /** Resume Report: the PDF upload itself (the file limit is 2 MB, plus the multipart envelope). */
+    public static final int MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
+
+    /** The body limit of a request path: small for everything, larger only where a CV is sent. */
+    static int limitFor(String uri) {
+        if (uri.equals("/api/resume/extract")) {
+            return MAX_UPLOAD_BYTES;
+        }
+        return uri.startsWith("/api/resume/") ? MAX_RESUME_BODY_BYTES : MAX_BODY_BYTES;
+    }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -35,19 +47,23 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (request.getContentLengthLong() > MAX_BODY_BYTES) {
+        int limit = limitFor(request.getRequestURI());
+        if (request.getContentLengthLong() > limit) {
             response.setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
             response.setContentType("application/json");
             response.getWriter().write("{\"error\":\"The request is too large.\"}");
             return;
         }
-        chain.doFilter(new LimitedRequest(request), response);
+        chain.doFilter(new LimitedRequest(request, limit), response);
     }
 
     private static final class LimitedRequest extends HttpServletRequestWrapper {
 
-        LimitedRequest(HttpServletRequest request) {
+        private final int limit;
+
+        LimitedRequest(HttpServletRequest request, int limit) {
             super(request);
+            this.limit = limit;
         }
 
         @Override
@@ -59,7 +75,7 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
                 @Override
                 public int read() throws IOException {
                     int b = in.read();
-                    if (b >= 0 && ++read > MAX_BODY_BYTES) {
+                    if (b >= 0 && ++read > limit) {
                         throw new IOException("Request body too large");
                     }
                     return b;
@@ -68,7 +84,7 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
                 @Override
                 public int read(byte[] buffer, int off, int len) throws IOException {
                     int n = in.read(buffer, off, len);
-                    if (n > 0 && (read += n) > MAX_BODY_BYTES) {
+                    if (n > 0 && (read += n) > limit) {
                         throw new IOException("Request body too large");
                     }
                     return n;
