@@ -4,6 +4,8 @@ Distilled summary of completed features, newest first.
 
 | Date | Feature | Summary |
 |------|---------|---------|
+| 2026-11-25 | Planning sprint (Steps 1-3) | Edge-case stress test (`brainstorming.md`), MVP/Post-MVP backlog S10-S21, docs synced to the code, TDR-006 proposed. |
+| 2026-11-24 | Login, Goal and Drills (PDR-003) | Own accounts with session cookies, server-side Drills on PostgreSQL, interviewer and async evaluator agents, append-only transcript, Skill Card. Covers backlog S2-S9 (some differently). |
 | 2026-11-24 | S1 Domain entities | JPA entities + repositories for the 5-entity ER model (package `assessment.repository`), `SessionStatus` enum, H2 in-memory for now. `TranscriptLog` uses an auto-increment id (not UUID) so insertion order is guaranteed. |
 | 2026-11-24 | Live AI interview (Qwen2.5) | Hands-on task 1 mini-app: browser chat, backend injects hidden prompt, forwards to Qwen2.5 via `LlmClient`. |
 | 2026-11-24 | Topic selection + interview controls | Choose topics (catalog + aliases, max 5) or discovery mode, 4/6/8/10 questions, skip/back, `[REPEAT]` for non-answers. Package-by-feature + ArchUnit rules; 36 backend tests. |

@@ -2,6 +2,22 @@
 
 Real lessons from this project. Add new entries at the top.
 
+## 2026-11-25: A fixed number of questions does not limit model calls
+
+**What happened.** A Drill has 6 questions, but repeated non-answers and "Previous question"
+each call the model without counting a new question (found by reading the code, not yet
+reproduced).
+
+**Lesson.** Cap the thing that costs money (model calls), not only the thing the user sees
+(questions). See [the stress test](../brainstorming.md) and [TDR-006](../decisions/technical/TDR-006-domain-model.md).
+
+## 2026-11-25: Parallel work built two domain models
+
+**What happened.** The course entities and the Drill tables were built at the same time on
+copies of one branch; both ended up in the schema.
+
+**Lesson.** Agree on the data model before two people build on it.
+
 ## 2026-11-23: A folder rename on a shared branch broke a parallel branch
 
 **What happened.** `java-project/` was renamed to `backend/` and pushed straight to `dev`.

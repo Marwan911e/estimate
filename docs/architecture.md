@@ -14,27 +14,55 @@ flowchart LR
 ## Current backend (package by feature)
 ```mermaid
 flowchart LR
-  FE[React interview UI] -->|"GET /api/interview/topics<br/>POST /api/interview"| W[interview.web]
-  W --> IS[interview.service<br/>InterviewService, TopicCatalog]
-  IS -->|hidden prompt added here| LC[llm.LlmClient]
+  FE[React app] -->|"/api/auth, /api/account"| AC[account]
+  FE -->|"/api/topics, /api/sessions"| IN[interview]
+  FE -->|"/api/sessions/{id}/evaluation"| EV[evaluation]
+  FE -->|"/api/skill-card"| SK[skillcard]
+  IN --> AC
+  EV -.->|listens to InterviewFinishedEvent| IN
+  SK --> AC
+  SK --> EV
+  SK --> IN
+  EV --> AC
+  IN --> LC[llm.LlmClient]
+  EV --> LC
   LC --> Q[Qwen2.5 server]
+  AC --> DB[(PostgreSQL)]
+  IN --> DB
+  EV --> DB
 ```
-Browser holds the conversation (prototype); target is server-side sessions per the model below.
 
 ## Dual-agent security model
-Agent 1 sees dialogue only (no rubric). Agent 2 sees full transcript + hidden rubric and outputs JSON.
+Agent 1 sees the dialogue only (no rubric). Agent 2 sees the full transcript and the hidden
+rubric and returns JSON that the server validates.
 ```mermaid
-flowchart TB
-  UI[Candidate Web UI] --> API["REST Controller<br/>POST /api/sessions/{id}/turn"]
-  API --> IS[InterviewService<br/>synchronous]
-  API --> ES[EvaluationService<br/>asynchronous]
-  IS --> A1["Agent 1: Interviewer<br/>(Haiku / Qwen)"]
-  ES --> A2["Agent 2: Evaluator<br/>(Sonnet / Qwen)"]
-  IS --> L[(PostgreSQL ledger<br/>immutable transcripts)]
-  ES --> L
+sequenceDiagram
+  participant UI as Candidate web UI
+  participant IS as InterviewService
+  participant A1 as Agent 1: Interviewer
+  participant L as transcript_entry (append-only)
+  participant ES as EvaluationService (async)
+  participant A2 as Agent 2: Evaluator
+  UI->>IS: POST /api/sessions/{id}/turn
+  IS->>A1: dialogue + technology + Goal
+  A1-->>IS: ASK, REPEAT or DONE (JSON)
+  IS->>L: append
+  IS-->>UI: next question
+  IS-)ES: InterviewFinishedEvent (after commit)
+  ES->>A2: full transcript + hidden rubric
+  A2-->>ES: result JSON, validated, one retry
+  UI->>ES: GET /api/sessions/{id}/evaluation (polls)
 ```
 
-## Domain model
+## Running data model
+```mermaid
+erDiagram
+  app_user ||..o{ interview_session : "owner_id (no foreign key)"
+  interview_session ||--o{ transcript_entry : owns
+  interview_session ||--o| evaluation : receives
+```
+
+## Course domain model (entities in `assessment`, unused at runtime: TDR-006)
 ```mermaid
 erDiagram
   AssessmentTemplate ||--o{ QuestionDefinition : contains
@@ -60,7 +88,7 @@ erDiagram
     int currentTurn
   }
   TranscriptLog {
-    UUID id PK
+    Long id PK
     UUID session_id FK
     String role
     String content

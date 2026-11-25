@@ -22,3 +22,8 @@ Log of key prompts and resulting decisions, for the Friday defense.
 - **Prompt:** "yes" (start S1 after backlog sync).
 - **Decision / outcome:** Test-first `@DataJpaTest` for all 5 entities, then entities/repos in `assessment.repository` (ArchUnit-compliant). H2 for now; Postgres driver added, wiring deferred. Deviation from ER slide: `TranscriptLog.id` is `Long` identity so ordering by id = insertion order (random UUIDs would break the append-only ledger order).
 - **Files touched:** backend/pom.xml, backend/src/{main,test}/java/com/idse/beta/assessment/repository/*, docs/*
+
+## 2026-11-25 – Steps 1-3 sprint on the merged code
+- **Prompt:** "based on the latest updates on the gitlab (all branches), do these tasks and then push them to gitlab in their right place." (photos of the Steps 1-3 slide, Qwen mini-app task, dual-agent model, ER model, JPA entities)
+- **Decision / outcome:** Mini-app, dual-agent model and the five entities already existed on `feature/clickable-prototype`. Merged `dev` into it, wrote the edge-case stress test, rewrote the backlog and synced docs. Found that the five slide entities are unused at runtime; changing that is a significant decision, so it is only proposed (TDR-006). No application code changed.
+- **Files touched:** CLAUDE.md, README.md, .env.example, docs/*

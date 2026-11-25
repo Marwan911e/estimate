@@ -17,12 +17,11 @@ https://scrumproj.atlassian.net/wiki/x/rwDb
 ```
 backend/    Spring Boot 3 (Java 21) REST API
   src/main/java/com/idse/beta/
-    config/       web/security configuration (CORS, ...)
-    controller/   REST endpoints
-    service/      business logic
-    repository/   data access
-    model/        domain classes
-    dto/          request/response objects
+    account/ interview/ evaluation/ skillcard/ llm/   one package per feature,
+                  each layered web/ -> service/ -> repository/
+    assessment/   course ER entities (not used at runtime yet, TDR-006)
+    config/       shared web/security configuration
+qwen-app/   small stand-alone Node prototype (port 3100)
 frontend/   React + Vite app
   src/
     api/          calls to the backend
@@ -47,7 +46,7 @@ docker compose up -d db
 
 Flyway creates the tables on the backend's first start. Tests do not need Docker: they use H2.
 
-The AI interview (`#/interview`) needs the Qwen2.5 model on the FH Dortmund AI server, so you
+The AI Drill (`#/drill`) needs the Qwen2.5 model on the FH Dortmund AI server, so you
 must be on the FH network or VPN. Copy `.env.example` to `.env` in the repo root and fill in the
 values (ask the team for the key, never commit `.env`). The backend reads it on start, and Docker
 Compose passes it to the backend container.
