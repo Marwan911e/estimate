@@ -58,6 +58,22 @@ sequenceDiagram
   UI->>ES: GET /api/sessions/{id}/evaluation (polls)
 ```
 
+## One turn, three steps (S15)
+The model call holds no database connection and no lock.
+```mermaid
+sequenceDiagram
+  participant C as Controller
+  participant S as InterviewService
+  participant DB as PostgreSQL
+  participant M as Interviewer model
+  C->>S: answer
+  S->>DB: tx 1: check Drill, mark turn in flight, read transcript
+  S->>M: ask (no transaction, no lock)
+  M-->>S: reply
+  S->>DB: tx 2: re-check mark and sequence, append, clear mark
+  Note over S: a second turn meanwhile gets 409
+```
+
 ## Running data model
 ```mermaid
 erDiagram

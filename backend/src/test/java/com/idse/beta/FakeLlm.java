@@ -47,7 +47,34 @@ public class FakeLlm implements LlmClient {
     }
 
     @Override
-    public synchronized String chat(LlmRequest request) {
+    public String chat(LlmRequest request) {
+        Gate held = gate;
+        if (held != null && !request.messages().get(0).content().contains("You are the evaluator")) {
+            gate = null;
+            held.entered.countDown();
+            try {
+                held.release.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        return respond(request);
+    }
+
+    /** Holds the next interviewer call until {@link Gate#release} is counted down (to test concurrent turns). */
+    public static final class Gate {
+        public final java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
+        public final java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+    }
+
+    private volatile Gate gate;
+
+    public Gate blockNextInterviewerCall() {
+        gate = new Gate();
+        return gate;
+    }
+
+    private synchronized String respond(LlmRequest request) {
         requests.add(request);
         String system = request.messages().get(0).content();
         if (system.contains("You are the evaluator")) {

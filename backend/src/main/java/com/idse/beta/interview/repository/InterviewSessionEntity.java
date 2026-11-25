@@ -50,6 +50,13 @@ public class InterviewSessionEntity {
     @Column(name = "max_turns", nullable = false)
     private int maxTurns;
 
+    /** Set while the model answers a message (S15); see beginTurn. */
+    @Column(name = "turn_token")
+    private UUID turnToken;
+
+    @Column(name = "turn_started_at")
+    private OffsetDateTime turnStartedAt;
+
     @Column(name = "goal_role", length = 20)
     private String goalRole;
 
@@ -96,6 +103,26 @@ public class InterviewSessionEntity {
 
     public int getQuestionCount() {
         return questionCount;
+    }
+
+    /** Marks that the interviewer (the model) is answering a message of this Drill. */
+    public void beginTurn(UUID token, OffsetDateTime when) {
+        this.turnToken = token;
+        this.turnStartedAt = when;
+    }
+
+    public void endTurn() {
+        this.turnToken = null;
+        this.turnStartedAt = null;
+    }
+
+    public boolean ownsTurn(UUID token) {
+        return token != null && token.equals(turnToken);
+    }
+
+    /** True while a turn is running; a mark older than {@code timeout} is a crashed call and is ignored. */
+    public boolean turnInFlight(OffsetDateTime now, java.time.Duration timeout) {
+        return turnToken != null && turnStartedAt != null && turnStartedAt.plus(timeout).isAfter(now);
     }
 
     public int getMaxTurns() {

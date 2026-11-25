@@ -12,6 +12,8 @@ public final class InterviewRules {
 
     /** Drills one user may start per UTC day (proposed in the backlog, S12). */
     public static final int DAILY_DRILL_LIMIT = 10;
+    /** A turn marked "in flight" longer than this lost its model call (the model timeout is 90 s, two attempts). */
+    public static final java.time.Duration TURN_TIMEOUT = java.time.Duration.ofMinutes(4);
     public static final int MAX_TOPIC_CHARS = 40;
     public static final int MAX_ANSWER_CHARS = 2000;
     /** Appears only in the hidden prompts; a reply containing it leaked them. */

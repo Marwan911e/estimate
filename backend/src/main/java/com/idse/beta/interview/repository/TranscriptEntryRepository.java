@@ -9,4 +9,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface TranscriptEntryRepository extends JpaRepository<TranscriptEntryEntity, Long> {
 
     List<TranscriptEntryEntity> findBySessionIdOrderBySeq(UUID sessionId);
+
+    boolean existsBySessionId(UUID sessionId);
 }

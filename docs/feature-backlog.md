@@ -12,7 +12,6 @@ The loop sign up -> Goal -> Drill -> evaluation -> Skill Card works. The MVP is 
 cannot drain the AI budget, lose a result or get stuck.
 
 ### Epic C: robust interview and account
-- [ ] **S15 Model call outside the transaction** (E6). Read, call the model, then write; a concurrent turn is rejected. Needs a short design first (gate). Test: `aSecondTurnWhileTheModelAnswersIsRejected`.
 - [ ] **S16 Typed "(passed)" is an answer** (E7). A Pass is stored as its own entry kind or flag. Test: `typingPassedIsNotAPass`.
 - [ ] **S17 Duplicate username race** (E8). The constraint violation returns 400 "This username is taken." Test: `concurrentDuplicateRegistrationReturns400`.
 - [ ] **S18 Password byte limit** (E10). Reject passwords over 72 bytes. Test: `passwordOver72BytesIsRejected`.

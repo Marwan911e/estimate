@@ -25,6 +25,7 @@ import com.idse.beta.interview.service.InterviewUnavailableException;
 import com.idse.beta.interview.service.InvalidInterviewException;
 import com.idse.beta.interview.service.SessionNotFoundException;
 import com.idse.beta.interview.service.TopicCatalog;
+import com.idse.beta.interview.service.TurnInProgressException;
 import com.idse.beta.interview.web.SessionDtos.SessionResponse;
 import com.idse.beta.interview.web.SessionDtos.StartRequest;
 import com.idse.beta.interview.web.SessionDtos.TurnRequest;
@@ -90,6 +91,12 @@ public class SessionController {
     @ExceptionHandler(InvalidInterviewException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String, String> badRequest(InvalidInterviewException e) {
+        return Map.of("error", e.getMessage());
+    }
+
+    @ExceptionHandler(TurnInProgressException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public Map<String, String> turnInProgress(TurnInProgressException e) {
         return Map.of("error", e.getMessage());
     }
 

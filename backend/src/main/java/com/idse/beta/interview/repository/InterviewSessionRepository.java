@@ -19,6 +19,9 @@ public interface InterviewSessionRepository extends JpaRepository<InterviewSessi
 
     long countByOwnerIdAndCreatedAtGreaterThanEqual(String ownerId, java.time.OffsetDateTime since);
 
+    java.util.List<InterviewSessionEntity> findByOwnerIdAndStatusInOrderByCreatedAtDesc(
+            String ownerId, Collection<InterviewSessionEntity.Status> statuses);
+
     Optional<InterviewSessionEntity> findFirstByOwnerIdAndStatusInOrderByCreatedAtDesc(
             String ownerId, Collection<InterviewSessionEntity.Status> statuses);
 }
