@@ -9,11 +9,15 @@ import Result from './pages/Result.jsx'
 import SkillCard from './pages/SkillCard.jsx'
 import ResumeReport from './pages/ResumeReport.jsx'
 import JobTrial from './pages/JobTrial.jsx'
+import Home from './pages/Home.jsx'
+import History from './pages/History.jsx'
 
 // public: reachable without login. Resume Report and Job Trial are still mock screens (PDR-003: later).
 const routes = {
   '/': { page: SignUp, layout: PlainLayout, public: true },
   '/signup': { page: SignUp, layout: PlainLayout, public: true },
+  '/home': { page: Home, layout: AppLayout },
+  '/history': { page: History, layout: AppLayout },
   '/goal': { page: Goal, layout: AppLayout },
   '/drill': { page: Drill, layout: FocusLayout },
   '/result': { page: Result, layout: AppLayout },
