@@ -137,6 +137,51 @@ class DrillSafetyTest {
         assertThat(transcript.split("\"passed\":true", -1)).hasSize(2); // only the real Pass, not the typed text
     }
 
+    // ---------- question quality ----------
+
+    @Test
+    void aQuestionThatIsAlmostThePreviousOneIsRetriedWithADifferentConcept() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(interviewer("ASK", "Question 1 of the drill, please?"));
+
+        s = drills.answer(user, s.id(), "The JVM runs bytecode", false);
+
+        assertThat(s.messages().get(2).content()).isEqualTo("Question 2 of the drill");
+    }
+
+    @Test
+    void aModelThatInsistsOnTheSameQuestionIsAcceptedTheSecondTimeInsteadOfFailingTheTurn() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(interviewer("ASK", "Question 1 of the drill, please?"));
+        llm.interviewerReplies.add(interviewer("ASK", "Question 1 of the drill, again?"));
+
+        s = drills.answer(user, s.id(), "The JVM runs bytecode", false);
+
+        assertThat(s.answered()).isEqualTo(1);
+        assertThat(s.messages().get(2).content()).isEqualTo("Question 1 of the drill, again?");
+    }
+
+    @Test
+    void theInterviewerIsToldWhichQuestionsWereAlreadyAsked() {
+        SessionView s = drills.start(user, "Java", null);
+        drills.answer(user, s.id(), "The JVM runs bytecode", false);
+
+        String prompt = llm.interviewerRequests().get(1).messages().get(0).content();
+        assertThat(prompt).contains("Questions already asked").contains("- Question 1 of the drill");
+        assertThat(llm.interviewerRequests().get(0).messages().get(0).content()).doesNotContain("Questions already asked");
+    }
+
+    @Test
+    void theInterviewerIsToldTheDifficultyOfThePreviousQuestionAndWhereToGoNext() {
+        SessionView s = drills.start(user, "Java", null);
+        drills.answer(user, s.id(), "The JVM runs bytecode", false); // the fake asks every question at Junior level
+
+        String prompt = llm.interviewerRequests().get(1).messages().get(0).content();
+        assertThat(prompt).contains("The previous question was Junior")
+                .contains("After a good answer ask the next question at Mid-level difficulty");
+        assertThat(llm.interviewerRequests().get(0).messages().get(0).content()).doesNotContain("The previous question was");
+    }
+
     // ---------- input limits ----------
 
     @Test

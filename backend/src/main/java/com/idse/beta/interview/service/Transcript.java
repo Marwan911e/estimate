@@ -21,6 +21,7 @@ final class Transcript {
     private int nextSeq = 1;
     private int spareTurnsUsed;
     private int spareTurns;
+    private int repeatsOnOpenQuestion;
 
     /** @param spareTurns repeats and "Previous question" allowed in this Drill (turn budget minus questions) */
     static Transcript replay(List<TranscriptEntryEntity> entries, int spareTurns) {
@@ -40,6 +41,7 @@ final class Transcript {
         }
         switch (entry.getKind()) {
             case QUESTION -> {
+                repeatsOnOpenQuestion = 0;
                 effective.add(entry);
                 shown.add(shown(entry, true));
             }
@@ -48,7 +50,10 @@ final class Transcript {
                 shown.add(shown(entry, true));
             }
             case NOT_COUNTED -> shown.add(shown(entry, false));
-            case REPEAT -> shown.add(shown(entry, true));
+            case REPEAT -> {
+                repeatsOnOpenQuestion++;
+                shown.add(shown(entry, true));
+            }
             case BACK -> goBack();
         }
     }
@@ -81,6 +86,11 @@ final class Transcript {
 
     boolean hasSpareTurn() {
         return spareTurnsUsed < spareTurns;
+    }
+
+    /** May the interviewer ask the open question again? Needs a spare turn and fewer than the per-question maximum. */
+    boolean mayRepeat() {
+        return hasSpareTurn() && repeatsOnOpenQuestion < InterviewRules.MAX_REPEATS_PER_QUESTION;
     }
 
     int nextSeq() {

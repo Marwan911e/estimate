@@ -14,6 +14,12 @@ public final class InterviewRules {
     public static final int DAILY_DRILL_LIMIT = 10;
     /** A turn marked "in flight" longer than this lost its model call (the model timeout is 90 s, two attempts). */
     public static final java.time.Duration TURN_TIMEOUT = java.time.Duration.ofMinutes(4);
+    /**
+     * How often one question may be asked again because the last message was "not an answer". After
+     * that the message counts, whatever it says. A model that mistakes wrong answers for non-answers
+     * (seen with the real model) can therefore waste at most this many turns per question.
+     */
+    public static final int MAX_REPEATS_PER_QUESTION = 2;
     public static final int MAX_TOPIC_CHARS = 40;
     public static final int MAX_ANSWER_CHARS = 2000;
     /** Appears only in the hidden prompts; a reply containing it leaked them. */

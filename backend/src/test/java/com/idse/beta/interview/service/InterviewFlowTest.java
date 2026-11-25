@@ -207,11 +207,11 @@ class InterviewFlowTest {
 
         SessionView s = drills.answer(user, id, "What is the weather?", false);
 
-        assertThat(s.answered()).isEqualTo(1);
-        assertThat(s.questionNumber()).isEqualTo(2);
+        assertThat(s.answered()).isEqualTo(4);
+        assertThat(s.questionNumber()).isEqualTo(5);
         assertThat(s.messages().get(s.messages().size() - 1).content()).isEqualTo("What is a record?");
-        var toldFirst = llm.interviewerRequests().get(SPARE_TURNS + 1).messages().get(0).content();
-        assertThat(toldFirst).contains("counts as the answer").contains("Ask question 2");
+        var toldFirst = llm.interviewerRequests().get(llm.interviewerRequests().size() - 2).messages().get(0).content();
+        assertThat(toldFirst).contains("counts as the answer").contains("Ask question 5");
     }
 
     @Test
@@ -222,14 +222,14 @@ class InterviewFlowTest {
 
         SessionView s = drills.answer(user, id, "What is the weather?", false);
 
-        assertThat(s.answered()).isEqualTo(1);
+        assertThat(s.answered()).isEqualTo(4);
     }
 
     @Test
     void aDrillWithoutSpareTurnsStillFinishesWithinItsCallLimit() {
         UUID id = useUpSpareTurnsWithNonAnswers();
         SessionView s = drills.get(user, id);
-        for (int i = 1; i <= InterviewRules.DEFAULT_QUESTIONS; i++) {
+        for (int i = s.answered() + 1; i <= InterviewRules.DEFAULT_QUESTIONS; i++) {
             s = drills.answer(user, id, "Answer " + i, false);
         }
 
@@ -238,13 +238,35 @@ class InterviewFlowTest {
         assertThat(llm.interviewerRequests()).hasSize(1 + InterviewRules.DEFAULT_QUESTIONS + SPARE_TURNS);
     }
 
+    /** Uses all 6 spare turns: two repeats on each of questions 1-3, which are then answered. Question 4 is open. */
     private UUID useUpSpareTurnsWithNonAnswers() {
         UUID id = drills.start(user, "Java", null).id();
-        for (int i = 0; i < SPARE_TURNS; i++) {
+        for (int question = 1; question <= 3; question++) {
+            for (int i = 0; i < InterviewRules.MAX_REPEATS_PER_QUESTION; i++) {
+                llm.interviewerReplies.add(interviewer("REPEAT", "Please answer: what is the JVM?"));
+                drills.answer(user, id, "What is the weather?", false);
+            }
+            drills.answer(user, id, "A real answer " + question, false);
+        }
+        return id;
+    }
+
+    @Test
+    void aThirdNonAnswerOnTheSameQuestionCountsEvenWithSpareTurnsLeft() {
+        UUID id = drills.start(user, "Java", null).id();
+        for (int i = 0; i < InterviewRules.MAX_REPEATS_PER_QUESTION; i++) {
             llm.interviewerReplies.add(interviewer("REPEAT", "Please answer: what is the JVM?"));
             drills.answer(user, id, "What is the weather?", false);
         }
-        return id;
+        llm.interviewerReplies.add(interviewer("REPEAT", "Please answer: what is the JVM?")); // refused: the message counts
+        llm.interviewerReplies.add(interviewer("ASK", "What is a record?"));
+        int before = llm.interviewerRequests().size();
+
+        SessionView s = drills.answer(user, id, "What is the weather?", false);
+
+        assertThat(s.answered()).isEqualTo(1);
+        assertThat(s.questionNumber()).isEqualTo(2);
+        assertThat(llm.interviewerRequests().get(before).messages().get(0).content()).contains("counts as the answer");
     }
 
     private SessionView finishDrill(String technology, boolean passAll) {

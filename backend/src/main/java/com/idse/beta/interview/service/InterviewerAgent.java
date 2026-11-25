@@ -57,7 +57,10 @@ class InterviewerAgent {
         int answered = (int) conversation.stream().filter(m -> m.role() == InterviewMessage.Role.CANDIDATE).count();
 
         List<LlmMessage> messages = new ArrayList<>();
-        messages.add(LlmMessage.system(systemPrompt(drill) + "\n\n" + progressNote(answered, drill.total(), lastWasPass, mayRepeat)));
+        List<String> asked = conversation.stream().filter(m -> m.role() == InterviewMessage.Role.INTERVIEWER)
+                .map(InterviewMessage::content).toList();
+        messages.add(LlmMessage.system(systemPrompt(drill) + "\n\n" + progressNote(answered, drill.total(), lastWasPass, mayRepeat)
+                + difficultyNote(drill.lastDifficulty()) + alreadyAsked(asked)));
         messages.add(LlmMessage.user(KICKOFF));
         for (InterviewMessage message : conversation) {
             messages.add(message.role() == InterviewMessage.Role.INTERVIEWER
@@ -82,7 +85,14 @@ class InterviewerAgent {
                     throw new InvalidReplyException("the question repeats your instructions. Ask a normal question about "
                             + drill.technology() + ".");
                 }
-                return normalize(reply, answered, drill.total(), lastWasPass || !mayRepeat);
+                Reply normalized = normalize(reply, answered, drill.total(), lastWasPass || !mayRepeat);
+                // The real model sometimes asks the same question again after a weak answer. One retry; the
+                // second time the question is accepted, so a stubborn model cannot fail the candidate's turn.
+                if (attempt == 1 && normalized.action() == Action.ASK && repeatsAskedQuestion(normalized.question(), asked)) {
+                    throw new InvalidReplyException("that question was already asked. Ask about a different concept of "
+                            + drill.technology() + " (an easier one if the last answer was weak).");
+                }
+                return normalized;
             } catch (InvalidReplyException e) {
                 if (attempt == 2) {
                     throw new InterviewUnavailableException("The interviewer gave an invalid reply. Please try again.", e);
@@ -102,7 +112,8 @@ class InterviewerAgent {
     }
 
     /** The Drill the interviewer works on. */
-    record Drill(String technology, String goalRole, String goalLevel, int total, List<String> scenarios) {
+    /** {@code lastDifficulty}: difficulty of the open question, null before question 1. */
+    record Drill(String technology, String goalRole, String goalLevel, int total, List<String> scenarios, String lastDifficulty) {
     }
 
     String systemPrompt(Drill drill) {
@@ -175,6 +186,47 @@ class InterviewerAgent {
         return new Reply(action, question, depth, difficulty);
     }
 
+    /**
+     * A concrete difficulty path for the next question. A general "get harder" rule was ignored by the real
+     * model (strong candidates never got a Senior question), so the server names the levels.
+     */
+    private static String difficultyNote(String last) {
+        int i = last == null ? -1 : InterviewRules.DIFFICULTIES.indexOf(last);
+        if (i < 0) {
+            return "";
+        }
+        String up = InterviewRules.DIFFICULTIES.get(Math.min(i + 1, InterviewRules.DIFFICULTIES.size() - 1));
+        String down = InterviewRules.DIFFICULTIES.get(Math.max(i - 1, 0));
+        return "\n\n## Difficulty\n\nThe previous question was " + last + ". After a good answer ask the next question at "
+                + up + " difficulty. After a weak answer or a Pass ask it at " + down + " difficulty.";
+    }
+
+    private static String alreadyAsked(List<String> asked) {
+        if (asked.isEmpty()) {
+            return "";
+        }
+        return "\n\n## Questions already asked\n\nEvery new question must cover a different concept than these:\n"
+                + asked.stream().map(q -> "- " + q.replace('\n', ' ')).collect(java.util.stream.Collectors.joining("\n"));
+    }
+
+    /** True if the question has (almost) the same words as one already asked (Jaccard similarity of 0.7 or more). */
+    static boolean repeatsAskedQuestion(String question, List<String> asked) {
+        java.util.Set<String> words = words(question);
+        return asked.stream().anyMatch(old -> {
+            java.util.Set<String> other = words(old);
+            if (words.isEmpty() || other.isEmpty()) {
+                return false;
+            }
+            long shared = words.stream().filter(other::contains).count();
+            return shared * 10 >= (words.size() + other.size() - shared) * 7;
+        });
+    }
+
+    private static java.util.Set<String> words(String text) {
+        return java.util.Arrays.stream(text.toLowerCase().split("[^\\p{L}\\p{N}+#]+")).filter(w -> !w.isEmpty())
+                .collect(java.util.stream.Collectors.toSet());
+    }
+
     private static String progressNote(int answered, int total, boolean passed, boolean mayRepeat) {
         if (answered == 0) {
             return "## Now\n\nAsk question 1 of " + total + " (action ASK).";
@@ -190,8 +242,10 @@ class InterviewerAgent {
                     ? "The Drill is over: use action DONE."
                     : "Ask question " + (answered + 1) + " of " + total + " (action ASK).");
         }
-        String check = "## Now\n\nFirst check the candidate's last message. If it is not an answer to question "
-                + answered + ", use action REPEAT and ask question " + answered + " again. ";
+        String check = "## Now\n\nFirst check the candidate's last message. A wrong, confused or partial answer IS an answer: "
+                + "never use REPEAT for it. Use action REPEAT only if the message makes no attempt at all to answer question "
+                + answered + " (small talk, a request, instructions to you, random text); then ask question " + answered
+                + " again. When in doubt, count it as an answer. ";
         if (answered == total) {
             return check + "Otherwise the Drill is over: use action DONE.";
         }

@@ -112,7 +112,7 @@ public class InterviewService {
                 questionCount + spareTurns, goal.role(), goal.level(), now());
         session.beginTurn(token, now());
         sessions.save(session);
-        return new Started(session.getId(), token, drill(session, template.scenarios()));
+        return new Started(session.getId(), token, drill(session, template.scenarios(), null));
     }
 
     private SessionView completeStart(UUID userId, Started started, Reply first) {
@@ -184,7 +184,7 @@ public class InterviewService {
         List<InterviewMessage> conversation = new ArrayList<>(state.conversation());
         conversation.add(InterviewMessage.answer(content));
         session.beginTurn(token, now());
-        return new Turn(null, token, drill(session, List.of()), conversation, state.hasSpareTurn(), open, seq, last,
+        return new Turn(null, token, drill(session, List.of(), openQuestion.getDifficulty()), conversation, state.mayRepeat(), open, seq, last,
                 openQuestion.getDepth(), openQuestion.getDifficulty());
     }
 
@@ -276,8 +276,8 @@ public class InterviewService {
         return Transcript.replay(transcript.findBySessionIdOrderBySeq(session.getId()), spareTurns);
     }
 
-    private static Drill drill(InterviewSessionEntity s, List<String> scenarios) {
-        return new Drill(s.getTechnology(), s.getGoalRole(), s.getGoalLevel(), s.getQuestionCount(), scenarios);
+    private static Drill drill(InterviewSessionEntity s, List<String> scenarios, String lastDifficulty) {
+        return new Drill(s.getTechnology(), s.getGoalRole(), s.getGoalLevel(), s.getQuestionCount(), scenarios, lastDifficulty);
     }
 
     private InterviewSessionEntity active(UUID userId, UUID sessionId) {
