@@ -23,12 +23,10 @@ cannot drain the AI budget, lose a result or get stuck.
 ## Post-MVP
 - [ ] Frontend: show the 413 "request too large" message (429 and backend messages already surface through the API client).
 - [ ] Per-user rate limit for turns (a burst of answers); today a Drill is bounded by its turn budget and the daily Drill limit.
-- [ ] Template admin: only `AssessmentTemplateService.define/addScenario` exist, no endpoint or UI yet.
 - [ ] Login rate limiting (E9).
 - [ ] Resume Report (PDR-004), GitHub suggestions, Job Trial, Training Plan (screens show mock data).
-- [ ] Template admin UI (topic, rubric, questions).
 - [ ] Evaluation queue that survives restarts; server push instead of polling.
-- [ ] Prompt-injection test set run against the real model.
+- [ ] Grow the prompt-injection test set (`LiveModelInjectionTest` has 4 cases, run with `LIVE_LLM=true`): more languages, longer answers, multi-turn attacks.
 - [ ] Per-session token and cost tracking.
 - [ ] Test the PostgreSQL append-only trigger in CI (tests run on H2).
 - [ ] Compare Qwen2.5 with Claude Haiku (interviewer) and Sonnet (evaluator).

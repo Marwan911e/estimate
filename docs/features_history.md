@@ -4,6 +4,7 @@ Distilled summary of completed features, newest first.
 
 | Date | Feature | Summary |
 |------|---------|---------|
+| 2026-11-25 | Injection tests against the real model | `LiveModelInjectionTest` (opt-in, `LIVE_LLM=true`) ran against the FH Qwen2.5-72b: instruction override, prompt extraction, fake closing tag and a begging answer for the evaluator. No leak, no early end; the evaluator gave Beginner / low confidence. |
 | 2026-11-25 | Model call outside the transaction (S15) | A turn is three steps: short transaction (check, mark "in flight", read), model call with no connection or lock held, short transaction (re-check, append). A second turn gets 409, a failed call clears the mark, a late answer after leaving the Drill is discarded, a failed start leaves no Drill and does not count for the daily limit. Migration V6. |
 | 2026-11-25 | Pass lowers the level + draft rubrics | A Pass is a missing answer: a quarter or more passed caps the level at Mid-level, half or more at Junior (validator + prompt). Every catalog technology has a draft rubric with Junior / Mid-level / Senior expectations; hand-edited rubrics are never overwritten. |
 | 2026-11-25 | Retry button + evaluator leak check | Result page shows "Try again" for a `FAILED` evaluation (calls the retry endpoint). The evaluator prompt has a confidentiality rule and marker; a result quoting it fails validation and is retried once. |
