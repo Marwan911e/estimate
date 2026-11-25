@@ -24,6 +24,10 @@ flowchart LR
   SK --> EV
   SK --> IN
   EV --> AC
+  IN --> AS[assessment]
+  EV --> AS
+  EV --> IN
+  AS --> DB
   IN --> LC[llm.LlmClient]
   EV --> LC
   LC --> Q[Qwen2.5 server]
@@ -62,41 +66,34 @@ erDiagram
   interview_session ||--o| evaluation : receives
 ```
 
-## Course domain model (entities in `assessment`, unused at runtime: TDR-006)
+## Domain model (TDR-006 Option C)
+The slide model's blueprint entities are used at runtime; the running tables replace the other three.
 ```mermaid
 erDiagram
   AssessmentTemplate ||--o{ QuestionDefinition : contains
-  AssessmentTemplate ||--o{ AssessmentSession : instantiates
-  AssessmentSession ||--o{ TranscriptLog : owns
-  AssessmentSession ||--o| EvaluationScorecard : receives
+  AssessmentTemplate ||..o{ interview_session : "technology = topic (copied: max_turns)"
+  interview_session ||--o{ transcript_entry : owns
+  interview_session ||--o| evaluation : receives
   AssessmentTemplate {
     UUID id PK
-    String topic
-    String hiddenRubric
-    int maxTurns
+    String topic "unique, catalog name"
+    String hiddenRubric "evaluator only, never in a DTO"
+    int maxTurns "questions + spare turns"
   }
   QuestionDefinition {
     UUID id PK
     UUID template_id FK
-    String baseScenario
-  }
-  AssessmentSession {
-    UUID id PK
-    UUID template_id FK
-    String candidateId
-    Enum status
-    int currentTurn
-  }
-  TranscriptLog {
-    Long id PK
-    UUID session_id FK
-    String role
-    String content
-  }
-  EvaluationScorecard {
-    UUID id PK
-    UUID session_id FK
-    int overallScore
-    String rawJsonReport
+    String baseScenario "optional hint for question 1"
   }
 ```
+| Slide entity | Running table |
+|--------------|---------------|
+| AssessmentSession (status, currentTurn) | `interview_session` (status, turns counted from the transcript) |
+| TranscriptLog | `transcript_entry` (append-only trigger on PostgreSQL) |
+| EvaluationScorecard | `evaluation` |
+
+## Abuse protection
+- `RequestSizeLimitFilter`: bodies over 16 KB get 413 before parsing.
+- Answers: at most 2000 characters, control characters removed, empty rejected.
+- Candidate text reaches the model only inside `<candidate_answer>` tags (tags typed by the candidate are removed); both prompts declare it untrusted data. A reply that quotes the hidden prompt is rejected.
+- Cost: 10 Drills per user per day, turn budget per Drill (`max_turns`), model calls only after the checks pass.

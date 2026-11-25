@@ -20,9 +20,12 @@ final class Transcript {
     private String draft = "";
     private int nextSeq = 1;
     private int spareTurnsUsed;
+    private int spareTurns;
 
-    static Transcript replay(List<TranscriptEntryEntity> entries) {
+    /** @param spareTurns repeats and "Previous question" allowed in this Drill (turn budget minus questions) */
+    static Transcript replay(List<TranscriptEntryEntity> entries, int spareTurns) {
         Transcript transcript = new Transcript();
+        transcript.spareTurns = spareTurns;
         entries.forEach(transcript::apply);
         return transcript;
     }
@@ -77,7 +80,7 @@ final class Transcript {
     }
 
     boolean hasSpareTurn() {
-        return spareTurnsUsed < InterviewRules.SPARE_TURNS;
+        return spareTurnsUsed < spareTurns;
     }
 
     int nextSeq() {

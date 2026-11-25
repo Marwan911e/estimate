@@ -32,3 +32,8 @@ Log of key prompts and resulting decisions, for the Friday defense.
 - **Prompt:** "do what you think is the best option and tell me what happened afterwards" (after asking whether S10 was necessary).
 - **Decision / outcome:** Merged S10 and S11: 6 spare turns per Drill, shared by repeats and "Previous question", counted from the append-only transcript. A cap per question was rejected because it leaves "Previous question" open. Failed model calls roll back and are not counted; new Drills stay unlimited (S12).
 - **Files touched:** backend interview service and tests, docs/*
+
+## 2026-11-25 – Option C, abuse protection, recovery
+- **Prompt:** "Yes we chose option C. Keep going." plus: tests, prompt injection, persistence, reload/restoration, size limits, clarification limits.
+- **Decision / outcome:** TDR-006 Option C implemented. Audit found persistence, reload restoration and the spare-turn cap already in place; added the template service, untrusted-data wrapping, leak check, 16 KB body limit, control-character stripping, stale-evaluation recovery and retry. Real-model injection testing is still open (the fake model only proves what the server sends).
+- **Files touched:** backend assessment/interview/evaluation/config + tests, V5 migration, docs/*

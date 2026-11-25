@@ -28,7 +28,7 @@ Accepted ADR.
 | [TDR-003](technical/TDR-003-authentication-strategy.md) | Authentication: Spring Security with session cookies | Accepted (team review pending) |
 | [TDR-004](technical/TDR-004-api-design.md) | API design: REST/JSON under same-origin `/api` | Accepted (team review pending) |
 | [TDR-005](technical/TDR-005-llm-backend.md) | AI interview backend: server-side quiz sessions, usage limits, validated results | Proposed (waiting for approval) |
-| [TDR-006](technical/TDR-006-domain-model.md) | One assessment domain model | Proposed (waiting for approval) |
+| [TDR-006](technical/TDR-006-domain-model.md) | One assessment domain model | Accepted (team review pending) |
 
 ## Product decisions
 

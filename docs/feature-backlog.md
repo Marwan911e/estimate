@@ -11,13 +11,6 @@ accept and return records only. Numbers marked *(proposed)* need a team decision
 The loop sign up -> Goal -> Drill -> evaluation -> Skill Card works. The MVP is done when it
 cannot drain the AI budget, lose a result or get stuck.
 
-### Epic A: cost and loop control
-- [ ] **S12 Daily Drill limit** (E3). At most 10 *(proposed)* Drills per user per day, then 429. Test: `startingBeyondTheDailyLimitIsRejectedWithoutAModelCall`.
-
-### Epic B: results are never lost
-- [ ] **S13 Recover stale evaluations** (E4). On startup, `PENDING` results older than 10 minutes become `FAILED`. Test: `stalePendingEvaluationsAreMarkedFailed`.
-- [ ] **S14 Retry a failed evaluation** (E5). `POST /api/sessions/{id}/evaluation/retry`, owner only, from the stored transcript. Test: `aFailedEvaluationCanBeRetriedByItsOwnerOnly`.
-
 ### Epic C: robust interview and account
 - [ ] **S15 Model call outside the transaction** (E6). Read, call the model, then write; a concurrent turn is rejected. Needs a short design first (gate). Test: `aSecondTurnWhileTheModelAnswersIsRejected`.
 - [ ] **S16 Typed "(passed)" is an answer** (E7). A Pass is stored as its own entry kind or flag. Test: `typingPassedIsNotAPass`.
@@ -26,10 +19,13 @@ cannot drain the AI budget, lose a result or get stuck.
 - [ ] **S19 Delete my account** (E11, TDR-002). Removes the user, Drills, transcripts and results. Test: `deletingAnAccountRemovesAllItsData`.
 
 ### Epic D: trustworthy levels
-- [ ] **S20 Level rubric per technology** (E12). Team writes it (React first); the evaluator prompt includes only the drilled technology's rubric. Test: `evaluatorPromptContainsTheTechnologyRubricAndTheInterviewerPromptDoesNot`.
-- [ ] **S21 One domain model** (E13). Blocked on [TDR-006](decisions/technical/TDR-006-domain-model.md). Test: depends on the chosen option.
+- [ ] **S20 Level rubric per technology, content** (E12). The mechanism is built (TDR-006: `assessment_template.hidden_rubric`, evaluator-only). The team still has to write real rubrics (React first); today every technology uses the default level list.
 
 ## Post-MVP
+- [ ] Frontend: "Retry" button when the result is `FAILED` (calls `POST /api/sessions/{id}/evaluation/retry`) and show the 429 "daily limit" and 413 messages.
+- [ ] Per-user rate limit for turns (a burst of answers); today a Drill is bounded by its turn budget and the daily Drill limit.
+- [ ] Template admin: only `AssessmentTemplateService.define/addScenario` exist, no endpoint or UI yet.
+- [ ] Leak check on the evaluator's text fields (only the interviewer's reply is checked for the hidden prompt).
 - [ ] Login rate limiting (E9).
 - [ ] Resume Report (PDR-004), GitHub suggestions, Job Trial, Training Plan (screens show mock data).
 - [ ] Template admin UI (topic, rubric, questions).
@@ -44,7 +40,7 @@ cannot drain the AI budget, lose a result or get stuck.
 
 | Story | State |
 |-------|-------|
-| S1 Domain entities | done, unused at runtime (S21) |
+| S1 Domain entities | done; `AssessmentTemplate` and `QuestionDefinition` are used at runtime (TDR-006 Option C), the other three were dropped |
 | S2 Start session | done differently: `POST /api/sessions` takes a technology, not a template |
 | S3 Turn limit | done per Drill: 6 questions + 6 spare turns (S10, S11 merged into it); new Drills are still unlimited (S12) |
 | S4 Interviewer turn | done |

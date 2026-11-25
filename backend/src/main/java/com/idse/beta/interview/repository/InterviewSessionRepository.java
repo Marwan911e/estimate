@@ -17,6 +17,8 @@ public interface InterviewSessionRepository extends JpaRepository<InterviewSessi
     @Query("select s from InterviewSessionEntity s where s.id = :id")
     Optional<InterviewSessionEntity> findForUpdate(UUID id);
 
+    long countByOwnerIdAndCreatedAtGreaterThanEqual(String ownerId, java.time.OffsetDateTime since);
+
     Optional<InterviewSessionEntity> findFirstByOwnerIdAndStatusInOrderByCreatedAtDesc(
             String ownerId, Collection<InterviewSessionEntity.Status> statuses);
 }

@@ -8,13 +8,17 @@ public final class InterviewRules {
 
     /** Questions per Drill (PDR-003 proposal: about 6). */
     public static final int DRILL_QUESTIONS = 6;
-    /**
-     * Extra turns per Drill, shared by repeated questions and "Previous question". Both cost a model
-     * call without moving the Drill forward, so they are capped together.
-     */
-    static final int SPARE_TURNS = 6;
+
+    /** Drills one user may start per UTC day (proposed in the backlog, S12). */
+    public static final int DAILY_DRILL_LIMIT = 10;
+    /** Biggest turn budget a template may give a Drill (see AssessmentTemplateService). */
+    static final int MAX_TURNS_LIMIT = 50;
     public static final int MAX_TOPIC_CHARS = 40;
     public static final int MAX_ANSWER_CHARS = 2000;
+    /** Appears only in the hidden prompts; a reply containing it leaked them. */
+    static final String PROMPT_CANARY = "estimate-canary-7f3a9c";
+    private static final String OPEN_TAG = "<candidate_answer>";
+    private static final String CLOSE_TAG = "</candidate_answer>";
     /** Longest interviewer message stored (the column holds 4000). */
     static final int MAX_QUESTION_CHARS = 4000;
 
@@ -42,8 +46,18 @@ public final class InterviewRules {
                 "\"" + topic + "\" is not a topic we can assess. Choose one from the list."));
     }
 
+    /**
+     * What the model gets for a candidate message: wrapped in tags that the prompt declares to be
+     * data. Tags typed by the candidate are removed first, so an answer cannot close the wrapper
+     * and write its own instructions after it.
+     */
+    static String untrusted(String candidateText) {
+        return OPEN_TAG + candidateText.replaceAll("(?i)</?\\s*candidate_answer\\s*>", "") + CLOSE_TAG;
+    }
+
     static String answer(String text) {
-        String answer = text == null ? "" : text.strip();
+        // Control characters (except line breaks and tabs) have no place in an answer.
+        String answer = text == null ? "" : text.replaceAll("[\\p{Cc}&&[^\\n\\r\\t]]", "").strip();
         if (answer.isEmpty()) {
             throw new InvalidInterviewException("Answers cannot be empty. Press Pass if you don't know.");
         }

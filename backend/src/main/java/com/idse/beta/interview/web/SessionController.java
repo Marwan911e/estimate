@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.idse.beta.config.AuthenticatedUser;
+import com.idse.beta.interview.service.DailyLimitReachedException;
 import com.idse.beta.interview.service.InterviewService;
 import com.idse.beta.interview.service.InterviewUnavailableException;
 import com.idse.beta.interview.service.InvalidInterviewException;
@@ -89,6 +90,12 @@ public class SessionController {
     @ExceptionHandler(InvalidInterviewException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String, String> badRequest(InvalidInterviewException e) {
+        return Map.of("error", e.getMessage());
+    }
+
+    @ExceptionHandler(DailyLimitReachedException.class)
+    @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+    public Map<String, String> tooManyDrills(DailyLimitReachedException e) {
         return Map.of("error", e.getMessage());
     }
 

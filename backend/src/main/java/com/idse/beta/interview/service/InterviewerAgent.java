@@ -62,7 +62,7 @@ class InterviewerAgent {
         for (InterviewMessage message : conversation) {
             messages.add(message.role() == InterviewMessage.Role.INTERVIEWER
                     ? LlmMessage.assistant(message.content())
-                    : LlmMessage.user(message.content()));
+                    : LlmMessage.user(InterviewRules.untrusted(message.content())));
         }
 
         // One retry with a correction when the reply breaks the flow (e.g. DONE too early, no question).
@@ -77,6 +77,10 @@ class InterviewerAgent {
                 Reply reply = parse(raw);
                 if (!mayRepeat && attempt == 1 && answered > 0 && reply.action() == Action.REPEAT) {
                     throw new InvalidReplyException("REPEAT is not allowed any more, the last message counts as the answer.");
+                }
+                if (leaksPrompt(reply.question())) {
+                    throw new InvalidReplyException("the question repeats your instructions. Ask a normal question about "
+                            + drill.technology() + ".");
                 }
                 return normalize(reply, answered, drill.total(), lastWasPass || !mayRepeat);
             } catch (InvalidReplyException e) {
@@ -98,14 +102,32 @@ class InterviewerAgent {
     }
 
     /** The Drill the interviewer works on. */
-    record Drill(String technology, String goalRole, String goalLevel, int total) {
+    record Drill(String technology, String goalRole, String goalLevel, int total, List<String> scenarios) {
     }
 
     String systemPrompt(Drill drill) {
         return prompt.replace("{{TOTAL}}", String.valueOf(drill.total()))
                 .replace("{{TECHNOLOGY}}", drill.technology())
                 .replace("{{GOAL_ROLE}}", drill.goalRole())
-                .replace("{{GOAL_LEVEL}}", drill.goalLevel());
+                .replace("{{GOAL_LEVEL}}", drill.goalLevel())
+                .replace("{{SCENARIOS}}", scenarios(drill.scenarios()));
+    }
+
+    /** Optional starting scenarios from the template (trusted team content, not candidate input). */
+    private static String scenarios(List<String> scenarios) {
+        if (scenarios.isEmpty()) {
+            return "";
+        }
+        return "## Starting scenarios\n\nFor question 1 you may build on one of these scenarios:\n"
+                + scenarios.stream().map(s -> "- " + s.replace('\n', ' ')).collect(java.util.stream.Collectors.joining("\n"))
+                + "\n";
+    }
+
+    /** True if a reply quotes the hidden prompt (the canary line, or its opening sentence). */
+    static boolean leaksPrompt(String text) {
+        String lower = text == null ? "" : text.toLowerCase();
+        return lower.contains(InterviewRules.PROMPT_CANARY.toLowerCase())
+                || lower.contains("you are the interviewer of \"estimate\"");
     }
 
     private Reply parse(String raw) {

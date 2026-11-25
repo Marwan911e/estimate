@@ -60,6 +60,19 @@ class InterviewFlowTest {
     }
 
     @Test
+    void startingBeyondTheDailyLimitIsRejectedWithoutAModelCall() {
+        for (int i = 0; i < InterviewRules.DAILY_DRILL_LIMIT; i++) {
+            drills.start(user, "Java");
+        }
+        int callsBefore = llm.interviewerRequests().size();
+
+        assertThatThrownBy(() -> drills.start(user, "Java")).isInstanceOf(DailyLimitReachedException.class);
+        assertThat(llm.interviewerRequests()).hasSize(callsBefore);
+        // Other users are not affected.
+        assertThat(drills.start(newUser("Backend", "Junior"), "Java").status()).isEqualTo(SessionView.Status.ACTIVE);
+    }
+
+    @Test
     void everyQuestionShowsItsDepthAndTheInterviewerNeverSeesTheRubric() {
         SessionView s = drills.start(user, "java");
 

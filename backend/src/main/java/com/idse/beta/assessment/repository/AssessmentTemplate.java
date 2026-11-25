@@ -15,7 +15,7 @@ public class AssessmentTemplate {
     @GeneratedValue
     private UUID id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String topic;
 
     @Column(nullable = false, length = 10000)
@@ -28,6 +28,11 @@ public class AssessmentTemplate {
 
     public AssessmentTemplate(String topic, String hiddenRubric, int maxTurns) {
         this.topic = topic;
+        this.hiddenRubric = hiddenRubric;
+        this.maxTurns = maxTurns;
+    }
+
+    public void update(String hiddenRubric, int maxTurns) {
         this.hiddenRubric = hiddenRubric;
         this.maxTurns = maxTurns;
     }

@@ -1,8 +1,8 @@
 # TDR-006: One assessment domain model
 
-- **Status:** Proposed
+- **Status:** Accepted (team review pending)
 - **Date:** 2026-11-25
-- **Deciders:** open; the team decides in the merge request
+- **Deciders:** developer (Option C approved 2026-11-25); team review in the merge request
 - **Related concepts:** [Engineering lessons](../../learning/ENGINEERING_LESSONS.md)
 
 ## Context
@@ -42,7 +42,7 @@ Which model does the app keep, without losing what the course model asks for?
 
 ## Decision
 
-**Recommendation: Option C.** Not approved, nothing is changed yet.
+**Option C**, approved by the developer. Implemented: `assessment.service.AssessmentTemplateService`, migration `V5__one_domain_model.sql`.
 
 ## Advantages
 
@@ -55,6 +55,10 @@ Which model does the app keep, without losing what the course model asks for?
 - Template content must be written and versioned.
 
 ## Consequences
+
+- A technology without a template gets one with the default rubric on first use (no seed script).
+  The template row is the place to refine the rubric; `maxTurns` is the Drill's turn budget
+  (questions plus spare turns for repeats and "Previous question"), copied to `interview_session.max_turns` at start.
 
 - A Flyway migration drops `assessment_session`, `transcript_log` and `evaluation_scorecard`
   (empty today: nothing writes to them).

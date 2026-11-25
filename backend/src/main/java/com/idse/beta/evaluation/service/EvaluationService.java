@@ -1,6 +1,7 @@
 package com.idse.beta.evaluation.service;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -8,6 +9,7 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.idse.beta.evaluation.repository.EvaluationEntity;
 import com.idse.beta.evaluation.repository.EvaluationRepository;
 import com.idse.beta.interview.service.InterviewFinishedEvent;
+import com.idse.beta.interview.service.InterviewService;
 
 /**
  * Public contract of the evaluation feature. Listens for finished interviews and grades them with
@@ -34,12 +37,14 @@ public class EvaluationService {
     private final EvaluationRepository evaluations;
     private final EvaluatorAgent evaluator;
     private final ObjectMapper json;
+    private final InterviewService interviews;
     private final Clock clock;
 
-    EvaluationService(EvaluationRepository evaluations, EvaluatorAgent evaluator, ObjectMapper json, Clock clock) {
+    EvaluationService(EvaluationRepository evaluations, EvaluatorAgent evaluator, ObjectMapper json, InterviewService interviews, Clock clock) {
         this.evaluations = evaluations;
         this.evaluator = evaluator;
         this.json = json;
+        this.interviews = interviews;
         this.clock = clock;
     }
 
@@ -65,6 +70,46 @@ public class EvaluationService {
             entity.failed("The result could not be stored.", now());
         }
         evaluations.save(entity);
+    }
+
+    /** Evaluations that stay PENDING longer than this lost their background job (e.g. the server restarted). */
+    static final Duration STALE_AFTER = Duration.ofMinutes(10);
+
+    /** On startup: a PENDING evaluation older than ten minutes cannot be running any more. */
+    @EventListener(ApplicationReadyEvent.class)
+    public void failStaleOnStartup() {
+        int n = failStale(STALE_AFTER);
+        if (n > 0) {
+            log.warn("Marked {} stale evaluations as failed", n);
+        }
+    }
+
+    /** Marks PENDING evaluations requested more than {@code olderThan} ago as FAILED, so the user can retry. */
+    @Transactional
+    public int failStale(Duration olderThan) {
+        var stale = evaluations.findByStatusAndRequestedAtBefore(EvaluationEntity.Status.PENDING, now().minus(olderThan));
+        stale.forEach(e -> e.failed("The evaluation was interrupted. Please retry.", now()));
+        evaluations.saveAll(stale);
+        return stale.size();
+    }
+
+    /**
+     * Grades a failed evaluation again from the stored transcript. Empty when it is not this user's;
+     * {@link EvaluationNotRetryableException} unless it is FAILED.
+     */
+    @Transactional
+    public Optional<EvaluationView> retry(UUID userId, UUID sessionId) {
+        var entity = evaluations.findById(sessionId).filter(e -> e.getOwnerId().equals(userId.toString()));
+        if (entity.isEmpty()) {
+            return Optional.empty();
+        }
+        if (entity.get().getStatus() != EvaluationEntity.Status.FAILED) {
+            throw new EvaluationNotRetryableException();
+        }
+        // The interview feature publishes the finished event again: register() resets the row to PENDING
+        // in this transaction and evaluate() runs after commit, exactly as for a new Drill.
+        interviews.republishFinished(userId, sessionId);
+        return evaluations.findById(sessionId).map(this::view);
     }
 
     /** The result of the user's Drill, if it is finished. */

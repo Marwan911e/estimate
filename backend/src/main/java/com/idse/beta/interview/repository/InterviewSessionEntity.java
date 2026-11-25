@@ -46,6 +46,10 @@ public class InterviewSessionEntity {
     @Column(name = "ended_at")
     private OffsetDateTime endedAt;
 
+    /** Turn budget copied from the assessment template: questions plus spare turns. */
+    @Column(name = "max_turns", nullable = false)
+    private int maxTurns;
+
     @Column(name = "goal_role", length = 20)
     private String goalRole;
 
@@ -57,12 +61,13 @@ public class InterviewSessionEntity {
     }
 
     /** A Drill on one technology, measured against the Goal the user had when it started. */
-    public InterviewSessionEntity(UUID id, String ownerId, String technology, int questionCount, String goalRole,
-            String goalLevel, OffsetDateTime createdAt) {
+    public InterviewSessionEntity(UUID id, String ownerId, String technology, int questionCount, int maxTurns,
+            String goalRole, String goalLevel, OffsetDateTime createdAt) {
         this.id = id;
         this.ownerId = ownerId;
         this.topics = technology;
         this.questionCount = questionCount;
+        this.maxTurns = maxTurns;
         this.goalRole = goalRole;
         this.goalLevel = goalLevel;
         this.status = Status.ACTIVE;
@@ -91,6 +96,10 @@ public class InterviewSessionEntity {
 
     public int getQuestionCount() {
         return questionCount;
+    }
+
+    public int getMaxTurns() {
+        return maxTurns;
     }
 
     public Status getStatus() {

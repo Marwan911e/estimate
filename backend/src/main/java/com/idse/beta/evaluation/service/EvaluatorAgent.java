@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.idse.beta.assessment.service.AssessmentTemplateService;
 import com.idse.beta.interview.service.InterviewFinishedEvent;
 import com.idse.beta.llm.LlmClient;
 import com.idse.beta.llm.LlmClient.LlmRequest;
@@ -39,10 +40,13 @@ class EvaluatorAgent {
     private final LlmClient llmClient;
     private final ObjectMapper json;
     private final String model;
+    private final AssessmentTemplateService templates;
     private final String prompt = load();
 
-    EvaluatorAgent(LlmClient llmClient, ObjectMapper json, @Value("${interview.evaluator-model}") String model) {
+    EvaluatorAgent(LlmClient llmClient, ObjectMapper json, AssessmentTemplateService templates,
+            @Value("${interview.evaluator-model}") String model) {
         this.llmClient = llmClient;
+        this.templates = templates;
         this.json = json;
         this.model = model;
     }
@@ -83,7 +87,9 @@ class EvaluatorAgent {
     }
 
     String systemPrompt(InterviewFinishedEvent drill) {
-        return prompt.replace("{{TECHNOLOGY}}", drill.technology())
+        // The hidden rubric comes from the technology's template (TDR-006); only this agent ever gets it.
+        return prompt.replace("{{RUBRIC}}", templates.forTechnology(drill.technology()).hiddenRubric())
+                .replace("{{TECHNOLOGY}}", drill.technology())
                 .replace("{{GOAL_ROLE}}", drill.goalRole())
                 .replace("{{GOAL_LEVEL}}", drill.goalLevel());
     }
