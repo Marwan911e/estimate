@@ -12,8 +12,6 @@ The loop sign up -> Goal -> Drill -> evaluation -> Skill Card works. The MVP is 
 cannot drain the AI budget, lose a result or get stuck.
 
 ### Epic A: cost and loop control
-- [ ] **S10 Cap non-answers** (E1). After 2 *(proposed)* repeats of one question, the next message counts as the answer. Test: `thirdNonAnswerCountsAsTheAnswer`.
-- [ ] **S11 Cap "Previous question"** (E2). At most 3 *(proposed)* per Drill, then 400. Test: `backBeyondTheLimitIsRejected`.
 - [ ] **S12 Daily Drill limit** (E3). At most 10 *(proposed)* Drills per user per day, then 429. Test: `startingBeyondTheDailyLimitIsRejectedWithoutAModelCall`.
 
 ### Epic B: results are never lost
@@ -48,7 +46,7 @@ cannot drain the AI budget, lose a result or get stuck.
 |-------|-------|
 | S1 Domain entities | done, unused at runtime (S21) |
 | S2 Start session | done differently: `POST /api/sessions` takes a technology, not a template |
-| S3 Turn limit | partly: fixed 6 questions; the open loops are S10-S12 |
+| S3 Turn limit | done per Drill: 6 questions + 6 spare turns (S10, S11 merged into it); new Drills are still unlimited (S12) |
 | S4 Interviewer turn | done |
 | S5 Append-only transcript | done for `transcript_entry` (PostgreSQL trigger) |
 | S6 Evaluator | done: async, validated JSON, one retry |

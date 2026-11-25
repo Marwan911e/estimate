@@ -1,6 +1,6 @@
 # Brainstorming: stress test and edge cases (Step 1)
 
-Date: 2026-11-25. No code was changed for this step.
+Date: 2026-11-25. No code was changed for this step; E1 and E2 were fixed afterwards, test-first.
 
 **Sources.** Persona and pain points are taken from
 [PDR-003](decisions/product/PDR-003-goal-and-drills.md); the raw Day 1 Design Thinking notes are
@@ -15,7 +15,7 @@ Lukas Brandt, junior full-stack developer aiming for a mid-level frontend role.
 | Pain point | Feature that answers it | Where it still breaks |
 |------------|-------------------------|-----------------------|
 | Context overload: one session mixes topics | Drill on one technology | none found |
-| Sessions too long | 6 questions per Drill | off-topic repeats and "Previous question" make a Drill as long as the user likes (E1, E2) |
+| Sessions too long | 6 questions per Drill, at most 6 extra turns | none found |
 | Unclear how detailed an answer should be | expected depth on every question | an unknown depth from the model silently becomes "a short explanation" |
 | Level without reasons | strengths, gaps and learn-next items cite questions | no written level rubric per technology, so "Mid-level" means what the model thinks it means (E12) |
 
@@ -25,8 +25,8 @@ Severity: **High** = money, data or a blocked user; **Medium** = wrong behaviour
 
 | ID | Edge case | Why it happens | Severity | Story |
 |----|-----------|----------------|----------|-------|
-| E1 | A candidate sends non-answers forever; every one costs a model call | `REPEAT` has no cap | High | S10 |
-| E2 | "Previous question" then answer, repeated, costs unlimited calls | `back` has no cap | High | S11 |
+| E1 | A candidate sends non-answers forever; every one costs a model call | `REPEAT` had no cap | High | **Fixed** (turn limit) |
+| E2 | "Previous question" then answer, repeated, costs unlimited calls | `back` had no cap | High | **Fixed** (turn limit) |
 | E3 | A user starts new Drills in a loop | no per-user limit | High | S12 |
 | E4 | Backend restarts while an evaluation runs: the result stays `PENDING` and the UI polls forever | `@Async` job exists only in memory | High | S13 |
 | E5 | Evaluation fails (model down, invalid JSON twice): the Drill is lost | no way to retry a `FAILED` result | Medium | S14 |
@@ -52,7 +52,7 @@ Severity: **High** = money, data or a blocked user; **Medium** = wrong behaviour
 
 ## Open questions for the team
 
-1. How many non-answers per question, and how many Drills per day? (S10, S12)
+1. How many Drills per day? (S12) Spare turns stay at 6 (developer decision, 2026-11-25); revisit after user tests.
 2. Which domain model do we keep? [TDR-006](decisions/technical/TDR-006-domain-model.md)
 3. Who writes the level rubric, and for which technologies first? (S20)
 4. The course slide names Claude Haiku and Sonnet; we run Qwen2.5 for both agents. The models are

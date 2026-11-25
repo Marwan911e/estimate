@@ -138,6 +138,9 @@ Option C.
 Built for the team to try before deciding. Choices made for the open questions (each can change):
 
 - **Drill length:** 6 questions.
+- **Spare turns (2026-11-25):** repeated questions and "Previous question" share 6 per Drill.
+  When they are used up, the next message counts as the answer and going back is refused.
+  One shared limit was chosen over a cap per question, which would leave "Previous question" open.
 - **Pass:** lowers the confidence only, never the level. With a Pass the confidence cannot be
   "high"; with half or more passed it is "low"; all passed means Beginner.
 - **Confidence:** low / medium / high.

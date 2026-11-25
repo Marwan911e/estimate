@@ -8,6 +8,11 @@ public final class InterviewRules {
 
     /** Questions per Drill (PDR-003 proposal: about 6). */
     public static final int DRILL_QUESTIONS = 6;
+    /**
+     * Extra turns per Drill, shared by repeated questions and "Previous question". Both cost a model
+     * call without moving the Drill forward, so they are capped together.
+     */
+    static final int SPARE_TURNS = 6;
     public static final int MAX_TOPIC_CHARS = 40;
     public static final int MAX_ANSWER_CHARS = 2000;
     /** Longest interviewer message stored (the column holds 4000). */

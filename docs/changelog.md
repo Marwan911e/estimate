@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Limited each Drill to 6 spare turns for repeated questions and "Previous question".
 - Added login (own accounts), Goal, single-technology Drills, evaluation and Skill Card on PostgreSQL + Flyway (PDR-003 proposal); replaces the `/api/interview` mini-app endpoints.
 - Merged `dev` (engineering docs) into the feature branch.
 - Added `docs/brainstorming.md` and TDR-006 (proposed); rewrote the backlog.

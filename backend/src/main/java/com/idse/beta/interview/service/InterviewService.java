@@ -66,7 +66,7 @@ public class InterviewService {
 
         var session = sessions.save(new InterviewSessionEntity(UUID.randomUUID(), owner, technology,
                 InterviewRules.DRILL_QUESTIONS, goal.role(), goal.level(), now()));
-        var first = interviewer.ask(drill(session), List.of(), false);
+        var first = interviewer.ask(drill(session), List.of(), false, true);
         append(session, 1, Kind.QUESTION, 1, first.question(), first.depth(), first.difficulty());
         return view(session);
     }
@@ -100,7 +100,7 @@ public class InterviewService {
         }
         List<InterviewMessage> conversation = new ArrayList<>(state.conversation());
         conversation.add(InterviewMessage.answer(content));
-        var reply = interviewer.ask(drill(session), conversation, pass);
+        var reply = interviewer.ask(drill(session), conversation, pass, state.hasSpareTurn());
 
         if (reply.action() == Action.REPEAT) {
             // Not an answer: kept in the ledger, but it does not count. Same question, same depth.
@@ -123,6 +123,10 @@ public class InterviewService {
         Transcript state = Transcript.replay(transcript.findBySessionIdOrderBySeq(sessionId));
         if (state.answered() == 0) {
             throw new InvalidInterviewException("There is no previous question yet.");
+        }
+        if (!state.hasSpareTurn()) {
+            throw new InvalidInterviewException(
+                    "You cannot go back any more in this Drill. Answer the question or press Pass.");
         }
         append(session, state.nextSeq(), Kind.BACK, state.answered(), "", null, null);
         return view(session);

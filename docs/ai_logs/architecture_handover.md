@@ -27,3 +27,8 @@ Log of key prompts and resulting decisions, for the Friday defense.
 - **Prompt:** "based on the latest updates on the gitlab (all branches), do these tasks and then push them to gitlab in their right place." (photos of the Steps 1-3 slide, Qwen mini-app task, dual-agent model, ER model, JPA entities)
 - **Decision / outcome:** Mini-app, dual-agent model and the five entities already existed on `feature/clickable-prototype`. Merged `dev` into it, wrote the edge-case stress test, rewrote the backlog and synced docs. Found that the five slide entities are unused at runtime; changing that is a significant decision, so it is only proposed (TDR-006). No application code changed.
 - **Files touched:** CLAUDE.md, README.md, .env.example, docs/*
+
+## 2026-11-25 – One turn limit per Drill
+- **Prompt:** "do what you think is the best option and tell me what happened afterwards" (after asking whether S10 was necessary).
+- **Decision / outcome:** Merged S10 and S11: 6 spare turns per Drill, shared by repeats and "Previous question", counted from the append-only transcript. A cap per question was rejected because it leaves "Previous question" open. Failed model calls roll back and are not counted; new Drills stay unlimited (S12).
+- **Files touched:** backend interview service and tests, docs/*

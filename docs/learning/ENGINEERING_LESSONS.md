@@ -5,8 +5,8 @@ Real lessons from this project. Add new entries at the top.
 ## 2026-11-25: A fixed number of questions does not limit model calls
 
 **What happened.** A Drill has 6 questions, but repeated non-answers and "Previous question"
-each call the model without counting a new question (found by reading the code, not yet
-reproduced).
+each called the model without counting a new question. Found by reading the code, reproduced
+with tests and fixed the same day with one shared limit.
 
 **Lesson.** Cap the thing that costs money (model calls), not only the thing the user sees
 (questions). See [the stress test](../brainstorming.md) and [TDR-006](../decisions/technical/TDR-006-domain-model.md).

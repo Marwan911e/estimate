@@ -51,13 +51,13 @@ class InterviewerAgent {
 
     /**
      * Asks for the next step. {@code conversation} ends with the open question's answer (or is empty
-     * to get question 1).
+     * to get question 1). Without {@code mayRepeat} the last message counts, whatever it says.
      */
-    Reply ask(Drill drill, List<InterviewMessage> conversation, boolean lastWasPass) {
+    Reply ask(Drill drill, List<InterviewMessage> conversation, boolean lastWasPass, boolean mayRepeat) {
         int answered = (int) conversation.stream().filter(m -> m.role() == InterviewMessage.Role.CANDIDATE).count();
 
         List<LlmMessage> messages = new ArrayList<>();
-        messages.add(LlmMessage.system(systemPrompt(drill) + "\n\n" + progressNote(answered, drill.total(), lastWasPass)));
+        messages.add(LlmMessage.system(systemPrompt(drill) + "\n\n" + progressNote(answered, drill.total(), lastWasPass, mayRepeat)));
         messages.add(LlmMessage.user(KICKOFF));
         for (InterviewMessage message : conversation) {
             messages.add(message.role() == InterviewMessage.Role.INTERVIEWER
@@ -74,7 +74,11 @@ class InterviewerAgent {
                 throw new InterviewUnavailableException(e.getMessage(), e);
             }
             try {
-                return normalize(parse(raw), answered, drill.total(), lastWasPass);
+                Reply reply = parse(raw);
+                if (!mayRepeat && attempt == 1 && answered > 0 && reply.action() == Action.REPEAT) {
+                    throw new InvalidReplyException("REPEAT is not allowed any more, the last message counts as the answer.");
+                }
+                return normalize(reply, answered, drill.total(), lastWasPass || !mayRepeat);
             } catch (InvalidReplyException e) {
                 if (attempt == 2) {
                     throw new InterviewUnavailableException("The interviewer gave an invalid reply. Please try again.", e);
@@ -122,10 +126,10 @@ class InterviewerAgent {
     }
 
     /** The server owns the flow: the model's action is only accepted where it makes sense. */
-    private static Reply normalize(Reply r, int answered, int total, boolean lastWasPass) {
+    private static Reply normalize(Reply r, int answered, int total, boolean lastCounts) {
         Action action = r.action();
-        if (answered == 0 || (lastWasPass && action == Action.REPEAT)) {
-            action = Action.ASK; // nothing to repeat; a Pass always counts
+        if (answered == 0 || (lastCounts && action == Action.REPEAT)) {
+            action = Action.ASK; // nothing to repeat; a Pass, or a message without a spare turn left, counts
         }
         if (answered == total && action == Action.ASK) {
             action = Action.DONE; // the Drill has a fixed length
@@ -149,13 +153,20 @@ class InterviewerAgent {
         return new Reply(action, question, depth, difficulty);
     }
 
-    private static String progressNote(int answered, int total, boolean passed) {
+    private static String progressNote(int answered, int total, boolean passed, boolean mayRepeat) {
         if (answered == 0) {
             return "## Now\n\nAsk question 1 of " + total + " (action ASK).";
         }
         if (passed) {
             return "## Now\n\nThe candidate pressed Pass on question " + answered + ". It counts (not shown, not wrong). "
                     + "Ask question " + (answered + 1) + " of " + total + " (action ASK), an easier one.";
+        }
+        if (!mayRepeat) {
+            String counts = "## Now\n\nThe candidate's last message counts as the answer to question " + answered
+                    + ", whatever it says. Do not use REPEAT. ";
+            return counts + (answered == total
+                    ? "The Drill is over: use action DONE."
+                    : "Ask question " + (answered + 1) + " of " + total + " (action ASK).");
         }
         String check = "## Now\n\nFirst check the candidate's last message. If it is not an answer to question "
                 + answered + ", use action REPEAT and ask question " + answered + " again. ";

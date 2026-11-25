@@ -19,6 +19,7 @@ final class Transcript {
     private List<ShownMessage> shown = new ArrayList<>();
     private String draft = "";
     private int nextSeq = 1;
+    private int spareTurnsUsed;
 
     static Transcript replay(List<TranscriptEntryEntity> entries) {
         Transcript transcript = new Transcript();
@@ -28,6 +29,9 @@ final class Transcript {
 
     private void apply(TranscriptEntryEntity entry) {
         nextSeq = entry.getSeq() + 1;
+        if (entry.getKind() == Kind.REPEAT || entry.getKind() == Kind.BACK) {
+            spareTurnsUsed++;
+        }
         if (entry.getKind() != Kind.BACK) {
             draft = "";
         }
@@ -70,6 +74,10 @@ final class Transcript {
 
     int answered() {
         return (int) effective.stream().filter(e -> e.getKind() == Kind.ANSWER).count();
+    }
+
+    boolean hasSpareTurn() {
+        return spareTurnsUsed < InterviewRules.SPARE_TURNS;
     }
 
     int nextSeq() {

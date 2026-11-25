@@ -23,6 +23,8 @@ import com.idse.beta.skillcard.service.SkillCardService;
 @Import(FakeLlm.Config.class)
 class InterviewFlowTest {
 
+    private static final int SPARE_TURNS = 6;
+
     @Autowired
     InterviewService drills;
     @Autowired
@@ -166,6 +168,70 @@ class InterviewFlowTest {
 
         assertThat(result.status()).isEqualTo(EvaluationView.Status.FAILED);
         assertThat(llm.evaluatorRequests()).hasSize(2);
+    }
+
+    @Test
+    void previousQuestionStopsWhenTheSpareTurnsAreUsedUp() {
+        UUID id = drills.start(user, "Java").id();
+        drills.answer(user, id, "Answer 1", false);
+        for (int i = 0; i < SPARE_TURNS; i++) {
+            drills.back(user, id);
+            drills.answer(user, id, "Answer 1 again", false);
+        }
+        int calls = llm.interviewerRequests().size();
+
+        assertThatThrownBy(() -> drills.back(user, id)).isInstanceOf(InvalidInterviewException.class)
+                .hasMessageContaining("press Pass");
+        assertThat(llm.interviewerRequests()).hasSize(calls);
+        assertThat(drills.get(user, id).answered()).isEqualTo(1);
+    }
+
+    @Test
+    void withoutSpareTurnsANonAnswerCountsAndTheInterviewerIsToldSo() {
+        UUID id = useUpSpareTurnsWithNonAnswers();
+        llm.interviewerReplies.add(interviewer("REPEAT", "What is the JVM?"));
+        llm.interviewerReplies.add(interviewer("ASK", "What is a record?"));
+
+        SessionView s = drills.answer(user, id, "What is the weather?", false);
+
+        assertThat(s.answered()).isEqualTo(1);
+        assertThat(s.questionNumber()).isEqualTo(2);
+        assertThat(s.messages().get(s.messages().size() - 1).content()).isEqualTo("What is a record?");
+        var toldFirst = llm.interviewerRequests().get(SPARE_TURNS + 1).messages().get(0).content();
+        assertThat(toldFirst).contains("counts as the answer").contains("Ask question 2");
+    }
+
+    @Test
+    void aModelThatKeepsRepeatingCannotExtendTheDrill() {
+        UUID id = useUpSpareTurnsWithNonAnswers();
+        llm.interviewerReplies.add(interviewer("REPEAT", "What is the JVM?"));
+        llm.interviewerReplies.add(interviewer("REPEAT", "What is the JVM, please?"));
+
+        SessionView s = drills.answer(user, id, "What is the weather?", false);
+
+        assertThat(s.answered()).isEqualTo(1);
+    }
+
+    @Test
+    void aDrillWithoutSpareTurnsStillFinishesAfterThirteenInterviewerCalls() {
+        UUID id = useUpSpareTurnsWithNonAnswers();
+        SessionView s = drills.get(user, id);
+        for (int i = 1; i <= InterviewRules.DRILL_QUESTIONS; i++) {
+            s = drills.answer(user, id, "Answer " + i, false);
+        }
+
+        assertThat(s.status()).isEqualTo(SessionView.Status.FINISHED);
+        // first question + one per answer + one per spare turn
+        assertThat(llm.interviewerRequests()).hasSize(1 + InterviewRules.DRILL_QUESTIONS + SPARE_TURNS);
+    }
+
+    private UUID useUpSpareTurnsWithNonAnswers() {
+        UUID id = drills.start(user, "Java").id();
+        for (int i = 0; i < SPARE_TURNS; i++) {
+            llm.interviewerReplies.add(interviewer("REPEAT", "Please answer: what is the JVM?"));
+            drills.answer(user, id, "What is the weather?", false);
+        }
+        return id;
     }
 
     private SessionView finishDrill(String technology, boolean passAll) {
