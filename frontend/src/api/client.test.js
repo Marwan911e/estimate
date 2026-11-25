@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { createReport, deleteAccount, extractCv, retryEvaluation, startDrill } from './client.js'
+import { AUTH_EXPIRED_EVENT, createReport, deleteAccount, extractCv, login, retryEvaluation, startDrill } from './client.js'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -55,6 +55,43 @@ test('creating a report posts the confirmed text', async () => {
   await createReport('my cv text')
 
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ text: 'my cv text' })
+})
+
+test('a dropped connection gives a readable message and is marked as a network error', async () => {
+  vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=token' })
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+
+  await expect(startDrill('Java')).rejects.toMatchObject({ network: true, message: 'Cannot reach the server. Check your connection and try again.' })
+})
+
+test('an expired session (401) tells the app to show the login, but a wrong password does not', async () => {
+  vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=token' })
+  const dispatch = vi.fn()
+  vi.stubGlobal('window', { dispatchEvent: dispatch })
+  vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(new Response('', { status: 401 }))))
+
+  await expect(startDrill('Java')).rejects.toMatchObject({ status: 401, message: 'Your session has expired. Please log in again.' })
+  expect(dispatch).toHaveBeenCalledTimes(1)
+  expect(dispatch.mock.calls[0][0].type).toBe(AUTH_EXPIRED_EVENT)
+
+  dispatch.mockClear()
+  await expect(login({ username: 'a', password: 'b' })).rejects.toMatchObject({ status: 401 })
+  expect(dispatch).not.toHaveBeenCalled()
+})
+
+test('limits and proxy errors without a message from the backend are explained in plain words', async () => {
+  vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=token' })
+  const answerWith = (status, body) => vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body, { status })))
+
+  answerWith(429, '')
+  await expect(startDrill('Java')).rejects.toMatchObject({ status: 429, message: 'Too many requests. Please wait a moment and try again.' })
+  answerWith(413, '')
+  await expect(startDrill('Java')).rejects.toMatchObject({ status: 413, message: 'That is too large to send.' })
+  answerWith(502, '<html>Bad Gateway</html>')
+  await expect(startDrill('Java')).rejects.toMatchObject({ status: 502, message: 'Something went wrong on our side. Please try again in a moment.' })
+  // The backend's own message always wins (409 while the interviewer is still answering).
+  answerWith(409, '{"error":"The interviewer is still answering your previous message. Please wait a moment."}')
+  await expect(startDrill('Java')).rejects.toMatchObject({ status: 409, message: expect.stringContaining('still answering') })
 })
 
 test('starting a Drill sends the technology and the chosen number of questions', async () => {

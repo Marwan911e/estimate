@@ -3,6 +3,8 @@ import { Link } from '../router.jsx'
 import { createReport, deleteReport, extractCv, getReport, listReports, retryReport, sendReportAnswers } from '../api/client.js'
 
 const POLL_MS = 2000
+// A dropped connection while polling is not a failed evaluation: it keeps running on the server. Retry a few times.
+const MAX_NETWORK_MISSES = 5
 const MAX_ANSWER_CHARS = 1000
 
 const VERDICT = {
@@ -25,6 +27,7 @@ export default function ResumeReport() {
   const [error, setError] = useState(null)
   const stopped = useRef(false)
   const timer = useRef(null)
+  const misses = useRef(0)
 
   const refresh = () => listReports().then(setReports).catch(() => {})
 
@@ -69,6 +72,7 @@ export default function ResumeReport() {
     try {
       const r = await getReport(id)
       if (stopped.current) return
+      misses.current = 0
       setReport(r)
       if (r.status === 'EVALUATING') {
         timer.current = setTimeout(() => poll(id), POLL_MS)
@@ -76,7 +80,13 @@ export default function ResumeReport() {
         refresh()
       }
     } catch (e) {
-      if (!stopped.current) setError(e.message)
+      if (stopped.current) return
+      if (e.network && misses.current < MAX_NETWORK_MISSES) {
+        misses.current += 1
+        timer.current = setTimeout(() => poll(id), POLL_MS)
+      } else {
+        setError(e.message)
+      }
     }
   }
 

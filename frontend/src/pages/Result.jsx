@@ -4,6 +4,8 @@ import { currentDrill, getEvaluation, retryEvaluation } from '../api/client.js'
 import LevelScale from '../components/LevelScale.jsx'
 
 const POLL_MS = 2000
+// A dropped connection while polling is not a failed evaluation: it keeps running on the server. Retry a few times.
+const MAX_NETWORK_MISSES = 5
 
 // The Drill result (PDR-003): level vs Goal, confidence, and 2–3 "learn next" items, each citing
 // the answer or Pass it comes from. The evaluator runs in the background, so this page polls.
@@ -14,17 +16,21 @@ export default function Result() {
 
   const stopped = useRef(false)
   const timer = useRef(null)
+  const misses = useRef(0)
   const [retrying, setRetrying] = useState(false)
 
   const poll = async (id) => {
     try {
       const data = await getEvaluation(id)
       if (stopped.current) return
+      misses.current = 0
       setEvaluation(data)
       if (data.status !== 'PENDING') return
     } catch (e) {
       if (stopped.current) return
-      if (e.status !== 404) {
+      if (e.network && misses.current < MAX_NETWORK_MISSES) {
+        misses.current += 1 // keep polling
+      } else if (e.status !== 404) {
         setEvaluation({ status: 'FAILED', error: e.message })
         return
       }

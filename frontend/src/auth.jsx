@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { logout, me } from './api/client.js'
+import { AUTH_EXPIRED_EVENT, logout, me } from './api/client.js'
 
 // The logged-in account (TDR-003) and its Goal (PDR-003): { id, username, github, goal }.
 // null when logged out; undefined while the app is still asking the backend.
@@ -12,6 +12,13 @@ export function AuthProvider({ children }) {
     me()
       .then(setAccount)
       .catch(() => setAccount(null))
+  }, [])
+
+  // The session expired while the user was on a page: back to the login, not a broken screen.
+  useEffect(() => {
+    const expired = () => setAccount(null)
+    window.addEventListener(AUTH_EXPIRED_EVENT, expired)
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, expired)
   }, [])
 
   const signOut = useCallback(async () => {
