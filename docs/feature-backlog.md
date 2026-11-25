@@ -46,7 +46,7 @@ cannot drain the AI budget, lose a result or get stuck.
 |-------|-------|
 | S1 Domain entities | done, unused at runtime (S21) |
 | S2 Start session | done differently: `POST /api/sessions` takes a technology, not a template |
-| S3 Turn limit | done per Drill: 6 questions + 6 spare turns (S10, S11 merged into it); new Drills are still unlimited (S12) |
+| S3 Turn limit | done per Drill: 8, 10 or 12 questions + 6 spare turns (S10, S11 merged into it); new Drills are still unlimited (S12) |
 | S4 Interviewer turn | done |
 | S5 Append-only transcript | done for `transcript_entry` (PostgreSQL trigger) |
 | S6 Evaluator | done: async, validated JSON, one retry |

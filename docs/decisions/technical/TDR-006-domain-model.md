@@ -11,7 +11,7 @@ The database holds two models of the same thing.
 
 | Course slide (story S1, `assessment` package) | Running app (`interview`, `evaluation`) |
 |------------------------------------------------|------------------------------------------|
-| `assessment_template` (topic, hidden rubric, max turns) | `TopicCatalog` in code, rubric in `evaluator-system.md`, fixed 6 questions |
+| `assessment_template` (topic, hidden rubric, max turns) | `TopicCatalog` in code, rubric in `evaluator-system.md`, 8, 10 or 12 questions chosen by the user |
 | `question_definition` (starting scenarios) | none: the interviewer writes every question |
 | `assessment_session` | `interview_session` |
 | `transcript_log` (no database protection) | `transcript_entry` (append-only trigger) |

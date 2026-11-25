@@ -32,3 +32,8 @@ Log of key prompts and resulting decisions, for the Friday defense.
 - **Prompt:** "do what you think is the best option and tell me what happened afterwards" (after asking whether S10 was necessary).
 - **Decision / outcome:** Merged S10 and S11: 6 spare turns per Drill, shared by repeats and "Previous question", counted from the append-only transcript. A cap per question was rejected because it leaves "Previous question" open. Failed model calls roll back and are not counted; new Drills stay unlimited (S12).
 - **Files touched:** backend interview service and tests, docs/*
+
+## 2026-11-25 – User chooses the Drill length
+- **Prompt:** "احساس میکنم ۶ کمه، یه کاری کن بین ۸ و ۱۲ انتخاب کنه کاربر" (6 feels too few; let the user choose between 8 and 12). Clarified: number of questions; options 8, 10, 12.
+- **Decision / outcome:** Optional `questionCount` on session start, validated on the server, default 8. No schema change (`question_count` existed). Spare turns stay at 6. Noted the conflict with the persona's "sessions too long" for team review.
+- **Files touched:** interview backend and tests, Goal and SignUp pages, API client and test, docs/*

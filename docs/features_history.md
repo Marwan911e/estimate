@@ -4,6 +4,7 @@ Distilled summary of completed features, newest first.
 
 | Date | Feature | Summary |
 |------|---------|---------|
+| 2026-11-25 | Choose Drill length | 8, 10 or 12 questions on the Goal page (default 8); `POST /api/sessions` takes an optional `questionCount`, other values get 400. |
 | 2026-11-25 | Turn limit per Drill (S10 + S11) | Repeats and "Previous question" share 6 spare turns; after that a message counts as the answer and going back returns 400. No schema change: counted from the transcript. |
 | 2026-11-25 | Planning sprint (Steps 1-3) | Edge-case stress test (`brainstorming.md`), MVP/Post-MVP backlog S10-S21, docs synced to the code, TDR-006 proposed. |
 | 2026-11-24 | Login, Goal and Drills (PDR-003) | Own accounts with session cookies, server-side Drills on PostgreSQL, interviewer and async evaluator agents, append-only transcript, Skill Card. Covers backlog S2-S9 (some differently). |

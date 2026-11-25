@@ -137,7 +137,10 @@ Option C.
 
 Built for the team to try before deciding. Choices made for the open questions (each can change):
 
-- **Drill length:** 6 questions.
+- **Drill length (changed 2026-11-25):** the user chooses 8, 10 or 12 questions; 8 is the default
+  (before: always 6). The developer who tried the build found 6 too few. Trade-off: this goes
+  against the persona's "sessions are too long" pain point and costs more model calls, so the
+  team should confirm it. Drills started from the Skill Card use the default.
 - **Spare turns (2026-11-25):** repeated questions and "Previous question" share 6 per Drill.
   When they are used up, the next message counts as the answer and going back is refused.
   One shared limit was chosen over a cap per question, which would leave "Previous question" open.

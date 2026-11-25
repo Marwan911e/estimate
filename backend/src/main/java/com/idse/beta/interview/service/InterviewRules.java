@@ -6,8 +6,9 @@ import java.util.regex.Pattern;
 /** The limits of a Drill (PDR-003) and the checks on what the candidate sends. */
 public final class InterviewRules {
 
-    /** Questions per Drill (PDR-003 proposal: about 6). */
-    public static final int DRILL_QUESTIONS = 6;
+    /** The Drill lengths the user can choose from (PDR-003). */
+    public static final List<Integer> QUESTION_COUNTS = List.of(8, 10, 12);
+    public static final int DEFAULT_QUESTIONS = 8;
     /**
      * Extra turns per Drill, shared by repeated questions and "Previous question". Both cost a model
      * call without moving the Drill forward, so they are capped together.
@@ -40,6 +41,17 @@ public final class InterviewRules {
         }
         return TopicCatalog.resolve(topic).orElseThrow(() -> new InvalidInterviewException(
                 "\"" + topic + "\" is not a topic we can assess. Choose one from the list."));
+    }
+
+    /** The chosen Drill length; the default when none is given. */
+    static int questionCount(Integer chosen) {
+        if (chosen == null) {
+            return DEFAULT_QUESTIONS;
+        }
+        if (!QUESTION_COUNTS.contains(chosen)) {
+            throw new InvalidInterviewException("A Drill has 8, 10 or 12 questions.");
+        }
+        return chosen;
     }
 
     static String answer(String text) {

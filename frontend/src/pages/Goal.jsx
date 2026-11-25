@@ -10,6 +10,8 @@ const ROLES = [
   { name: 'DevOps', desc: 'Containers, CI/CD, cloud' },
 ]
 const GOAL_LEVELS = ['Junior', 'Mid-level', 'Senior']
+const QUESTION_COUNTS = [8, 10, 12]
+const MINUTES_PER_QUESTION = 2
 const keyOf = (text) => text.trim().replace(/\s+/g, ' ').toLowerCase()
 
 // PDR-003: set the Goal (role + level), then start a Drill on ONE technology.
@@ -23,6 +25,7 @@ export default function Goal() {
   const [suggestion, setSuggestion] = useState(null)
   const [technology, setTechnology] = useState(null)
   const [other, setOther] = useState('')
+  const [questionCount, setQuestionCount] = useState(QUESTION_COUNTS[0])
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
@@ -67,7 +70,7 @@ export default function Goal() {
       if (account.goal?.role !== role || account.goal?.level !== level) {
         setAccount(await setGoal({ role, level }))
       }
-      await startDrill(chosen)
+      await startDrill(chosen, questionCount)
       navigate('/drill')
     } catch (e) {
       setError(e.message)
@@ -163,6 +166,19 @@ export default function Goal() {
           </form>
           <p className="small">A Drill is always one technology. Do another Drill for the next one.</p>
         </section>
+
+        <section className="stack stack--sm" aria-labelledby="g-count">
+          <h2 id="g-count" className="label">
+            4. Number of questions
+          </h2>
+          <div className="segmented" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+            {QUESTION_COUNTS.map((n) => (
+              <button key={n} type="button" aria-pressed={n === questionCount} onClick={() => setQuestionCount(n)}>
+                {n}
+              </button>
+            ))}
+          </div>
+        </section>
       </div>
 
       <aside className="card col-side">
@@ -175,7 +191,9 @@ export default function Goal() {
           <dt>Drill</dt>
           <dd>{chosen ?? '—'}</dd>
           <dt>Length</dt>
-          <dd>6 questions · about 12 min</dd>
+          <dd>
+            {questionCount} questions · about {questionCount * MINUTES_PER_QUESTION} min
+          </dd>
           <dt>Answers</dt>
           <dd>Written; every question says how detailed. Pass any time.</dd>
         </dl>

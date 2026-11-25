@@ -15,7 +15,7 @@ Lukas Brandt, junior full-stack developer aiming for a mid-level frontend role.
 | Pain point | Feature that answers it | Where it still breaks |
 |------------|-------------------------|-----------------------|
 | Context overload: one session mixes topics | Drill on one technology | none found |
-| Sessions too long | 6 questions per Drill, at most 6 extra turns | none found |
+| Sessions too long | the user picks 8, 10 or 12 questions (default 8), at most 6 extra turns | even the shortest Drill is longer than the first version (6); check with users |
 | Unclear how detailed an answer should be | expected depth on every question | an unknown depth from the model silently becomes "a short explanation" |
 | Level without reasons | strengths, gaps and learn-next items cite questions | no written level rubric per technology, so "Mid-level" means what the model thinks it means (E12) |
 
