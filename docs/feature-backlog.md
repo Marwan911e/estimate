@@ -12,7 +12,6 @@ The loop sign up -> Goal -> Drill -> evaluation -> Skill Card works. The MVP is 
 cannot drain the AI budget, lose a result or get stuck. **All MVP stories are built** (history below).
 
 ## Post-MVP
-- [ ] Frontend: show the 413 "request too large" message (429 and backend messages already surface through the API client).
 - [ ] Per-user rate limit for turns (a burst of answers); today a Drill is bounded by its turn budget and the daily Drill limit.
 - [ ] Resume Report (PDR-004), GitHub suggestions, Job Trial, Training Plan (screens show mock data).
 - [ ] Evaluation queue that survives restarts; server push instead of polling.
