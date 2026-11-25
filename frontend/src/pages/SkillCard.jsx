@@ -99,7 +99,8 @@ export default function SkillCard() {
               <>
                 <LevelScale level={s.level} goal={s.goalLevel} />
                 <p className="small">
-                  {s.level} · confidence {s.confidence} · {s.drills} Drill{s.drills === 1 ? '' : 's'}
+                  {s.level} · confidence {s.confidence} ·{' '}
+                  {s.source === 'RESUME' ? 'from your Resume Report (take a Drill to confirm)' : `${s.drills} Drill${s.drills === 1 ? '' : 's'}`}
                 </p>
               </>
             ) : (

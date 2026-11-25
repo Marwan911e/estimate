@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { deleteAccount, retryEvaluation, startDrill } from './client.js'
+import { createReport, deleteAccount, extractCv, retryEvaluation, startDrill } from './client.js'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -32,6 +32,29 @@ test('deleting the account posts the password and surfaces a wrong password', as
   await expect(deleteAccount('nope')).rejects.toMatchObject({ status: 400, message: 'Wrong password.' })
   expect(fetch.mock.calls[0][0]).toBe('/api/account/delete')
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ password: 'nope' })
+})
+
+test('uploading a CV sends multipart form data without a JSON content type', async () => {
+  vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=token' })
+  const fetch = vi.fn().mockResolvedValue(new Response('{"text":"hello","pages":1}', { status: 200 }))
+  vi.stubGlobal('fetch', fetch)
+
+  const result = await extractCv(new Blob(['%PDF-1.7'], { type: 'application/pdf' }))
+
+  expect(fetch.mock.calls[0][0]).toBe('/api/resume/extract')
+  expect(fetch.mock.calls[0][1].body).toBeInstanceOf(FormData)
+  expect(fetch.mock.calls[0][1].headers['Content-Type']).toBeUndefined()
+  expect(result.pages).toBe(1)
+})
+
+test('creating a report posts the confirmed text', async () => {
+  vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=token' })
+  const fetch = vi.fn().mockResolvedValue(new Response('{"id":"r1"}', { status: 201 }))
+  vi.stubGlobal('fetch', fetch)
+
+  await createReport('my cv text')
+
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ text: 'my cv text' })
 })
 
 test('starting a Drill sends the technology and the chosen number of questions', async () => {

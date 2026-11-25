@@ -5,7 +5,7 @@ Team Beta project **estimate** (university IDSE course, 5 developers).
 ## Stack
 
 - `backend/` Spring Boot 3.4 on Java 21, Maven. Package-by-feature under `com.idse.beta`
-  (TDR-001 amendment): `account`, `interview`, `evaluation`, `skillcard`, `llm`, `hello`, each with
+  (TDR-001 amendment): `account`, `interview`, `evaluation`, `resume`, `skillcard`, `llm`, `hello`, each with
   `web/` → `service/` → `repository/`; shared setup in `config/`. PostgreSQL + Flyway (`db/migration`).
   `assessment` holds the blueprint per technology (TDR-006): hidden rubric (evaluator only), turn budget, starting scenarios.
 - Dual-agent model: the interviewer never gets the rubric; the evaluator runs async on the full

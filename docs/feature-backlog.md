@@ -13,7 +13,8 @@ cannot drain the AI budget, lose a result or get stuck. **All MVP stories are bu
 
 ## Post-MVP
 - [ ] Per-user rate limit for turns (a burst of answers); today a Drill is bounded by its turn budget and the daily Drill limit.
-- [ ] Resume Report (PDR-004), GitHub suggestions, Job Trial, Training Plan (screens show mock data).
+- [ ] GitHub suggestions, Job Trial, Training Plan (screens show mock data).
+- [ ] Resume Report follow-ups: untick claims or hide contact details before sending (not wanted for now), OCR for scanned CVs, CV-based Drill suggestions on the Skill Card.
 - [ ] Evaluation queue that survives restarts; server push instead of polling.
 - [ ] Grow the prompt-injection test set (`LiveModelInjectionTest` has 4 cases, run with `LIVE_LLM=true`): more languages, longer answers, multi-turn attacks.
 - [ ] Per-session token and cost tracking.

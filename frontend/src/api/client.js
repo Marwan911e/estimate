@@ -11,7 +11,8 @@ function csrfToken() {
 
 async function request(path, options = {}) {
   const method = options.method ?? 'GET'
-  const headers = { ...(options.body ? { 'Content-Type': 'application/json' } : {}) }
+  // A FormData body (the CV upload) sets its own multipart Content-Type.
+  const headers = { ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}) }
   if (method !== 'GET') {
     if (!csrfToken()) await fetch(`${API_URL}/api/auth/csrf`, { credentials: 'same-origin' })
     headers['X-XSRF-TOKEN'] = csrfToken()
@@ -59,6 +60,23 @@ export const getEvaluation = (id) => request(`/api/sessions/${id}/evaluation`)
 
 // Grades a FAILED result again from the stored transcript. Returns { status: 'PENDING', ... }; 409 unless it failed.
 export const retryEvaluation = (id) => send('POST', `/api/sessions/${id}/evaluation/retry`)
+
+// Resume Report (PDR-004). extractCv reads a PDF on the server and returns { text, pages }; nothing is saved
+// until createReport. A report: { id, status: AWAITING_ANSWERS | EVALUATING | DONE | FAILED, error, createdAt,
+// claims: [{ id, number, technology, label, claimedLevel, questions: [{ id, number, text, answer }],
+//            verdict: HOLDS_UP | PARTLY | NOT_SHOWN | null, assessedLevel, feedback, cited }] }.
+export const extractCv = (file) => {
+  const body = new FormData()
+  body.append('file', file)
+  return request('/api/resume/extract', { method: 'POST', body })
+}
+export const createReport = (text) => send('POST', '/api/resume/reports', { text })
+export const listReports = () => request('/api/resume/reports')
+export const getReport = (id) => request(`/api/resume/reports/${id}`)
+// answers: [{ questionId, answer }]; a blank answer means skipped
+export const sendReportAnswers = (id, answers) => send('POST', `/api/resume/reports/${id}/answers`, { answers })
+export const retryReport = (id) => send('POST', `/api/resume/reports/${id}/retry`)
+export const deleteReport = (id) => send('DELETE', `/api/resume/reports/${id}`)
 
 // { goal, skills: [{ technology, level, goalLevel, confidence, drills, status, ... }], suggestion }
 export const getSkillCard = () => request('/api/skill-card')
