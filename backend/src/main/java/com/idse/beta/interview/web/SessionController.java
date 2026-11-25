@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.idse.beta.config.AuthenticatedUser;
+import com.idse.beta.config.RateLimitExceededException;
 import com.idse.beta.interview.service.DailyLimitReachedException;
 import com.idse.beta.interview.service.InterviewService;
 import com.idse.beta.interview.service.InterviewUnavailableException;
@@ -91,6 +92,12 @@ public class SessionController {
     @ExceptionHandler(InvalidInterviewException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String, String> badRequest(InvalidInterviewException e) {
+        return Map.of("error", e.getMessage());
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+    public Map<String, String> tooFast(RateLimitExceededException e) {
         return Map.of("error", e.getMessage());
     }
 

@@ -23,6 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.idse.beta.account.service.AccountDeletedEvent;
 import com.idse.beta.account.service.Goal;
+import com.idse.beta.config.ModelCallLimiter;
 import com.idse.beta.resume.repository.ResumeClaimEntity;
 import com.idse.beta.resume.repository.ResumeClaimEntity.Verdict;
 import com.idse.beta.resume.repository.ResumeQuestionEntity;
@@ -84,15 +85,17 @@ public class ResumeService {
     private final ResumeAgent agent;
     private final ApplicationEventPublisher events;
     private final TransactionTemplate tx;
+    private final ModelCallLimiter limiter;
     private final Clock clock;
 
     ResumeService(ResumeReportRepository reports, CvReader reader, ResumeAgent agent, ApplicationEventPublisher events,
-            PlatformTransactionManager transactions, Clock clock) {
+            PlatformTransactionManager transactions, ModelCallLimiter limiter, Clock clock) {
         this.reports = reports;
         this.reader = reader;
         this.agent = agent;
         this.events = events;
         this.tx = new TransactionTemplate(transactions);
+        this.limiter = limiter;
         this.clock = clock;
     }
 
@@ -111,6 +114,7 @@ public class ResumeService {
             throw new ResumeLimitException();
         }
 
+        limiter.check(userId); // burst limit: creating a report calls the model
         List<ExtractedClaim> claims = agent.extractClaims(text); // the model call holds no transaction
 
         return tx.execute(status -> {

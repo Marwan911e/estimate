@@ -20,6 +20,7 @@ import com.idse.beta.account.service.AccountService;
 import com.idse.beta.account.service.Goal;
 import com.idse.beta.assessment.service.AssessmentTemplateService;
 import com.idse.beta.assessment.service.TemplateView;
+import com.idse.beta.config.ModelCallLimiter;
 import com.idse.beta.interview.repository.InterviewSessionEntity;
 import com.idse.beta.interview.repository.InterviewSessionEntity.Status;
 import com.idse.beta.interview.repository.InterviewSessionRepository;
@@ -60,11 +61,12 @@ public class InterviewService {
     private final AssessmentTemplateService templates;
     private final ApplicationEventPublisher events;
     private final TransactionTemplate tx;
+    private final ModelCallLimiter limiter;
     private final Clock clock;
 
     InterviewService(InterviewSessionRepository sessions, TranscriptEntryRepository transcript, InterviewerAgent interviewer,
             AccountService accounts, AssessmentTemplateService templates, ApplicationEventPublisher events,
-            PlatformTransactionManager transactions, Clock clock) {
+            PlatformTransactionManager transactions, ModelCallLimiter limiter, Clock clock) {
         this.sessions = sessions;
         this.transcript = transcript;
         this.interviewer = interviewer;
@@ -72,6 +74,7 @@ public class InterviewService {
         this.templates = templates;
         this.events = events;
         this.tx = new TransactionTemplate(transactions);
+        this.limiter = limiter;
         this.clock = clock;
     }
 
@@ -84,6 +87,7 @@ public class InterviewService {
         Goal goal = accounts.goal(userId).orElseThrow(() -> new InvalidInterviewException("Set your Goal before the first Drill."));
         String technology = InterviewRules.technology(rawTechnology);
         int questionCount = InterviewRules.questionCount(chosenQuestionCount);
+        limiter.check(userId); // burst limit: a start calls the model
         UUID token = UUID.randomUUID();
 
         Started started = tx.execute(status -> beginStart(userId, goal, technology, questionCount, token));
@@ -149,6 +153,7 @@ public class InterviewService {
     /** Answers (or passes) the open question and returns the Drill with the next question. */
     public SessionView answer(UUID userId, UUID sessionId, String text, boolean pass) {
         String content = pass ? PASSED_ANSWER : InterviewRules.answer(text);
+        limiter.check(userId); // burst limit: a turn calls the model
         UUID token = UUID.randomUUID();
 
         Turn turn = tx.execute(status -> beginTurn(userId, sessionId, content, pass, token));

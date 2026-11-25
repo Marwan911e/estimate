@@ -23,6 +23,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.idse.beta.config.AuthenticatedUser;
+import com.idse.beta.config.RateLimitExceededException;
 import com.idse.beta.resume.service.InvalidResumeException;
 import com.idse.beta.resume.service.ReportNotFoundException;
 import com.idse.beta.resume.service.ReportStateException;
@@ -91,6 +92,12 @@ public class ResumeController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
         resumes.delete(user.id(), id);
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+    public Map<String, String> tooFast(RateLimitExceededException e) {
+        return Map.of("error", e.getMessage());
     }
 
     @ExceptionHandler(InvalidResumeException.class)
