@@ -55,5 +55,8 @@ export const closeDrill = (id) => send('POST', `/api/sessions/${id}/close`)
 // { status: PENDING | DONE | FAILED, result, error }. 404 until the Drill is finished.
 export const getEvaluation = (id) => request(`/api/sessions/${id}/evaluation`)
 
+// Grades a FAILED result again from the stored transcript. Returns { status: 'PENDING', ... }; 409 unless it failed.
+export const retryEvaluation = (id) => send('POST', `/api/sessions/${id}/evaluation/retry`)
+
 // { goal, skills: [{ technology, level, goalLevel, confidence, drills, status, ... }], suggestion }
 export const getSkillCard = () => request('/api/skill-card')

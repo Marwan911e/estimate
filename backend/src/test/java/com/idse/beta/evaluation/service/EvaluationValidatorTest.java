@@ -36,6 +36,17 @@ class EvaluationValidatorTest {
     }
 
     @Test
+    void aResultThatQuotesTheHiddenPromptIsAProblem() {
+        var leaking = new EvaluationResult(null, "Junior+", null, "medium", List.of(new Finding("JVM", 1)),
+                List.of(new Finding("gap", 2)), TWO_FROM_ANSWERS, "Rubric marker " + EvaluationValidator.PROMPT_CANARY);
+        var quoting = new EvaluationResult(null, "Junior+", null, "medium", List.of(new Finding("You are the evaluator of \"estimate\"", 1)),
+                List.of(new Finding("gap", 2)), TWO_FROM_ANSWERS, "Fine.");
+
+        assertThat(EvaluationValidator.problems(leaking, drill(false, false))).anyMatch(p -> p.contains("hidden instructions"));
+        assertThat(EvaluationValidator.problems(quoting, drill(false, false))).anyMatch(p -> p.contains("hidden instructions"));
+    }
+
+    @Test
     void unknownLevelAndConfidenceAreProblems() {
         var r = result("Guru", "sure", List.of(), TWO_FROM_ANSWERS);
         assertThat(EvaluationValidator.problems(r, drill(false, false)))

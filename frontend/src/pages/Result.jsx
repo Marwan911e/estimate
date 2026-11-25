@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useRouter } from '../router.jsx'
-import { currentDrill, getEvaluation } from '../api/client.js'
+import { currentDrill, getEvaluation, retryEvaluation } from '../api/client.js'
 import LevelScale from '../components/LevelScale.jsx'
 
 const POLL_MS = 2000
@@ -12,27 +12,31 @@ export default function Result() {
   const [drill, setDrill] = useState(null)
   const [evaluation, setEvaluation] = useState({ status: 'PENDING' })
 
-  useEffect(() => {
-    let stopped = false
-    let timer = null
-    const poll = async (id) => {
-      try {
-        const data = await getEvaluation(id)
-        if (stopped) return
-        setEvaluation(data)
-        if (data.status !== 'PENDING') return
-      } catch (e) {
-        if (stopped) return
-        if (e.status !== 404) {
-          setEvaluation({ status: 'FAILED', error: e.message })
-          return
-        }
+  const stopped = useRef(false)
+  const timer = useRef(null)
+  const [retrying, setRetrying] = useState(false)
+
+  const poll = async (id) => {
+    try {
+      const data = await getEvaluation(id)
+      if (stopped.current) return
+      setEvaluation(data)
+      if (data.status !== 'PENDING') return
+    } catch (e) {
+      if (stopped.current) return
+      if (e.status !== 404) {
+        setEvaluation({ status: 'FAILED', error: e.message })
+        return
       }
-      timer = setTimeout(() => poll(id), POLL_MS)
     }
+    timer.current = setTimeout(() => poll(id), POLL_MS)
+  }
+
+  useEffect(() => {
+    stopped.current = false
     currentDrill()
       .then((d) => {
-        if (stopped) return
+        if (stopped.current) return
         if (!d || d.status !== 'FINISHED') {
           navigate(d ? '/drill' : '/skill-card')
           return
@@ -42,11 +46,24 @@ export default function Result() {
       })
       .catch((e) => setEvaluation({ status: 'FAILED', error: e.message }))
     return () => {
-      stopped = true
-      clearTimeout(timer)
+      stopped.current = true
+      clearTimeout(timer.current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- load once
   }, [])
+
+  // A failed evaluation is graded again from the stored transcript; nothing the user typed is lost.
+  const retry = async () => {
+    setRetrying(true)
+    try {
+      setEvaluation(await retryEvaluation(drill.id))
+      poll(drill.id)
+    } catch (e) {
+      setEvaluation({ status: 'FAILED', error: e.message })
+    } finally {
+      setRetrying(false)
+    }
+  }
 
   if (!drill || evaluation.status === 'PENDING') {
     return (
@@ -60,9 +77,14 @@ export default function Result() {
 
   if (evaluation.status === 'FAILED') {
     return (
-      <p className="callout callout--goal" role="alert">
-        The evaluation could not be finished: {evaluation.error ?? 'unknown error'}
-      </p>
+      <section className="stack" role="alert">
+        <p className="callout callout--goal">The evaluation could not be finished: {evaluation.error ?? 'unknown error'}</p>
+        {drill && (
+          <button type="button" className="btn btn--primary" onClick={retry} disabled={retrying}>
+            Try again
+          </button>
+        )}
+      </section>
     )
   }
 

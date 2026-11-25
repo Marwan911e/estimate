@@ -22,10 +22,9 @@ cannot drain the AI budget, lose a result or get stuck.
 - [ ] **S20 Level rubric per technology, content** (E12). The mechanism is built (TDR-006: `assessment_template.hidden_rubric`, evaluator-only). The team still has to write real rubrics (React first); today every technology uses the default level list.
 
 ## Post-MVP
-- [ ] Frontend: "Retry" button when the result is `FAILED` (calls `POST /api/sessions/{id}/evaluation/retry`) and show the 429 "daily limit" and 413 messages.
+- [ ] Frontend: show the 413 "request too large" message (429 and backend messages already surface through the API client).
 - [ ] Per-user rate limit for turns (a burst of answers); today a Drill is bounded by its turn budget and the daily Drill limit.
 - [ ] Template admin: only `AssessmentTemplateService.define/addScenario` exist, no endpoint or UI yet.
-- [ ] Leak check on the evaluator's text fields (only the interviewer's reply is checked for the hidden prompt).
 - [ ] Login rate limiting (E9).
 - [ ] Resume Report (PDR-004), GitHub suggestions, Job Trial, Training Plan (screens show mock data).
 - [ ] Template admin UI (topic, rubric, questions).

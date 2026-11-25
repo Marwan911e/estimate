@@ -4,6 +4,7 @@ Distilled summary of completed features, newest first.
 
 | Date | Feature | Summary |
 |------|---------|---------|
+| 2026-11-25 | Retry button + evaluator leak check | Result page shows "Try again" for a `FAILED` evaluation (calls the retry endpoint). The evaluator prompt has a confidentiality rule and marker; a result quoting it fails validation and is retried once. |
 | 2026-11-25 | One domain model + abuse protection (S13, S14, S21, S20 mechanism) | TDR-006 Option C: rubric, turn budget and starting scenarios come from `assessment_template` / `question_definition` per technology (`AssessmentTemplateService`); duplicate tables dropped (V5). Candidate text is wrapped as untrusted data, tags and control characters are stripped, prompt leaks are caught, bodies over 16 KB get 413. Stale `PENDING` evaluations fail on startup, a failed one can be retried. |
 | 2026-11-25 | Daily Drill limit (S12) | At most 10 Drills per user per UTC day (`InterviewRules.DAILY_DRILL_LIMIT`); the 11th `POST /api/sessions` returns 429 before any model call. Counted from `interview_session.created_at`, no schema change. |
 | 2026-11-25 | Choose Drill length | 8, 10 or 12 questions on the Goal page (default 8); `POST /api/sessions` takes an optional `questionCount`, other values get 400. |
