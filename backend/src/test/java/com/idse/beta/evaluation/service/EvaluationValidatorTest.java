@@ -36,6 +36,23 @@ class EvaluationValidatorTest {
     }
 
     @Test
+    void passesLowerTheLevelNotOnlyTheConfidence() {
+        // 2 of 8 passed (a quarter): at most Mid-level. 4 of 8 (half): at most Junior.
+        boolean[] quarter = {true, true, false, false, false, false, false, false};
+        boolean[] half = {true, true, true, true, false, false, false, false};
+        var senior = result("Senior", "low", List.of(new Finding("JVM", 5)), List.of(new LearnItem("a", 1, "pass"), new LearnItem("b", 2, "pass")));
+        var midPlus = result("Mid-level+", "low", List.of(new Finding("JVM", 5)), List.of(new LearnItem("a", 1, "pass"), new LearnItem("b", 2, "pass")));
+        var mid = result("Mid-level", "medium", List.of(new Finding("JVM", 5)), List.of(new LearnItem("a", 1, "pass"), new LearnItem("b", 2, "pass")));
+        var junior = result("Junior", "low", List.of(new Finding("JVM", 5)), List.of(new LearnItem("a", 1, "pass"), new LearnItem("b", 2, "pass")));
+
+        assertThat(EvaluationValidator.problems(midPlus, drill(quarter))).anyMatch(p -> p.contains("at most Mid-level"));
+        assertThat(EvaluationValidator.problems(senior, drill(quarter))).anyMatch(p -> p.contains("at most Mid-level"));
+        assertThat(EvaluationValidator.problems(mid, drill(quarter))).noneMatch(p -> p.contains("at most"));
+        assertThat(EvaluationValidator.problems(mid, drill(half))).anyMatch(p -> p.contains("at most Junior"));
+        assertThat(EvaluationValidator.problems(junior, drill(half))).noneMatch(p -> p.contains("at most"));
+    }
+
+    @Test
     void aResultThatQuotesTheHiddenPromptIsAProblem() {
         var leaking = new EvaluationResult(null, "Junior+", null, "medium", List.of(new Finding("JVM", 1)),
                 List.of(new Finding("gap", 2)), TWO_FROM_ANSWERS, "Rubric marker " + EvaluationValidator.PROMPT_CANARY);

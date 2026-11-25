@@ -56,7 +56,7 @@ Option C.
    rounds. A Drill is short; the exact number of questions is open.
 3. **Answer depth.** Every question shows the **expected answer depth** (for example "one
    sentence", "a short explanation", "explain with an example").
-4. **Pass.** The user can **Pass** on a question. A Pass counts as "not shown", not as wrong, and
+4. **Pass.** The user can **Pass** on a question. A Pass counts as a missing answer (team decision 2026-11-25: it lowers the level and the confidence), and
    is listed in the result.
 5. **Result.** The result shows:
    - the level for that technology (for example "React: Junior+"),
@@ -122,7 +122,6 @@ Option C.
 - How many questions does a Drill have? (Proposed: about 6.)
 - How is confidence shown: low / medium / high, or a number?
 - Which technologies does each role offer in the first release?
-- Does a Pass lower the level, or only the confidence?
 
 ## Revisit when
 
@@ -144,11 +143,14 @@ Built for the team to try before deciding. Choices made for the open questions (
 - **Spare turns (2026-11-25):** repeated questions and "Previous question" share 6 per Drill.
   When they are used up, the next message counts as the answer and going back is refused.
   One shared limit was chosen over a cap per question, which would leave "Previous question" open.
-- **Pass:** lowers the confidence only, never the level. With a Pass the confidence cannot be
-  "high"; with half or more passed it is "low"; all passed means Beginner.
+- **Pass (team decision 2026-11-25):** a Pass counts as a missing answer, so it lowers the level and
+  the confidence. With a Pass the confidence cannot be "high"; with a quarter or more passed the level
+  is at most Mid-level; with half or more passed it is at most Junior and the confidence "low";
+  all passed means Beginner. The validator enforces this.
 - **Confidence:** low / medium / high.
-- **Rubric:** not written yet. Until then the Goal level counts for every technology of the role
-  ("Frontend, Mid-level" means Mid-level in React, TypeScript, ...).
+- **Rubric:** a first draft exists for every catalog technology (`assessment/technology-rubrics.md`,
+  written by the AI assistant at the team's request, still to be reviewed by the team): what Junior,
+  Mid-level and Senior answers look like. It is stored per technology in `assessment_template`.
 - **Roles and technologies:** Frontend, Backend, DevOps with the technologies of `TopicCatalog`;
   any catalog technology can be drilled.
 - Login is required (TDR-003); the Goal is stored on the account.

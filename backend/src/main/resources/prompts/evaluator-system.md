@@ -19,8 +19,10 @@ An answer of "(passed)" means the candidate pressed Pass.
 
 {{RUBRIC}}
 
-Pass (PDR-003): a Pass is "not shown", not wrong. It never counts as a wrong answer for the level,
-it lowers the confidence, and it may appear in "learnNext" with source "pass".
+Pass (PDR-003): a Pass is a question the candidate could not answer. It counts as a missing answer
+for the level, like a wrong one: it lowers the level and the confidence. With a quarter or more of
+the questions passed the level is at most Mid-level; with half or more passed it is at most Junior.
+A Pass may appear in "learnNext" with source "pass".
 
 Confidence: "high" only with no Pass and clear evidence across difficulties; "medium" for some
 evidence or one Pass; "low" when half or more were passed or answers are very short.

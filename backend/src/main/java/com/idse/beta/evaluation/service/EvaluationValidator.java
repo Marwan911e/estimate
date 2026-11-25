@@ -70,7 +70,12 @@ final class EvaluationValidator {
             }
         }
 
-        // A Pass is "not shown", not wrong: it lowers the confidence, not the level by itself.
+        // A Pass is a missing answer: it lowers the confidence and caps the level (team decision 2026-11-25).
+        if (!answered.isEmpty() && Goal.rank(r.level()) > Goal.rank("Junior") && passed.size() * 2 >= answered.size()) {
+            problems.add("half or more questions were passed, so the level is at most Junior");
+        } else if (!answered.isEmpty() && Goal.rank(r.level()) > Goal.rank("Mid-level") && passed.size() * 4 >= answered.size()) {
+            problems.add("a quarter or more questions were passed, so the level is at most Mid-level");
+        }
         if (!passed.isEmpty() && "high".equals(r.confidence())) {
             problems.add("with a Pass the confidence cannot be high");
         }

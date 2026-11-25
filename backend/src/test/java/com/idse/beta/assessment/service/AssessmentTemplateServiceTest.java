@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
+import com.idse.beta.interview.service.TopicCatalog;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -24,6 +25,24 @@ class AssessmentTemplateServiceTest {
         assertThat(first.hiddenRubric()).contains("Beginner").contains("Senior");
         assertThat(first.scenarios()).isEmpty();
         assertThat(second).isEqualTo(first);
+    }
+
+    @Test
+    void everyCatalogTechnologyHasItsOwnConcreteRubric() {
+        TopicCatalog.byArea().values().stream().flatMap(java.util.List::stream).forEach(topic -> {
+            String rubric = templates.forTechnology(topic.name()).hiddenRubric();
+            assertThat(rubric).as(topic.name()).contains("What each level looks like in " + topic.name())
+                    .contains("- Junior:").contains("- Mid-level:").contains("- Senior:");
+        });
+        assertThat(templates.forTechnology("Java").hiddenRubric()).contains("equals/hashCode");
+        assertThat(templates.forTechnology("React").hiddenRubric()).contains("useEffect").doesNotContain("equals/hashCode");
+    }
+
+    @Test
+    void aRubricEditedByHandIsNeverOverwrittenByTheBuiltInOne() {
+        templates.define("Zig", "Our own Zig rubric", 14);
+
+        assertThat(templates.forTechnology("Zig").hiddenRubric()).isEqualTo("Our own Zig rubric");
     }
 
     @Test

@@ -180,7 +180,7 @@ class InterviewerAgent {
             return "## Now\n\nAsk question 1 of " + total + " (action ASK).";
         }
         if (passed) {
-            return "## Now\n\nThe candidate pressed Pass on question " + answered + ". It counts (not shown, not wrong). "
+            return "## Now\n\nThe candidate pressed Pass on question " + answered + ". It counts as a missing answer. "
                     + "Ask question " + (answered + 1) + " of " + total + " (action ASK), an easier one.";
         }
         if (!mayRepeat) {

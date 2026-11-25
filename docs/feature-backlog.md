@@ -19,7 +19,7 @@ cannot drain the AI budget, lose a result or get stuck.
 - [ ] **S19 Delete my account** (E11, TDR-002). Removes the user, Drills, transcripts and results. Test: `deletingAnAccountRemovesAllItsData`.
 
 ### Epic D: trustworthy levels
-- [ ] **S20 Level rubric per technology, content** (E12). The mechanism is built (TDR-006: `assessment_template.hidden_rubric`, evaluator-only). The team still has to write real rubrics (React first); today every technology uses the default level list.
+- [ ] **S20 Review the rubrics** (E12). A draft rubric exists for every technology (`technology-rubrics.md`, written by the AI). The team reviews and edits them; React, Java and SQL first.
 
 ## Post-MVP
 - [ ] Frontend: show the 413 "request too large" message (429 and backend messages already surface through the API client).
@@ -31,7 +31,6 @@ cannot drain the AI budget, lose a result or get stuck.
 - [ ] Evaluation queue that survives restarts; server push instead of polling.
 - [ ] Prompt-injection test set run against the real model.
 - [ ] Per-session token and cost tracking.
-- [ ] Automatic deletion of old answers (retention period open in TDR-002).
 - [ ] Test the PostgreSQL append-only trigger in CI (tests run on H2).
 - [ ] Compare Qwen2.5 with Claude Haiku (interviewer) and Sonnet (evaluator).
 
