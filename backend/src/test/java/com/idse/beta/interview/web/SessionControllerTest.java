@@ -156,6 +156,24 @@ class SessionControllerTest {
     }
 
     @Test
+    void afterFiveWrongPasswordsLoginIsBlockedEvenWithTheRightPassword() throws Exception {
+        String name = "u" + UUID.randomUUID().toString().substring(0, 8);
+        mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + name + "\",\"password\":\"password123\"}"))
+                .andExpect(status().isCreated());
+
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"username\":\"" + name + "\",\"password\":\"wrong-password\"}"))
+                    .andExpect(status().isUnauthorized());
+        }
+        mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + name + "\",\"password\":\"password123\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("Too many failed attempts")));
+    }
+
+    @Test
     void loginLogoutAndWrongPassword() throws Exception {
         MockHttpSession first = registerWithGoal();
         String name = json.readTree(mvc.perform(get("/api/auth/me").session(first)).andReturn().getResponse()

@@ -23,6 +23,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.idse.beta.account.service.AccountException;
 import com.idse.beta.account.service.AccountService;
 import com.idse.beta.account.service.AccountService.AccountView;
+import com.idse.beta.account.service.LoginThrottle;
+import com.idse.beta.account.service.TooManyLoginAttemptsException;
 import com.idse.beta.config.AuthenticatedUser;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -48,11 +50,14 @@ public class AuthController {
     private final AccountService accounts;
     private final AuthenticationManager authentication;
     private final SecurityContextRepository contexts;
+    private final LoginThrottle throttle;
 
-    public AuthController(AccountService accounts, AuthenticationManager authentication, SecurityContextRepository contexts) {
+    public AuthController(AccountService accounts, AuthenticationManager authentication, SecurityContextRepository contexts,
+            LoginThrottle throttle) {
         this.accounts = accounts;
         this.authentication = authentication;
         this.contexts = contexts;
+        this.throttle = throttle;
     }
 
     /** Sets the XSRF-TOKEN cookie, so the app can send its first POST. */
@@ -71,7 +76,19 @@ public class AuthController {
 
     @PostMapping("/api/auth/login")
     public AccountView login(@RequestBody LoginRequest body, HttpServletRequest req, HttpServletResponse res) {
-        return logIn(body.username(), body.password(), req, res);
+        // Brute-force protection: 5 wrong passwords per username and address, then a pause (E9).
+        String key = (body.username() == null ? "" : body.username().strip().toLowerCase()) + "|" + req.getRemoteAddr();
+        if (throttle.isBlocked(key)) {
+            throw new TooManyLoginAttemptsException();
+        }
+        try {
+            AccountView account = logIn(body.username(), body.password(), req, res);
+            throttle.succeeded(key);
+            return account;
+        } catch (AuthenticationException e) {
+            throttle.failed(key);
+            throw e;
+        }
     }
 
     @PostMapping("/api/auth/logout")
@@ -119,6 +136,12 @@ public class AuthController {
     @ExceptionHandler(AccountException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String, String> badRequest(AccountException e) {
+        return Map.of("error", e.getMessage());
+    }
+
+    @ExceptionHandler(TooManyLoginAttemptsException.class)
+    @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+    public Map<String, String> tooManyAttempts(TooManyLoginAttemptsException e) {
         return Map.of("error", e.getMessage());
     }
 

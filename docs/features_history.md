@@ -4,6 +4,7 @@ Distilled summary of completed features, newest first.
 
 | Date | Feature | Summary |
 |------|---------|---------|
+| 2026-11-25 | Login rate limiting (E9) | 5 wrong passwords for the same username and address block login for 15 minutes (429), even with the right password; a success clears the count. In memory: a restart resets it; behind nginx the address is the proxy's, so in Docker it works per username. |
 | 2026-11-25 | Account journey fixes (S16-S19) | A Pass is its own transcript entry kind (typing "(passed)" is an ordinary answer; the evaluator gets a `passed` flag). Passwords are limited to 72 bytes, not characters. A duplicate sign-up race returns "This username is taken." "Delete my account" (password required) removes the user and, via `AccountDeletedEvent`, all Drills, answers and results; UI on the Skill Card. |
 | 2026-11-25 | Injection tests against the real model | `LiveModelInjectionTest` (opt-in, `LIVE_LLM=true`) ran against the FH Qwen2.5-72b: instruction override, prompt extraction, fake closing tag and a begging answer for the evaluator. No leak, no early end; the evaluator gave Beginner / low confidence. |
 | 2026-11-25 | Model call outside the transaction (S15) | A turn is three steps: short transaction (check, mark "in flight", read), model call with no connection or lock held, short transaction (re-check, append). A second turn gets 409, a failed call clears the mark, a late answer after leaving the Drill is discarded, a failed start leaves no Drill and does not count for the daily limit. Migration V6. |

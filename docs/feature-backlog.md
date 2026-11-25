@@ -14,7 +14,6 @@ cannot drain the AI budget, lose a result or get stuck. **All MVP stories are bu
 ## Post-MVP
 - [ ] Frontend: show the 413 "request too large" message (429 and backend messages already surface through the API client).
 - [ ] Per-user rate limit for turns (a burst of answers); today a Drill is bounded by its turn budget and the daily Drill limit.
-- [ ] Login rate limiting (E9).
 - [ ] Resume Report (PDR-004), GitHub suggestions, Job Trial, Training Plan (screens show mock data).
 - [ ] Evaluation queue that survives restarts; server push instead of polling.
 - [ ] Grow the prompt-injection test set (`LiveModelInjectionTest` has 4 cases, run with `LIVE_LLM=true`): more languages, longer answers, multi-turn attacks.
