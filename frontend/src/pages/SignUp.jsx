@@ -3,7 +3,7 @@ import { useRouter } from '../router.jsx'
 import { useAuth } from '../auth.jsx'
 import { login, register } from '../api/client.js'
 
-// Sign up or log in (TDR-003). After that: set a Goal first, or go to the Skill Card.
+// Sign up or log in (TDR-003). After that: Home.
 export default function SignUp() {
   const { navigate } = useRouter()
   const { account, setAccount } = useAuth()
@@ -12,10 +12,10 @@ export default function SignUp() {
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
-  const next = (acc) => navigate(acc.goal ? '/skill-card' : '/goal')
+  const next = () => navigate('/home')
 
   useEffect(() => {
-    if (account) next(account)
+    if (account) next()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the account changes
   }, [account])
 
@@ -63,7 +63,7 @@ export default function SignUp() {
           <h2 className="h2" style={{ fontSize: 26 }}>
             {signup ? 'Create your account' : 'Log in'}
           </h2>
-          <p className="muted">{signup ? 'Takes under a minute. You set your Goal next.' : 'Welcome back.'}</p>
+          <p className="muted">{signup ? 'Takes under a minute. Then start your first Drill.' : 'Welcome back.'}</p>
         </div>
         <form className="stack" onSubmit={onSubmit}>
           <div className="field">

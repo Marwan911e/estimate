@@ -103,3 +103,28 @@ export function ChatIcon({ size = 20 }) {
     </svg>
   )
 }
+
+// Shell navigation and small inline arrows (lucide-style, 24px grid).
+const icon = (size, children) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" {...base}>
+    {children}
+  </svg>
+)
+
+export const HomeIcon = ({ size = 18 }) =>
+  icon(size, <><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /><path d="M10 21v-6h4v6" /></>)
+
+export const HistoryIcon = ({ size = 18 }) =>
+  icon(size, <><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l3 2" /></>)
+
+export const UserIcon = ({ size = 18 }) =>
+  icon(size, <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>)
+
+export const LogOutIcon = ({ size = 16 }) =>
+  icon(size, <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></>)
+
+export const ClockIcon = ({ size = 13 }) => icon(size, <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>)
+
+export const ArrowUpRightIcon = ({ size = 18 }) => icon(size, <path d="M7 17 17 7M8 7h9v9" />)
+
+export const ChevronRightIcon = ({ size = 18 }) => icon(size, <path d="m9 6 6 6-6 6" />)

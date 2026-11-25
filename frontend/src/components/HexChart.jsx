@@ -1,52 +1,52 @@
 import { LEVELS } from '../data/mock.js'
 
-// Skill Card hexagon: six skills, the current level as filled sectors, the Goal
-// as a dashed orange outline. A skill that is not assessed is drawn grey across
-// the whole sector, never as zero.
+// Skill Card radar: one sector per skill (six by default), the current level as filled
+// sectors, the Goal as a dashed orange outline. A skill that is not assessed is drawn
+// grey across the whole sector, never as zero. Levels run 1..4 (fractions allowed).
 
 const CX = 150
 const CY = 150
 const R = 110 // radius of "Senior"
 
-function point(i, r) {
-  const a = ((-90 + 60 * i) * Math.PI) / 180
+function point(i, r, n = 6) {
+  const a = ((-90 + (360 / n) * i) * Math.PI) / 180
   return [CX + r * Math.cos(a), CY + r * Math.sin(a)]
 }
 const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
 const fmt = (p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)
-const hexagon = (r) => [0, 1, 2, 3, 4, 5].map((i) => fmt(point(i, r))).join(' ')
+const indexes = (n) => Array.from({ length: n }, (_, i) => i)
+const hexagon = (r, n) => indexes(n).map((i) => fmt(point(i, r, n))).join(' ')
 
-function sector(i, r) {
-  const v = point(i, r)
-  const prev = point((i + 5) % 6, r)
-  const next = point((i + 1) % 6, r)
+function sector(i, r, n) {
+  const v = point(i, r, n)
+  const prev = point((i + n - 1) % n, r, n)
+  const next = point((i + 1) % n, r, n)
   return [fmt([CX, CY]), fmt(mid(prev, v)), fmt(v), fmt(mid(v, next))].join(' ')
 }
 
-const LABELS = [
-  { x: 150, y: 24, anchor: 'middle' },
-  { x: 256, y: 90, anchor: 'start' },
-  { x: 256, y: 216, anchor: 'start' },
-  { x: 150, y: 284, anchor: 'middle' },
-  { x: 44, y: 216, anchor: 'end' },
-  { x: 44, y: 90, anchor: 'end' },
-]
+function label(i, n) {
+  const [x, y] = point(i, R + 16, n)
+  const side = Math.abs(x - CX) < 1 ? 0 : Math.sign(x - CX)
+  return { x, y: y + (side ? 5 : y < CY ? -2 : 12), anchor: ['end', 'middle', 'start'][side + 1] }
+}
 
-export default function HexChart({ skills, goalLevel, selected = -1, empty = false }) {
+// Optional: s.label and goalLabel name the level in words when level/goalLevel are fractions.
+export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, empty = false }) {
+  const n = skills.length
   const description = empty
-    ? 'Empty Skill Card: six skills, none assessed yet'
+    ? `Empty Skill Card: ${n} skills, none assessed yet`
     : skills
-        .map((s) => `${s.name}: ${s.level ? LEVELS[s.level - 1] : 'not assessed'}`)
-        .join('. ') + `. Goal: ${LEVELS[goalLevel - 1]} on all six.`
+        .map((s) => `${s.name}: ${s.level ? (s.label ?? LEVELS[s.level - 1]) : 'not assessed'}`)
+        .join('. ') + `. Goal: ${goalLabel ?? LEVELS[goalLevel - 1]} on all.`
 
   return (
     <svg className="hex-chart" viewBox="-90 0 480 300" role="img" aria-label={description}>
-      <polygon points={hexagon(R)} style={{ fill: empty ? 'var(--muted-bg)' : 'var(--chart-bg)', stroke: 'var(--chart-grid)' }} strokeWidth="1.5" />
+      <polygon points={hexagon(R, n)} style={{ fill: empty ? 'var(--muted-bg)' : 'var(--chart-bg)', stroke: 'var(--chart-grid)' }} strokeWidth="1.5" />
       {[1, 2, 3].map((l) => (
-        <polygon key={l} points={hexagon((R * l) / 4)} style={{ fill: 'none', stroke: empty ? 'var(--chart-grid)' : 'var(--chart-ring)' }} />
+        <polygon key={l} points={hexagon((R * l) / 4, n)} style={{ fill: 'none', stroke: empty ? 'var(--chart-grid)' : 'var(--chart-ring)' }} />
       ))}
-      {[0, 1, 2, 3, 4, 5].map((i) => {
-        const p = point(i, R)
+      {indexes(n).map((i) => {
+        const p = point(i, R, n)
         return <line key={i} x1={CX} y1={CY} x2={p[0]} y2={p[1]} style={{ stroke: empty ? 'var(--chart-grid)' : 'var(--chart-ring)' }} />
       })}
 
@@ -57,7 +57,7 @@ export default function HexChart({ skills, goalLevel, selected = -1, empty = fal
           return (
             <polygon
               key={s.name}
-              points={sector(i, assessed ? (R * s.level) / 4 : R)}
+              points={sector(i, assessed ? (R * s.level) / 4 : R, n)}
               style={{
                 fill: assessed ? 'var(--accent)' : 'var(--chart-empty)',
                 fillOpacity: assessed ? (on ? 1 : 0.82) : on ? 0.95 : 0.6,
@@ -71,27 +71,30 @@ export default function HexChart({ skills, goalLevel, selected = -1, empty = fal
 
       {!empty && (
         <polygon
-          points={hexagon((R * goalLevel) / 4)}
+          points={hexagon((R * goalLevel) / 4, n)}
           style={{ fill: 'none', stroke: 'var(--goal)' }}
           strokeWidth="2.5"
           strokeDasharray="7 5"
         />
       )}
 
-      {skills.map((s, i) => (
-        <text
-          key={s.name}
-          x={LABELS[i].x}
-          y={LABELS[i].y}
-          textAnchor={LABELS[i].anchor}
-          fontFamily="Inter, sans-serif"
-          fontSize="15"
-          fontWeight="600"
-          style={{ fill: !empty && s.level > 0 ? 'var(--text)' : 'var(--chart-label-muted)' }}
-        >
-          {s.short}
-        </text>
-      ))}
+      {skills.map((s, i) => {
+        const l = label(i, n)
+        return (
+          <text
+            key={s.name}
+            x={l.x}
+            y={l.y}
+            textAnchor={l.anchor}
+            fontFamily="Inter, sans-serif"
+            fontSize="13"
+            fontWeight="500"
+            style={{ fill: !empty && s.level > 0 ? 'var(--text)' : 'var(--chart-label-muted)' }}
+          >
+            {s.short}
+          </text>
+        )
+      })}
     </svg>
   )
 }

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '../router.jsx'
 import { createReport, deleteReport, extractCv, getReport, listReports, retryReport, sendReportAnswers } from '../api/client.js'
+import { ChevronRightIcon, ClockIcon, DocIcon } from '../components/Icons.jsx'
+import Thinking from '../components/Thinking.jsx'
 
 const POLL_MS = 2000
 // A dropped connection while polling is not a failed evaluation: it keeps running on the server. Retry a few times.
@@ -8,26 +10,38 @@ const MAX_NETWORK_MISSES = 5
 const MAX_ANSWER_CHARS = 1000
 
 const VERDICT = {
-  HOLDS_UP: { label: '✓ Holds up', className: 'pill pill--sm pill--accent-soft' },
-  PARTLY: { label: '~ Partly', className: 'pill pill--sm pill--neutral' },
-  NOT_SHOWN: { label: '✗ Not shown', className: 'pill pill--sm pill--goal' },
+  HOLDS_UP: { label: 'Confirmed', tone: 'ok' },
+  PARTLY: { label: 'Partly', tone: 'partly' },
+  NOT_SHOWN: { label: 'Not confirmed', tone: 'goal' },
 }
+
+const STATUS = {
+  AWAITING_ANSWERS: ['Waiting for answers', 'pill--accent-soft'],
+  EVALUATING: ['Checking answers', 'pill--accent-soft'],
+  FAILED: ['Not finished', 'pill--goal'],
+}
+
+const shortDate = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+const questionCount = (report) => report.claims.reduce((n, c) => n + c.questions.length, 0)
 
 // The Resume Report (PDR-004): upload a CV (or paste its text), check the text that will be sent, answer two
 // questions about every technical claim, and see which claims hold up. A claim that holds up on a catalog
 // technology also shows on the Skill Card. The CV text and the report are stored with the account and can be
 // deleted here at any time.
 export default function ResumeReport() {
-  const [step, setStep] = useState('start') // start | confirm | answer | result
+  const [view, setView] = useState('list') // list | add | check | reading | claims | answer | result
+  const [phase, setPhase] = useState('file') // while reading: file (PDF to text) | claims (text to claims)
   const [reports, setReports] = useState([])
+  const [file, setFile] = useState(null) // { name, pages } of the uploaded PDF
   const [text, setText] = useState('')
   const [report, setReport] = useState(null)
   const [answers, setAnswers] = useState({})
-  const [busy, setBusy] = useState(null) // message while something runs
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const stopped = useRef(false)
   const timer = useRef(null)
   const misses = useRef(0)
+  const ticket = useRef(0) // Cancel while reading: a newer ticket makes the late answer stale.
 
   const refresh = () => listReports().then(setReports).catch(() => {})
 
@@ -40,32 +54,58 @@ export default function ResumeReport() {
     }
   }, [])
 
-  const run = async (message, action) => {
-    setBusy(message)
+  const run = async (action) => {
+    setBusy(true)
     setError(null)
     try {
       await action()
     } catch (e) {
       setError(e.message)
     } finally {
-      setBusy(null)
+      setBusy(false)
     }
   }
 
-  const upload = (file) =>
-    run('Reading your PDF…', async () => {
-      const cv = await extractCv(file)
-      setText(cv.text)
-      setStep('confirm')
+  // Shows the reading state while action runs; on error or cancel, goes back to the given view.
+  const read = async (nextPhase, back, action) => {
+    const t = ++ticket.current
+    setError(null)
+    setPhase(nextPhase)
+    setView('reading')
+    try {
+      const next = await action()
+      if (t === ticket.current) next()
+    } catch (e) {
+      if (t !== ticket.current) return
+      setError(e.message)
+      setView(back)
+    }
+  }
+
+  const cancel = () => {
+    ticket.current += 1
+    setView(phase === 'file' ? 'add' : 'check')
+  }
+
+  const upload = (pdf) =>
+    read('file', 'add', async () => {
+      const cv = await extractCv(pdf)
+      return () => {
+        setFile({ name: pdf.name, pages: cv.pages })
+        setText(cv.text)
+        setView('check')
+      }
     })
 
-  const findSkills = () =>
-    run('Finding the skills in your CV… this takes about half a minute.', async () => {
+  const findClaims = () =>
+    read('claims', 'check', async () => {
       const created = await createReport(text)
-      setReport(created)
-      setAnswers({})
-      setStep('answer')
       refresh()
+      return () => {
+        setReport(created)
+        setAnswers({})
+        setView('claims')
+      }
     })
 
   const poll = async (id) => {
@@ -91,161 +131,312 @@ export default function ResumeReport() {
   }
 
   const send = () =>
-    run('Sending your answers…', async () => {
+    run(async () => {
       const list = report.claims.flatMap((c) => c.questions.map((q) => ({ questionId: q.id, answer: answers[q.id] ?? '' })))
       const r = await sendReportAnswers(report.id, list)
       setReport(r)
-      setStep('result')
+      setView('result')
       poll(r.id)
     })
 
   const open = (id) =>
-    run('Opening the report…', async () => {
+    run(async () => {
       const r = await getReport(id)
       setReport(r)
       setAnswers({})
-      setStep(r.status === 'AWAITING_ANSWERS' ? 'answer' : 'result')
+      setView(r.status === 'AWAITING_ANSWERS' ? 'answer' : 'result')
       if (r.status === 'EVALUATING') poll(r.id)
     })
 
   const retry = () =>
-    run('Starting the evaluation again…', async () => {
+    run(async () => {
       const r = await retryReport(report.id)
       setReport(r)
       poll(r.id)
     })
 
   const remove = (id) =>
-    run('Deleting…', async () => {
+    run(async () => {
       await deleteReport(id)
       if (report?.id === id) {
         setReport(null)
-        setStep('start')
+        setView('list')
       }
       refresh()
     })
 
-  return (
-    <>
-      <div className="stack stack--xs">
-        <h1 className="h1">Resume Report</h1>
-        <p className="lead">We ask about the technical skills your resume claims and show which claims hold up in an interview.</p>
-      </div>
+  const start = () => {
+    setFile(null)
+    setText('')
+    setError(null)
+    setView('add')
+  }
 
+  const toList = () => {
+    clearTimeout(timer.current)
+    setError(null)
+    setView('list')
+    refresh()
+  }
+
+  return (
+    <div className={view === 'list' || view === 'result' ? 'rp' : 'rp rp--narrow'}>
+      {view !== 'reading' && (
+        <Back onClick={view === 'list' ? undefined : toList}>{view === 'list' ? 'Home' : 'Resume Reports'}</Back>
+      )}
       {error && (
         <p className="callout callout--goal" role="alert">
           {error}
         </p>
       )}
-      {busy && (
-        <p className="callout callout--muted" role="status" aria-live="polite">
-          {busy}
-        </p>
-      )}
 
-      {step === 'start' && <Start reports={reports} busy={!!busy} onFile={upload} onPaste={() => setStep('confirm')} onOpen={open} onDelete={remove} />}
-      {step === 'confirm' && (
-        <Confirm text={text} setText={setText} busy={!!busy} onBack={() => setStep('start')} onContinue={findSkills} />
+      {view === 'list' && <List reports={reports} busy={busy} onNew={start} onOpen={open} onDelete={remove} />}
+      {view === 'add' && <Add busy={busy} onFile={upload} onPaste={() => setView('check')} />}
+      {view === 'check' && <Check file={file} text={text} setText={setText} onReplace={start} onContinue={findClaims} />}
+      {view === 'reading' && <Reading phase={phase} onCancel={cancel} />}
+      {view === 'claims' && report && <Claims report={report} file={file} onBegin={() => setView('answer')} />}
+      {view === 'answer' && report && (
+        <Answer report={report} answers={answers} setAnswers={setAnswers} busy={busy} onSend={send} />
       )}
-      {step === 'answer' && report && (
-        <Answer report={report} answers={answers} setAnswers={setAnswers} busy={!!busy} onSend={send} />
+      {view === 'result' && report && (
+        <Result report={report} busy={busy} onRetry={retry} onDelete={() => remove(report.id)} />
       )}
-      {step === 'result' && report && <Result report={report} busy={!!busy} onRetry={retry} onDelete={() => remove(report.id)} onNew={() => setStep('start')} />}
+    </div>
+  )
+}
+
+// With onClick it is a button (inside the page flow); without, a link to Home.
+function Back({ onClick, children }) {
+  const content = (
+    <>
+      <ChevronRightIcon size={16} /> {children}
+    </>
+  )
+  return onClick ? (
+    <button type="button" className="rp-back" onClick={onClick}>
+      {content}
+    </button>
+  ) : (
+    <Link to="/home" className="rp-back">
+      {content}
+    </Link>
+  )
+}
+
+function Steps({ current }) {
+  return (
+    <ol className="rp-steps" aria-label="Progress">
+      {['Upload', 'Assessment', 'Report'].map((label, i) => {
+        const state = i < current ? 'is-done' : i === current ? 'is-active' : undefined
+        return (
+          <li key={label} className={state} aria-current={i === current ? 'step' : undefined}>
+            <span className="rp-steps__badge" aria-hidden="true">
+              {i < current ? '✓' : i + 1}
+            </span>
+            {label}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function Title({ title, sub, h = 'h1' }) {
+  const Tag = h
+  return (
+    <div className="rp-title">
+      <Tag className="h1">{title}</Tag>
+      {sub && <p className="rp-sub">{sub}</p>}
+    </div>
+  )
+}
+
+function FileCard({ file, onReplace }) {
+  if (!file) return null
+  return (
+    <div className="rp-file">
+      <span className="rp-icon">
+        <DocIcon />
+      </span>
+      <span className="rp-name">
+        <strong>{file.name}</strong>
+        <span>{file.pages} {file.pages === 1 ? 'page' : 'pages'}</span>
+      </span>
+      {onReplace && (
+        <button type="button" className="rp-link" onClick={onReplace}>
+          Replace
+        </button>
+      )}
+    </div>
+  )
+}
+
+function List({ reports, busy, onNew, onOpen, onDelete }) {
+  return (
+    <>
+      <div className="rp-head">
+        <Title title="Resume Reports" sub="Test the claims in your resume." />
+        <button type="button" className="btn btn--primary btn--sm" onClick={onNew}>
+          Start a new report
+        </button>
+      </div>
+      {reports.length === 0 ? (
+        <p className="rp-empty">No reports yet. Start one to test the claims in your resume.</p>
+      ) : (
+        <ul className="rp-table" style={{ '--cols': 'minmax(0, 1fr) 120px 170px auto' }}>
+          <li className="rp-row rp-row--head" aria-hidden="true">
+            <span>Resume</span>
+            <span className="rp-hide-sm">Date</span>
+            <span>Result</span>
+            <span />
+          </li>
+          {reports.map((r) => {
+            const [label, tone] =
+              r.status === 'DONE' ? [`${r.holdsUp} of ${r.claims} confirmed`, r.holdsUp * 2 >= r.claims ? 'pill--ok' : 'pill--goal'] : STATUS[r.status]
+            return (
+              <li key={r.id} className="rp-row rp-row--link">
+                <button type="button" className="rp-open" disabled={busy} onClick={() => onOpen(r.id)}>
+                  <span className="rp-icon">
+                    <DocIcon />
+                  </span>
+                  <span className="rp-name">
+                    <strong>Resume report</strong>
+                    <span>{r.claims} claims</span>
+                  </span>
+                </button>
+                <span className="rp-muted rp-hide-sm">{shortDate(r.createdAt)}</span>
+                <span>
+                  <span className={'pill pill--sm ' + tone}>{label}</span>
+                </span>
+                <span className="cluster" style={{ gap: 8 }}>
+                  <button type="button" className="btn btn--secondary btn--sm" disabled={busy} onClick={() => onDelete(r.id)} aria-label={`Delete the report from ${shortDate(r.createdAt)}`}>
+                    Delete
+                  </button>
+                  <span className="rp-chevron rp-hide-sm" aria-hidden="true">
+                    <ChevronRightIcon />
+                  </span>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </>
   )
 }
 
-function Start({ reports, busy, onFile, onPaste, onOpen, onDelete }) {
+function Add({ busy, onFile, onPaste }) {
   return (
-    <div className="row">
-      <section className="col-main stack">
-        <div className="card stack">
-          <h2 className="h3">1. Add your CV</h2>
-          <p className="small">
-            Your CV is sent to the AI provider and stored with your account, so you can see the report again. You can delete it
-            any time. Only PDF files up to 2 MB are read, and the file itself is never saved.
-          </p>
-          <label className="btn btn--primary" style={{ alignSelf: 'flex-start' }}>
-            Choose a PDF
-            <input
-              type="file"
-              accept="application/pdf"
-              hidden
-              disabled={busy}
-              onChange={(e) => e.target.files[0] && onFile(e.target.files[0])}
-            />
-          </label>
-          <div>
-            <button type="button" className="btn btn--secondary btn--sm" disabled={busy} onClick={onPaste}>
-              Paste text instead
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <aside className="col-side stack">
-        <section className="card stack stack--sm">
-          <h2 className="h3">Your reports</h2>
-          {reports.length === 0 && <p className="muted small">No reports yet.</p>}
-          <ul className="stack stack--sm">
-            {reports.map((r) => (
-              <li key={r.id} className="spread">
-                <button type="button" className="btn btn--secondary btn--sm" disabled={busy} onClick={() => onOpen(r.id)}>
-                  {new Date(r.createdAt).toLocaleDateString()} · {r.status === 'DONE' ? `${r.holdsUp} of ${r.claims} hold up` : r.status.toLowerCase().replace('_', ' ')}
-                </button>
-                <button type="button" className="btn btn--secondary btn--sm" disabled={busy} onClick={() => onDelete(r.id)} aria-label="Delete this report">
-                  Delete
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </aside>
-    </div>
+    <>
+      <Steps current={0} />
+      <Title title="Add your resume" sub="Upload a PDF or paste the text. You check the text before we send it." />
+      <label className="rp-drop">
+        <span className="rp-icon">
+          <DocIcon />
+        </span>
+        <span className="btn btn--primary btn--sm">Choose a PDF</span>
+        <input type="file" accept="application/pdf" className="sr-only" disabled={busy} onChange={(e) => e.target.files[0] && onFile(e.target.files[0])} />
+        PDF up to 2 MB. We read the text and do not save the file.
+      </label>
+      <div className="rp-footer">
+        <span>The text goes to the AI provider and stays with your account until you delete it.</span>
+        <button type="button" className="btn btn--secondary btn--sm" disabled={busy} onClick={onPaste}>
+          Paste text instead
+        </button>
+      </div>
+    </>
   )
 }
 
 // The text is shown before it is sent (PDR-004): hidden text in the PDF becomes visible here, and the user
 // can edit or remove anything, for example contact details, before it leaves the app.
-function Confirm({ text, setText, busy, onBack, onContinue }) {
+function Check({ file, text, setText, onReplace, onContinue }) {
+  const length = text.trim().length
   return (
-    <section className="card stack">
-      <h2 className="h3">2. Check the text</h2>
-      <p className="small">This is the text that will be sent to the AI. Edit it or paste your CV here. Between 100 and 20,000 characters.</p>
+    <>
+      <Steps current={0} />
+      <Title title="Check the text" sub="This text goes to the AI. Remove anything you do not want to send, such as contact details." />
+      <FileCard file={file} onReplace={onReplace} />
       <textarea
         className="textarea"
-        rows={16}
+        rows={14}
         value={text}
         maxLength={20000}
         onChange={(e) => setText(e.target.value)}
-        aria-label="CV text"
+        aria-label="Resume text"
+        placeholder="Paste your resume here."
       />
-      <div className="cluster">
-        <button type="button" className="btn btn--primary" disabled={busy || text.trim().length < 100} onClick={onContinue}>
-          Find my skills
-        </button>
-        <button type="button" className="btn btn--secondary" disabled={busy} onClick={onBack}>
-          Back
+      <div className="rp-footer">
+        <span>{length.toLocaleString()} of 100 to 20,000 characters</span>
+        <button type="button" className="btn btn--primary btn--sm" disabled={length < 100} onClick={onContinue}>
+          Find my claims
         </button>
       </div>
-    </section>
+    </>
+  )
+}
+
+function Reading({ phase, onCancel }) {
+  const file = phase === 'file'
+  return (
+    <Thinking
+      title="Reading your resume"
+      subtitle="About 30 seconds. Stay on this page."
+      steps={[
+        { label: 'Resume uploaded', state: file ? 'active' : 'done' },
+        { label: 'Finding claims', state: file ? 'todo' : 'active' },
+        { label: 'Setting the question level', state: 'todo' },
+      ]}
+      onCancel={onCancel}
+    />
+  )
+}
+
+function Claims({ report, file, onBegin }) {
+  const n = report.claims.length
+  return (
+    <>
+      <Steps current={1} />
+      <Title title={`We found ${n} ${n === 1 ? 'claim' : 'claims'} to check`} sub="You get questions on each claim, at the level your resume states." />
+      <FileCard file={file} />
+      <ul className="rp-table" style={{ '--cols': 'minmax(0, 1fr) auto' }}>
+        {report.claims.map((c) => (
+          <li key={c.id} className="rp-row">
+            <span className="rp-name">
+              <strong>{c.technology ?? 'Other'}</strong>
+              <span>“{c.label}”</span>
+            </span>
+            <span className="rp-mono">{c.claimedLevel ?? 'n/a'}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="rp-footer">
+        <span>
+          <ClockIcon /> {questionCount(report)} questions. You can skip any question.
+        </span>
+        <button type="button" className="btn btn--primary btn--sm" onClick={onBegin}>
+          Begin assessment
+        </button>
+      </div>
+    </>
   )
 }
 
 function Answer({ report, answers, setAnswers, busy, onSend }) {
-  const total = report.claims.reduce((n, c) => n + c.questions.length, 0)
+  const total = questionCount(report)
   const answered = Object.values(answers).filter((a) => a.trim()).length
   return (
-    <section className="stack">
-      <h2 className="h3">3. Answer questions about your claims</h2>
-      <p className="small">
-        {report.claims.length} claims, {total} questions. Answer in 2 to 4 sentences. You can skip a question, but a claim you do not
-        answer cannot hold up. {answered} of {total} answered.
-      </p>
+    <>
+      <Steps current={1} />
+      <Title title="Answer the questions" sub="Answer in 2 to 4 sentences. A claim you do not answer cannot be confirmed." />
       {report.claims.map((c) => (
-        <div key={c.id} className="card stack stack--sm">
-          <strong>“{c.label}”</strong>
-          {c.claimedLevel && <span className="small">Your CV suggests: {c.claimedLevel}</span>}
+        <section key={c.id} className="card stack stack--sm" aria-label={c.technology ?? c.label}>
+          <span className="rp-name">
+            <strong>{c.technology ?? 'Other'}</strong>
+            <span>
+              “{c.label}”{c.claimedLevel && ` · ${c.claimedLevel}`}
+            </span>
+          </span>
           {c.questions.map((q) => (
             <label key={q.id} className="field">
               <span className="label">{q.text}</span>
@@ -258,112 +449,128 @@ function Answer({ report, answers, setAnswers, busy, onSend }) {
               />
             </label>
           ))}
-        </div>
+        </section>
       ))}
-      <div>
-        <button type="button" className="btn btn--primary" disabled={busy} onClick={onSend}>
-          Send my answers
+      <div className="rp-footer">
+        <span role="status">
+          {answered} of {total} answered
+        </span>
+        <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={onSend}>
+          Send answers
         </button>
       </div>
-    </section>
+    </>
   )
 }
 
-function Result({ report, busy, onRetry, onDelete, onNew }) {
+function Result({ report, busy, onRetry, onDelete }) {
   if (report.status === 'EVALUATING') {
     return (
-      <section className="card stack" aria-live="polite">
-        <h2 className="h2">Evaluating your answers…</h2>
-        <p className="muted">A separate evaluator judges each claim from your answers only. This takes a few seconds.</p>
-      </section>
+      <Thinking
+        title="Checking your answers"
+        subtitle="A separate evaluator judges each claim from your answers. This takes a few seconds."
+        steps={[
+          { label: 'Answers sent', state: 'done' },
+          { label: 'Judging each claim', state: 'active' },
+          { label: 'Writing the report', state: 'todo' },
+        ]}
+      />
     )
   }
   if (report.status === 'FAILED') {
     return (
       <section className="stack" role="alert">
-        <p className="callout callout--goal">The evaluation could not be finished: {report.error ?? 'unknown error'}</p>
-        <div className="cluster">
-          <button type="button" className="btn btn--primary" disabled={busy} onClick={onRetry}>
+        <p className="callout callout--goal">The evaluation did not finish: {report.error ?? 'unknown error'}</p>
+        <div className="rp-actions">
+          <button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={onRetry}>
             Try again
           </button>
-          <button type="button" className="btn btn--secondary" disabled={busy} onClick={onDelete}>
-            Delete this report
+          <button type="button" className="btn btn--secondary btn--sm" disabled={busy} onClick={onDelete}>
+            Delete report and resume
           </button>
         </div>
       </section>
     )
   }
-  const holds = report.claims.filter((c) => c.verdict === 'HOLDS_UP')
-  const notYet = report.claims.filter((c) => c.verdict !== 'HOLDS_UP')
-  const drillable = notYet.find((c) => c.technology)
+  const confirmed = report.claims.filter((c) => c.verdict === 'HOLDS_UP').length
+  const total = report.claims.length
+  const drillable = report.claims.find((c) => c.verdict !== 'HOLDS_UP' && c.technology)
   return (
-    <div className="row">
-      <section className="col-main stack">
-        <h2 className="h1" style={{ fontSize: 30 }}>
-          <span className="accent-text">
-            {holds.length} of {report.claims.length}
-          </span>{' '}
-          claims hold up
-        </h2>
-        <div className="stack stack--sm">
-          {report.claims.map((c) => (
-            <div key={c.id} className="claim is-open">
-              <div className="claim__btn">
-                <span className="spread" style={{ width: '100%', alignItems: 'center' }}>
-                  <span className="small" style={{ fontWeight: 600, color: 'var(--text-2)' }}>
-                    {c.technology ?? 'Other'}
-                  </span>
-                  <span className={VERDICT[c.verdict]?.className}>{VERDICT[c.verdict]?.label}</span>
-                </span>
-                <span className="claim__quote">“{c.label}”</span>
-                <span className="small">
-                  Claimed <strong style={{ color: 'var(--text-2)' }}>{c.claimedLevel ?? 'n/a'}</strong> · Answers show{' '}
-                  <strong style={{ color: 'var(--text)' }}>{c.assessedLevel}</strong>
-                </span>
-              </div>
-              <div className="claim__detail">
-                <span style={{ color: 'var(--text-2)' }}>{c.feedback}</span>
-                {c.questions.map((q) => (
-                  <span key={q.id} className="small">
-                    <strong>{q.text}</strong> {q.answer ? q.answer : <em>(skipped)</em>}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
+    <>
+      <div className="rp-head">
+        <div className="rp-title" style={{ gap: 8 }}>
+          <span className="rp-kicker">Resume report · {shortDate(report.createdAt)}</span>
+          <h1 className="rp-headline">
+            <span className={'rp-big ' + (confirmed * 2 >= total ? 'is-ok' : 'is-goal')}>
+              {confirmed} of {total}
+            </span>
+            claims confirmed
+          </h1>
         </div>
-      </section>
-
-      <aside className="col-side stack">
-        <section className="card stack">
-          <h2 className="h3">Before your next interview</h2>
-          {notYet.length === 0 ? (
-            <p className="muted">Every claim held up. Nice.</p>
-          ) : (
-            <p className="muted">{notYet.length} claims did not hold up yet. Study them, or soften the wording on your resume.</p>
-          )}
-          {drillable && (
-            <Link to="/goal" className="btn btn--primary btn--block">
+        <div className="rp-actions">
+          <button type="button" className="btn btn--secondary btn--sm" disabled={busy} onClick={onDelete}>
+            Delete report and resume
+          </button>
+          {drillable ? (
+            <Link to="/goal" className="btn btn--primary btn--sm">
               Drill {drillable.technology}
             </Link>
+          ) : (
+            <Link to="/skill-card" className="btn btn--primary btn--sm">
+              Open Skill Card
+            </Link>
           )}
-        </section>
-        <section className="card stack stack--sm">
-          <h2 className="h3">Skill Card</h2>
-          <p className="muted">Claims that hold up on a technology we know are on your Skill Card, marked as coming from this report. A Drill always replaces them.</p>
-          <Link to="/skill-card" className="btn btn--secondary btn--block">
-            Open Skill Card
-          </Link>
-        </section>
-        <section className="card stack stack--sm">
-          <button type="button" className="btn btn--secondary btn--block" disabled={busy} onClick={onNew}>
-            New report
-          </button>
-          <button type="button" className="btn btn--secondary btn--block" disabled={busy} onClick={onDelete}>
-            Delete this report and my CV
-          </button>
-        </section>
-      </aside>
-    </div>
+        </div>
+      </div>
+
+      <div className="rp-bar" role="img" aria-label={`${confirmed} of ${total} claims confirmed`}>
+        {report.claims.map((c) => (
+          <span key={c.id} className={c.verdict === 'HOLDS_UP' ? 'is-ok' : c.verdict === 'NOT_SHOWN' ? 'is-goal' : undefined} />
+        ))}
+      </div>
+
+      <div className="rp-table" style={{ '--cols': 'minmax(0, 1fr) 110px 110px 120px' }}>
+        <div className="rp-row rp-row--head" aria-hidden="true">
+          <span>Claim</span>
+          <span className="rp-hide-sm">Claimed</span>
+          <span className="rp-hide-sm">Assessed</span>
+          <span />
+        </div>
+        {report.claims.map((c) => (
+          <ClaimRow key={c.id} claim={c} />
+        ))}
+      </div>
+
+      <p className="rp-muted">
+        Confirmed claims on a technology we know show on your <Link to="/skill-card">Skill Card</Link>. A Drill always replaces them.
+      </p>
+    </>
+  )
+}
+
+function ClaimRow({ claim: c }) {
+  const verdict = VERDICT[c.verdict]
+  return (
+    <details className="rp-claim" open={c.verdict !== 'HOLDS_UP'}>
+      <summary className="rp-row">
+        <span className="rp-name">
+          <strong>{c.technology ?? 'Other'}</strong>
+          <span>“{c.label}”</span>
+        </span>
+        <span className="rp-mono rp-hide-sm">{c.claimedLevel ?? 'n/a'}</span>
+        <span className={'rp-mono rp-hide-sm' + (verdict?.tone === 'goal' ? ' is-goal' : '')}>{c.assessedLevel}</span>
+        <span className={'rp-verdict is-' + verdict?.tone}>{verdict?.label}</span>
+      </summary>
+      <div className="rp-why">
+        {c.questions.map((q) => (
+          <div key={q.id} className="stack" style={{ gap: 2 }}>
+            <span className="rp-kicker">Asked</span>
+            <p>{q.text}</p>
+            <p className="rp-muted">{q.answer ? q.answer : 'Skipped'}</p>
+          </div>
+        ))}
+        <p style={{ color: 'var(--text-2)' }}>{c.feedback}</p>
+      </div>
+    </details>
   )
 }

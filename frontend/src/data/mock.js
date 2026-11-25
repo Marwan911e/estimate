@@ -227,3 +227,37 @@ Requirements
     { tech: 'Next.js (a plus)', req: 2, you: 2, source: 'Assessed in this Trial' },
   ],
 }
+
+// Job Trials (mock, no backend yet: PDR-003). Levels as numbers: 0 = not assessed, 1 = Beginner … 4 = Senior.
+// The fit comes from the Skill Card only; requirements it does not cover are offered as a job-specific assessment.
+export const jobTrials = [
+  {
+    id: 'jt-3', title: 'Frontend Engineer', company: 'Zalando', date: 'Today',
+    requirements: [
+      { tech: 'TypeScript', req: 3, you: 0 },
+      { tech: 'React', req: 3, you: 3 },
+      { tech: 'JavaScript', req: 3, you: 3 },
+      { tech: 'Accessibility', req: 2, you: 3 },
+      { tech: 'Testing', req: 3, you: 0 },
+    ],
+  },
+  {
+    id: 'jt-2', title: 'Junior React Developer', company: 'Personio', date: '8 Nov',
+    requirements: [
+      { tech: 'React', req: 2, you: 3 },
+      { tech: 'JavaScript', req: 2, you: 3 },
+      { tech: 'CSS', req: 2, you: 3 },
+      { tech: 'Git', req: 2, you: 1 },
+    ],
+  },
+  {
+    id: 'jt-1', title: 'Full-stack Developer', company: 'N26', date: '1 Nov',
+    requirements: [
+      { tech: 'React', req: 3, you: 2 },
+      { tech: 'Node.js', req: 3, you: 2 },
+      { tech: 'PostgreSQL', req: 3, you: 2 },
+      { tech: 'JavaScript', req: 3, you: 3 },
+      { tech: 'Docker', req: 2, you: 0 },
+    ],
+  },
+]

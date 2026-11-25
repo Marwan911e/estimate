@@ -1,1 +1,224 @@
-/* Design v3: skill-card pages. */
+/* Design v3: Skill Card (frames ORv21 web, c1ELTW mobile). */
+
+.sc__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.sc__goal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-3);
+}
+.sc__dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--goal);
+}
+
+.sc__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 488px) minmax(0, 1fr);
+  gap: 56px;
+  align-items: start;
+}
+.sc__columns > :only-child {
+  grid-column: 1 / -1;
+}
+.sc__chart .legend {
+  justify-content: center;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+/* Technology rows */
+.sc__row {
+  border-bottom: 1px solid var(--line);
+}
+.sc__summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 4px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 8px;
+}
+.sc__summary::-webkit-details-marker {
+  display: none;
+}
+.sc__summary:hover .sc__name,
+.sc__row[open] .sc__name {
+  color: var(--text);
+}
+.sc__summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sc__chevron {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  margin: 0 4px;
+  border-right: 1.5px solid var(--text-3);
+  border-bottom: 1.5px solid var(--text-3);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+.sc__row[open] .sc__chevron {
+  transform: rotate(45deg);
+}
+.sc__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sc__row[open] .sc__name {
+  font-weight: 600;
+}
+.sc__bar {
+  display: flex;
+  gap: 4px;
+  width: 120px;
+  flex: none;
+}
+.sc__bar i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--chart-empty);
+}
+.sc__bar i.is-on {
+  background: var(--accent);
+}
+.sc__bar i.is-goal {
+  box-shadow: inset 0 0 0 1px var(--goal);
+}
+.sc__status {
+  width: 96px;
+  flex: none;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 500;
+}
+.sc__status--ok {
+  color: var(--ok);
+}
+.sc__status--goal {
+  color: var(--goal);
+}
+.sc__status--muted {
+  color: var(--text-3);
+}
+.sc__detail {
+  margin: 0 0 16px 32px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+/* Next Drill */
+.sc__next {
+  padding-top: 28px;
+}
+.sc__kicker {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.sc__next-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sc__next-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.sc__danger {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.sc__danger summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.sc__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .sc__columns {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .sc__chart {
+    max-width: 420px;
+    width: 100%;
+    justify-self: center;
+  }
+}
+
+/* Mobile: the level bar drops under the name, as in the mobile frame. */
+@media (max-width: 560px) {
+  .sc__summary {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    grid-template-areas:
+      'logo name name status'
+      '. bar bar bar';
+    row-gap: 8px;
+  }
+  .sc__chevron {
+    display: none;
+  }
+  .sc__summary .tech-logo {
+    grid-area: logo;
+  }
+  .sc__name {
+    grid-area: name;
+  }
+  .sc__status {
+    grid-area: status;
+    width: auto;
+  }
+  .sc__bar {
+    grid-area: bar;
+    width: 96px;
+  }
+  .sc__detail {
+    margin-left: 0;
+  }
+  .sc__next-row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc__chevron {
+    transition: none;
+  }
+}

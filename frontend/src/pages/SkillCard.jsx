@@ -2,17 +2,25 @@ import { useEffect, useState } from 'react'
 import { Link, useRouter } from '../router.jsx'
 import { deleteAccount, getSkillCard, startDrill } from '../api/client.js'
 import { useAuth } from '../auth.jsx'
-import { GoalHexIcon } from '../components/Icons.jsx'
+import HexChart, { HexLegend } from '../components/HexChart.jsx'
 import LevelScale from '../components/LevelScale.jsx'
+import TechLogo from '../components/TechLogo.jsx'
+
+// Backend levels on the chart's four rings (Beginner .. Senior). "+" sits halfway to the next step.
+const RING = { Beginner: 1, Junior: 2, 'Junior+': 2.5, 'Mid-level': 3, 'Mid-level+': 3.5, Senior: 4 }
+const MAX_AXES = 8
 
 const STATUS = {
-  NOT_ASSESSED: { label: 'Not assessed yet', className: 'pill pill--dashed' },
-  BELOW_GOAL: { label: 'Below Goal', className: 'pill pill--goal' },
-  AT_GOAL: { label: 'At Goal', className: 'pill pill--ok' },
+  NOT_ASSESSED: { label: 'Not assessed', tone: 'muted' },
+  BELOW_GOAL: { label: 'Below Goal', tone: 'goal' },
+  AT_GOAL: { label: 'At Goal', tone: 'ok' },
 }
 
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+
 // The Skill Card (PDR-003): the Goal as an outline, the level reached in each technology,
-// and a suggested next Drill. Grey = not assessed yet, not zero.
+// and a suggested next Drill. Overview first; each technology opens for details.
+// Grey = not assessed yet, not zero.
 export default function SkillCard() {
   const { navigate } = useRouter()
   const [card, setCard] = useState(null)
@@ -49,36 +57,31 @@ export default function SkillCard() {
   }
 
   const assessed = card.skills.filter((s) => s.status !== 'NOT_ASSESSED').length
+  const atGoal = card.skills.filter((s) => s.status === 'AT_GOAL').length
+  // ponytail: the chart shows the first 8 technologies (Goal role first); the list below shows all.
+  const axes = card.skills.slice(0, MAX_AXES).map((s) => ({
+    name: s.technology,
+    short: s.technology,
+    level: RING[s.level] ?? 0,
+    label: s.level,
+  }))
+  const suggested = card.skills.find((s) => s.technology === card.suggestion)
 
   return (
-    <div className="stack stack--lg">
-      <div className="spread">
+    <div className="stack stack--lg sc">
+      <header className="sc__header">
         <div className="stack stack--xs">
-          <h1 className="h1">Your Skill Card</h1>
-          <p className="muted">
-            {assessed} of {card.skills.length} technologies assessed · Goal:{' '}
-            <strong className="goal-text">
-              {card.goal.level} {card.goal.role}
-            </strong>
+          <h1 className="h1">Skill Card</h1>
+          <p className="sc__goal">
+            <span className="sc__dot" aria-hidden="true" />
+            Goal: {card.goal.level} {card.goal.role} · {assessed} of {card.skills.length} assessed
+            {assessed > 0 && ` · ${atGoal} at Goal`}
           </p>
         </div>
         <Link to="/goal" className="btn btn--secondary btn--sm">
-          Change Goal
+          Start a Drill
         </Link>
-      </div>
-
-      {card.suggestion && (
-        <section className="card card--row spread">
-          <div className="stack stack--xs">
-            <p className="kicker kicker--caps">Suggested next Drill</p>
-            <h2 className="h2">{card.suggestion}</h2>
-            <p className="small">A suggestion from your Goal. You can pick any technology on the Drill page.</p>
-          </div>
-          <button type="button" className="btn btn--primary" disabled={!!starting} onClick={() => drill(card.suggestion)}>
-            {starting === card.suggestion ? 'Preparing…' : `Start Drill: ${card.suggestion}`}
-          </button>
-        </section>
-      )}
+      </header>
 
       {error && (
         <p className="callout callout--goal" role="alert">
@@ -86,39 +89,88 @@ export default function SkillCard() {
         </p>
       )}
 
-      <section className="stack">
-        {card.skills.map((s) => (
-          <div key={s.technology} className="card card--tight stack stack--sm">
-            <div className="spread">
-              <h3 className="h3">
-                {s.technology} {!s.inGoalRole && <span className="small">(outside your Goal role)</span>}
-              </h3>
-              <span className={STATUS[s.status].className}>{STATUS[s.status].label}</span>
-            </div>
-            {s.level ? (
-              <>
-                <LevelScale level={s.level} goal={s.goalLevel} />
-                <p className="small">
-                  {s.level} · confidence {s.confidence} ·{' '}
-                  {s.source === 'RESUME' ? 'from your Resume Report (take a Drill to confirm)' : `${s.drills} Drill${s.drills === 1 ? '' : 's'}`}
-                </p>
-              </>
-            ) : (
-              <p className="small">
-                <GoalHexIcon /> Goal: {s.goalLevel}. Do a Drill to see where you are.
-              </p>
-            )}
-            <div>
-              <button type="button" className="btn btn--secondary btn--sm" disabled={!!starting} onClick={() => drill(s.technology)}>
-                {starting === s.technology ? 'Preparing…' : s.level ? 'Drill again' : 'Start Drill'}
-              </button>
-            </div>
-          </div>
-        ))}
-      </section>
+      <div className="sc__columns">
+        {axes.length >= 3 && (
+          <section className="sc__chart stack stack--sm" aria-label="Chart">
+            <HexChart skills={axes} goalLevel={RING[card.goal.level]} goalLabel={card.goal.level} />
+            <HexLegend />
+          </section>
+        )}
+
+        <div className="sc__side">
+          <section aria-label="Technologies">
+            {card.skills.map((s) => (
+              <SkillRow key={s.technology} skill={s} starting={starting} onDrill={drill} />
+            ))}
+          </section>
+
+          {card.suggestion && (
+            <section className="sc__next stack stack--sm">
+              <h2 className="mono sc__kicker">Next Drill</h2>
+              <div className="sc__next-row">
+                <TechLogo name={card.suggestion} size={20} />
+                <div className="sc__next-text">
+                  <strong>{card.suggestion}</strong>
+                  <span className="small">
+                    {suggested?.level ? `${suggested.level}, Goal ${suggested.goalLevel}` : 'Not assessed yet'}
+                  </span>
+                </div>
+                <button type="button" className="btn btn--primary btn--sm" disabled={!!starting} onClick={() => drill(card.suggestion)}>
+                  {starting === card.suggestion ? 'Preparing…' : 'Start Drill'}
+                </button>
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
 
       <DeleteAccount />
     </div>
+  )
+}
+
+// One technology: a compact row (logo, level bar, status) that opens to the level scale and a Drill button.
+function SkillRow({ skill: s, starting, onDrill }) {
+  const status = STATUS[s.status]
+  const level = Math.floor(RING[s.level] ?? 0)
+  const goal = RING[s.goalLevel]
+  const source = s.source === 'RESUME' ? 'From your Resume Report. Take a Drill to confirm.' : plural(s.drills, 'Drill')
+
+  return (
+    <details className="sc__row">
+      <summary className="sc__summary">
+        <span className="sc__chevron" aria-hidden="true" />
+        <TechLogo name={s.technology} size={18} />
+        <span className="sc__name">
+          {s.technology}
+          {!s.inGoalRole && <span className="sc__sr"> (outside your Goal role)</span>}
+        </span>
+        <span className="sc__bar" aria-hidden="true">
+          {[1, 2, 3, 4].map((i) => (
+            <i key={i} className={i <= level ? 'is-on' : i === goal ? 'is-goal' : undefined} />
+          ))}
+        </span>
+        <span className={`sc__status sc__status--${status.tone}`}>{status.label}</span>
+      </summary>
+      <div className="sc__detail stack stack--sm">
+        {s.level ? (
+          <>
+            <LevelScale level={s.level} goal={s.goalLevel} />
+            <p className="small">
+              <span className="mono">{s.level}</span> · {s.confidence} confidence · {source}
+            </p>
+          </>
+        ) : (
+          <p className="small">Goal: {s.goalLevel}. Take a Drill to see your level.</p>
+        )}
+        {!s.inGoalRole && <p className="small">Outside your Goal role.</p>}
+        <div>
+          <button type="button" className="btn btn--secondary btn--sm" disabled={!!starting} onClick={() => onDrill(s.technology)}>
+            {starting === s.technology ? 'Preparing…' : s.level ? 'Drill again' : 'Start Drill'}
+          </button>
+        </div>
+      </div>
+    </details>
   )
 }
 
@@ -145,10 +197,10 @@ function DeleteAccount() {
   }
 
   return (
-    <details className="card stack stack--sm">
+    <details className="sc__danger stack stack--sm">
       <summary className="small">Delete my account</summary>
       <form className="stack stack--sm" onSubmit={remove}>
-        <p className="small">This permanently deletes your account, all your Drills, answers and results. It cannot be undone.</p>
+        <p className="small">This permanently deletes your account, all your Drills, answers and results. You cannot undo this.</p>
         <label className="field">
           <span className="label">Password</span>
           <input className="input" type="password" autoComplete="current-password" value={password}
