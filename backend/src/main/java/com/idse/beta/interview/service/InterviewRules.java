@@ -81,6 +81,11 @@ public final class InterviewRules {
         return topic;
     }
 
+    /** Whether a name passes the rule for a technology outside the catalog. */
+    static boolean isCustomName(String name) {
+        return CUSTOM_PATTERN.matcher(name).matches();
+    }
+
     /**
      * What the model gets for a candidate message: wrapped in tags that the prompt declares to be
      * data. Tags typed by the candidate are removed first, so an answer cannot close the wrapper

@@ -43,6 +43,10 @@ public class FakeLlm implements LlmClient {
     public final List<LlmRequest> requests = new ArrayList<>();
     public final Deque<String> interviewerReplies = new ArrayDeque<>();
     public final Deque<String> evaluatorReplies = new ArrayDeque<>();
+    /** A queued technology-check reply that makes the model unavailable. */
+    public static final String UNAVAILABLE = "(unavailable)";
+    /** Replies of the technology name check; by default every name is real, spelled as typed. */
+    public final Deque<String> technologyReplies = new ArrayDeque<>();
     /** Replies of the resume agent (claim extraction and verdicts), in call order. */
     public final Deque<String> resumeReplies = new ArrayDeque<>();
     /** How long the fake model says one call may take (see LlmClient.timeoutFor); tests raise it to test the request budget. */
@@ -54,6 +58,7 @@ public class FakeLlm implements LlmClient {
         evaluatorReplies.clear();
         resumeReplies.clear();
         timeout = java.time.Duration.ofSeconds(5);
+        technologyReplies.clear();
     }
 
     @Override
@@ -82,7 +87,7 @@ public class FakeLlm implements LlmClient {
     @Override
     public String chat(LlmRequest request) {
         Gate held = gate;
-        if (held != null && !request.messages().get(0).content().contains("You are the evaluator")) {
+        if (held != null && !request.messages().get(0).content().contains("You are the evaluator") && !isTechnologyCheck(request)) {
             gate = null;
             held.entered.countDown();
             try {
@@ -113,6 +118,15 @@ public class FakeLlm implements LlmClient {
         if (system.contains("You are the evaluator")) {
             return evaluatorReplies.isEmpty() ? VALID_RESULT : evaluatorReplies.poll();
         }
+        if (isTechnologyCheck(request)) {
+            // Names reaching the model passed the custom-name rule: no quotes or backslashes to escape.
+            String typed = request.messages().get(1).content().replaceAll("</?candidate_answer>", "");
+            String reply = technologyReplies.isEmpty() ? "{\"real\":true,\"name\":\"" + typed + "\",\"suggestion\":null}" : technologyReplies.poll();
+            if (UNAVAILABLE.equals(reply)) {
+                throw new com.idse.beta.llm.LlmUnavailableException("model down");
+            }
+            return reply;
+        }
         if (system.contains("You extract skill claims")) {
             return resumeReplies.isEmpty() ? VALID_CLAIMS : resumeReplies.poll();
         }
@@ -140,6 +154,15 @@ public class FakeLlm implements LlmClient {
         return "{\"claims\":[" + String.join(",", verdicts) + "]}";
     }
 
+    private static boolean isTechnologyCheck(LlmRequest r) {
+        return r.messages().get(0).content().contains("You check technology names");
+    }
+
+    /** Requests of the technology name check. */
+    public synchronized List<LlmRequest> technologyRequests() {
+        return requests.stream().filter(FakeLlm::isTechnologyCheck).toList();
+    }
+
     private static boolean isResume(LlmRequest r) {
         String system = r.messages().get(0).content();
         return system.contains("You extract skill claims") || system.contains("You are the resume evaluator");
@@ -155,7 +178,8 @@ public class FakeLlm implements LlmClient {
     }
 
     public synchronized List<LlmRequest> interviewerRequests() {
-        return requests.stream().filter(r -> !r.messages().get(0).content().contains("You are the evaluator") && !isResume(r)).toList();
+        return requests.stream().filter(r -> !r.messages().get(0).content().contains("You are the evaluator") && !isResume(r)
+                && !isTechnologyCheck(r)).toList();
     }
 
     @TestConfiguration

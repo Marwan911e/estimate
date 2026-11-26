@@ -56,11 +56,16 @@ public class SkillCardService {
      * @param goal       null until the user sets one
      * @param skills     the Goal role's technologies first, then other drilled ones
      * @param suggestion the suggested next Drill, or null. A suggestion only: the user may pick any technology.
-     * @param roles      one card per role of {@link Goal#ROLES}, in that order
+     * @param roles      one card per entry of {@link #CARDS}, in that order
      * @param profile    a short profile computed from the levels (see {@link ProfileSummary})
      */
     public record SkillCard(Goal goal, List<Skill> skills, String suggestion, List<RoleCard> roles, ProfileSummary profile) {
     }
+
+    /** AI tools are used in every role, so they get their own "AI" card after the Goal roles. */
+    static final String AI = "AI";
+    /** The cards shown, in order: one per Goal role, then AI. */
+    public static final List<String> CARDS = java.util.stream.Stream.concat(Goal.ROLES.stream(), java.util.stream.Stream.of(AI)).toList();
 
     private final AccountService accounts;
     private final EvaluationService evaluations;
@@ -80,7 +85,8 @@ public class SkillCardService {
         // Newest first, so the first result per technology is the current level.
         Map<String, List<DrillResult>> byTechnology = new LinkedHashMap<>();
         for (DrillResult r : evaluations.results(userId)) {
-            byTechnology.computeIfAbsent(r.technology(), t -> new ArrayList<>()).add(r);
+            // Catalog name, so a Drill typed as "claude code" before it was in the catalog lands on the right card.
+            byTechnology.computeIfAbsent(TopicCatalog.resolve(r.technology()).orElse(r.technology()), t -> new ArrayList<>()).add(r);
         }
 
         Map<String, VerifiedSkill> verified = new LinkedHashMap<>();
@@ -107,7 +113,7 @@ public class SkillCardService {
     private static List<RoleCard> roleCards(Goal goal, Map<String, List<DrillResult>> byTechnology, Map<String, VerifiedSkill> verified) {
         Map<String, List<TopicCatalog.Topic>> areas = TopicCatalog.byArea();
         List<RoleCard> roles = new ArrayList<>();
-        for (String role : Goal.ROLES) {
+        for (String role : CARDS) {
             List<Skill> skills = new ArrayList<>();
             for (TopicCatalog.Topic topic : areas.getOrDefault(role, List.of())) {
                 String t = topic.name();

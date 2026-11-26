@@ -24,6 +24,7 @@ public class ResumeClaimEntity {
 
     public enum Verdict {
         HOLDS_UP,
+        /** Only in reports evaluated before 2026-11-26; shown to the user as one of the other two. */
         PARTLY,
         NOT_SHOWN
     }

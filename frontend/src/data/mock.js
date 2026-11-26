@@ -15,7 +15,7 @@ export const roles = [
   { name: 'Frontend', desc: 'UI, frameworks, state, testing', techs: ['React', 'JavaScript', 'TypeScript', 'CSS', 'Jest', 'Next.js', 'Vite'] },
   { name: 'Backend', desc: 'APIs, databases, security', techs: ['Java', 'Spring Boot', 'Node.js', 'PostgreSQL', 'REST APIs', 'Docker'] },
   { name: 'DevOps', desc: 'Containers, CI/CD, cloud', techs: ['Docker', 'Kubernetes', 'GitLab CI', 'Terraform', 'AWS', 'Prometheus'] },
-  { name: 'Product Manager', desc: 'Discovery, roadmap, delivery', techs: ['Jira', 'Confluence', 'Notion', 'User interviews', 'Roadmapping', 'Product metrics'] },
+  { name: 'Product', desc: 'Discovery, roadmap, delivery', techs: ['Jira', 'Confluence', 'Notion', 'User interviews', 'Roadmapping', 'Product metrics'] },
 ]
 
 // What each level means for React (the grading rubric example from Confluence).

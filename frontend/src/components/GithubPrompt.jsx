@@ -3,6 +3,7 @@ import { useRouter } from '../router.jsx'
 import Thinking from './Thinking.jsx'
 import TechLogo from './TechLogo.jsx'
 import { CloseIcon } from './Icons.jsx'
+import { savePicks } from '../drillPicks.js'
 
 export const GITHUB_PROMPT_KEY = 'estimate:github-prompt'
 
@@ -33,7 +34,6 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // Shown once on Home after sign-up.
 export default function GithubPrompt() {
-  const { navigate } = useRouter()
   const [open, setOpen] = useState(() => {
     try {
       return sessionStorage.getItem(GITHUB_PROMPT_KEY) === '1'
@@ -41,7 +41,23 @@ export default function GithubPrompt() {
       return false
     }
   })
-  const [user, setUser] = useState('')
+
+  const close = () => {
+    try {
+      sessionStorage.removeItem(GITHUB_PROMPT_KEY)
+    } catch {
+      // nothing to clean up
+    }
+    setOpen(false)
+  }
+
+  return open ? <GithubDialog onClose={close} /> : null
+}
+
+// The GitHub analysis in a modal dialog: after sign-up on Home, or any time from the Skill Card.
+export function GithubDialog({ initialUser = '', onClose }) {
+  const { navigate } = useRouter()
+  const [user, setUser] = useState(initialUser)
   const [phase, setPhase] = useState('ask') // ask | reading | done
   const [step, setStep] = useState(0)
   const [found, setFound] = useState([])
@@ -50,17 +66,12 @@ export default function GithubPrompt() {
   const dialog = useRef(null)
 
   useEffect(() => {
-    if (open) dialog.current?.showModal()
-  }, [open])
+    dialog.current?.showModal()
+  }, [])
 
   const close = () => {
-    try {
-      sessionStorage.removeItem(GITHUB_PROMPT_KEY)
-    } catch {
-      // nothing to clean up
-    }
     dialog.current?.close()
-    setOpen(false)
+    onClose()
   }
 
   const analyze = async (e) => {
@@ -72,6 +83,7 @@ export default function GithubPrompt() {
     try {
       const [data] = await Promise.all([readGithub(user.trim()), wait(900)])
       setResult(data)
+      savePicks(data.techs.map(([t]) => t)) // New Drill starts with these selected
       setStep(1)
       // Reveal the technologies one by one, so the reading is visible.
       for (const [t] of data.techs.slice(0, 5)) {
@@ -87,8 +99,6 @@ export default function GithubPrompt() {
       setPhase('ask')
     }
   }
-
-  if (!open) return null
 
   const steps = [
     { label: result ? `${result.repos} public repositories found` : 'Reading public repositories', state: step > 0 ? 'done' : 'active' },
@@ -156,7 +166,7 @@ export default function GithubPrompt() {
             </h2>
             <p className="muted">
               {result.techs.length
-                ? 'A Drill confirms your level in each one.'
+                ? 'They are selected in your next Drill. A Drill confirms your level in each one.'
                 : 'Your public repositories use no language we have Drills for yet. Pick technologies yourself.'}
             </p>
           </div>

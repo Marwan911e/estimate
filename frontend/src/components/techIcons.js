@@ -20,12 +20,12 @@ export const LOGOS = {
   Testing: siJunit5,
   Jira: siJira, Confluence: siConfluence, Notion: siNotion, Figma: siFigma, Linear: siLinear, Miro: siMiro,
   Trello: siTrello, Asana: siAsana, 'Product analytics': siMixpanel,
-  ChatGPT: siOpenai, Claude: siClaude, 'GitHub Copilot': siGithubcopilot, Gemini: siGooglegemini, LangChain: siLangchain,
+  Codex: siOpenai, 'Claude Code': siClaude, 'GitHub Copilot': siGithubcopilot, Gemini: siGooglegemini, LangChain: siLangchain,
   Ollama: siOllama,
   Django: siDjango, Flask: siFlask, FastAPI: siFastapi, NestJS: siNestjs, Express: siExpress, Laravel: siLaravel,
   'Ruby on Rails': siRubyonrails, Svelte: siSvelte, 'Tailwind CSS': siTailwindcss, MySQL: siMysql, Redis: siRedis,
 }
 
 // Logos that are black (or near black) disappear on the dark theme; draw them in the text color.
-export const MONO = new Set(['Next.js', 'Rust', 'Kafka', 'GraphQL', 'AWS', 'Linux', 'Notion', 'Confluence', 'Miro', 'GitHub Copilot', 'LangChain', 'Ollama', 'ChatGPT', 'Django', 'Flask', 'Express'])
+export const MONO = new Set(['Next.js', 'Rust', 'Kafka', 'GraphQL', 'AWS', 'Linux', 'Notion', 'Confluence', 'Miro', 'GitHub Copilot', 'LangChain', 'Ollama', 'Codex', 'Django', 'Flask', 'Express'])
 

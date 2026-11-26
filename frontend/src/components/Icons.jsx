@@ -24,6 +24,21 @@ export const HexIcon = () => (
   </svg>
 )
 
+export const EyeIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...base}>
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+)
+
+export const EyeOffIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" {...base}>
+    <path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.7 3.6M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    <line x1="3" y1="3" x2="21" y2="21" />
+  </svg>
+)
+
 export const TargetIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" {...base}>
     <circle cx="12" cy="12" r="8" />
@@ -128,3 +143,15 @@ export const ClockIcon = ({ size = 13 }) => icon(size, <><circle cx="12" cy="12"
 export const ArrowUpRightIcon = ({ size = 18 }) => icon(size, <path d="M7 17 17 7M8 7h9v9" />)
 
 export const ChevronRightIcon = ({ size = 18 }) => icon(size, <path d="m9 6 6 6-6 6" />)
+
+export const ShareIcon = ({ size = 18 }) =>
+  icon(size, <><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></>)
+
+export const GithubIcon = ({ size = 18 }) =>
+  icon(size, <><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 3.5c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 10.5c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 18.38 9 19v3" /><path d="M9 18c-4.51 2-5-2-7-2" /></>)
+
+export const BracesIcon = ({ size = 18 }) =>
+  icon(size, <><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1" /><path d="M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1" /></>)
+
+export const DownloadIcon = ({ size = 18 }) =>
+  icon(size, <><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></>)

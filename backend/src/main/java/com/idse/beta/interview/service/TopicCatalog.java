@@ -72,30 +72,31 @@ public final class TopicCatalog {
             topic("Android", "Mobile", false),
             topic("iOS", "Mobile", false, "swift"),
             topic("Flutter", "Mobile", false, "dart"),
-            // Product Manager
-            topic("Jira", "Product Manager", true),
-            topic("Confluence", "Product Manager", true),
-            topic("Notion", "Product Manager", true),
-            topic("Agile & Scrum", "Product Manager", true, "agile", "scrum", "kanban", "sprints"),
-            topic("Roadmapping", "Product Manager", true, "product roadmaps", "roadmaps", "prioritization"),
-            topic("User research", "Product Manager", true, "user interviews", "discovery", "product discovery"),
-            topic("Design Thinking", "Product Manager", true, "design-thinking", "human-centered design", "human-centred design", "hcd"),
-            topic("Product analytics", "Product Manager", false, "analytics", "mixpanel", "amplitude", "kpis"),
-            topic("Figma", "Product Manager", false, "wireframes", "prototyping"),
-            topic("Linear", "Product Manager", false),
-            topic("Miro", "Product Manager", false),
-            topic("Trello", "Product Manager", false),
-            topic("Asana", "Product Manager", false),
-            // AI tools (offered for every role)
-            topic("ChatGPT", "AI tools", true, "openai", "gpt"),
-            topic("Claude", "AI tools", true, "anthropic"),
-            topic("GitHub Copilot", "AI tools", true, "copilot"),
-            topic("Prompt engineering", "AI tools", true, "prompting", "prompts"),
-            topic("Gemini", "AI tools", false, "google gemini"),
-            topic("LLM APIs", "AI tools", false, "llm", "llms", "openai api"),
-            topic("RAG", "AI tools", false, "retrieval augmented generation", "vector databases"),
-            topic("LangChain", "AI tools", false),
-            topic("Ollama", "AI tools", false, "local llms"),
+            // Product
+            topic("Jira", "Product", true),
+            topic("Confluence", "Product", true),
+            topic("Notion", "Product", true),
+            topic("Agile & Scrum", "Product", true, "agile", "scrum", "kanban", "sprints"),
+            topic("Roadmapping", "Product", true, "product roadmaps", "roadmaps", "prioritization"),
+            topic("User research", "Product", true, "user interviews", "discovery", "product discovery"),
+            topic("Design Thinking", "Product", true, "design-thinking", "human-centered design", "human-centred design", "hcd"),
+            topic("Product analytics", "Product", false, "analytics", "mixpanel", "amplitude", "kpis"),
+            topic("Figma", "Product", false, "wireframes", "prototyping"),
+            topic("Linear", "Product", false),
+            topic("Miro", "Product", false),
+            topic("Trello", "Product", false),
+            topic("Asana", "Product", false),
+            // AI (offered for every role)
+            topic("GitHub Copilot", "AI", true, "copilot"),
+            topic("Claude Code", "AI", true, "claude", "anthropic"),
+            topic("Codex", "AI", true, "openai codex", "codex cli", "chatgpt", "openai", "gpt"),
+            topic("Cursor", "AI", false, "cursor ide"),
+            topic("Prompt engineering", "AI", true, "prompting", "prompts"),
+            topic("Gemini", "AI", false, "google gemini"),
+            topic("LLM APIs", "AI", false, "llm", "llms", "openai api"),
+            topic("RAG", "AI", false, "retrieval augmented generation", "vector databases"),
+            topic("LangChain", "AI", false),
+            topic("Ollama", "AI", false, "local llms"),
             // Fundamentals
             topic("OOP", "Fundamentals", true, "object-oriented programming", "object oriented programming"),
             topic("Data structures", "Fundamentals", true),
@@ -140,6 +141,62 @@ public final class TopicCatalog {
         }
         Topic topic = LOOKUP.get(key(input));
         return Optional.ofNullable(topic).map(Topic::name);
+    }
+
+    /**
+     * The catalog topic whose name or alias the input is a likely typo of: Levenshtein distance at most 1 for
+     * inputs up to 4 characters, at most 2 for longer ones (the closest wins, ties go to the first in the catalog).
+     * Names under 3 characters are too short to tell a typo from another technology (F# is not C#).
+     */
+    public static Optional<String> closest(String input) {
+        if (input == null) {
+            return Optional.empty();
+        }
+        String typed = key(input);
+        if (typed.length() < 3) {
+            return Optional.empty();
+        }
+        int max = typed.length() <= 4 ? 1 : 2;
+        Topic best = null;
+        int bestDistance = max + 1;
+        for (Topic topic : TOPICS) {
+            for (String candidate : concat(topic.name(), topic.aliases())) {
+                String known = key(candidate);
+                if (known.length() < 3 || Math.abs(known.length() - typed.length()) >= bestDistance) {
+                    continue;
+                }
+                int d = distance(typed, known);
+                if (d < bestDistance) {
+                    best = topic;
+                    bestDistance = d;
+                }
+            }
+        }
+        return Optional.ofNullable(best).map(Topic::name);
+    }
+
+    private static List<String> concat(String name, List<String> aliases) {
+        var all = new java.util.ArrayList<String>(aliases);
+        all.add(0, name);
+        return all;
+    }
+
+    /** Levenshtein distance: the fewest single-character insertions, deletions and substitutions from a to b. */
+    static int distance(String a, String b) {
+        int[] prev = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) {
+            prev[j] = j;
+        }
+        for (int i = 1; i <= a.length(); i++) {
+            int[] cur = new int[b.length() + 1];
+            cur[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                int substitute = prev[j - 1] + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1);
+                cur[j] = Math.min(substitute, Math.min(prev[j], cur[j - 1]) + 1);
+            }
+            prev = cur;
+        }
+        return prev[b.length()];
     }
 
     private static Topic topic(String name, String area, boolean featured, String... aliases) {

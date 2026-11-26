@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { PICK_KEY } from '../components/LogoSphere.jsx'
 import { Link, useRouter } from '../router.jsx'
 import { useAuth } from '../auth.jsx'
-import { getSkillCard, getTopics, setGoal, startDrill } from '../api/client.js'
+import { checkTechnology, getSkillCard, getTopics, setGoal, startDrill } from '../api/client.js'
 import TechLogo from '../components/TechLogo.jsx'
+import { clearPicks, loadPicks } from '../drillPicks.js'
 
 // Small stroke icons for the option cards (24px grid, currentColor).
 const Glyph = ({ children }) => (
@@ -23,18 +24,19 @@ const ROLES = [
   { name: 'Frontend', desc: 'UI, frameworks, testing', icon: <Glyph><rect x="3" y="4" width="18" height="15" rx="2" /><path d="M3 9h18M9 9v10" /></Glyph> },
   { name: 'Backend', desc: 'APIs, databases, security', icon: <Glyph><ellipse cx="12" cy="5.5" rx="8" ry="2.5" /><path d="M4 5.5v6c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-6M4 11.5v6c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-6" /></Glyph> },
   { name: 'DevOps', desc: 'Containers, CI/CD, cloud', icon: <Glyph><path d="M12 12c-2-2.7-4-4-6-4a4 4 0 0 0 0 8c2 0 4-1.3 6-4Zm0 0c2 2.7 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.3-6 4Z" /></Glyph> },
-  { name: 'Product Manager', desc: 'Roadmaps, research, delivery', icon: <Glyph><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M8 7v8M12 7v4M16 7v10" /></Glyph> },
+  { name: 'Product', desc: 'Roadmaps, research, delivery', icon: <Glyph><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M8 7v8M12 7v4M16 7v10" /></Glyph> },
 ]
 const LEVELS = [
   { name: 'Junior', desc: 'Up to 2 years of work', icon: <Bars n={1} /> },
   { name: 'Mid-level', desc: 'Works alone on most tasks', icon: <Bars n={2} /> },
   { name: 'Senior', desc: 'Leads design and reviews', icon: <Bars n={3} /> },
 ]
-const AI_AREA = 'AI tools'
+const AI_AREA = 'AI'
 // One Drill per technology: 10 questions, about 15 min.
 export const QUESTIONS_PER_DRILL = 10
 export const MINUTES_PER_DRILL = 15
 export const QUEUE_KEY = 'estimate:drill-queue'
+const GUESS_DELAY_MS = 500 // pause after typing before the model guesses an unlisted name
 const keyOf = (text) => text.trim().replace(/\s+/g, ' ').toLowerCase()
 // A technology we do not list: same rule as the server (2 to 40 characters, a letter, letters, digits, spaces and . + # - /).
 const CUSTOM_NAME = /^(?=.*\p{L})[\p{L}\p{N} .+#/-]{2,40}$/u
@@ -47,17 +49,25 @@ export default function Goal() {
   const [role, setRole] = useState(account?.goal?.role ?? null)
   const [level, setLevel] = useState(account?.goal?.level ?? null)
   const [step, setStep] = useState(account?.goal ? 3 : 1)
-  // A technology picked on the landing sphere starts selected.
-  const [pick] = useState(() => {
+  // Technologies from the GitHub analysis, and one picked on the landing sphere, start selected.
+  const [picks] = useState(() => {
+    let sphere = null
     try {
-      const t = sessionStorage.getItem(PICK_KEY)
-      sessionStorage.removeItem(PICK_KEY)
-      return t
+      sphere = sessionStorage.getItem(PICK_KEY)
     } catch {
-      return null
+      // storage blocked: nothing picked on the sphere
     }
+    return loadPicks(sphere)
   })
-  const [techs, setTechs] = useState(pick ? [pick] : [])
+  const [techs, setTechs] = useState(picks)
+  useEffect(() => {
+    clearPicks()
+    try {
+      sessionStorage.removeItem(PICK_KEY)
+    } catch {
+      // storage blocked
+    }
+  }, [])
   const [areas, setAreas] = useState([])
   const [suggestion, setSuggestion] = useState(null)
   const [error, setError] = useState(null)
@@ -82,7 +92,8 @@ export default function Goal() {
     [areas],
   )
   const suggested = suggestion && role === account?.goal?.role && !popular.includes(suggestion) ? [suggestion] : []
-  const extra = techs.filter((t) => !popular.includes(t) && !suggested.includes(t))
+  // Every pick sits in "Your choices" and leaves the row it came from; un-picking puts it back there.
+  const notPicked = (names) => names.filter((t) => !techs.includes(t))
 
   const toggle = (name) => setTechs((list) => (list.includes(name) ? list.filter((t) => t !== name) : [...list, name]))
 
@@ -94,7 +105,7 @@ export default function Goal() {
   // Choosing an answer opens the next open question. The short pause lets the choice register visually.
   const advance = (to) => setTimeout(() => setStep(to), 180)
   const pickRole = (name) => {
-    if (name !== role) setTechs(pick ? [pick] : [])
+    if (name !== role) setTechs(picks)
     setRole(name)
     advance(level ? 3 : 2)
   }
@@ -152,20 +163,19 @@ export default function Goal() {
         </Step>
         <Step n={3} step={step} title="Which technologies?" label="Technology">
           <TechSearch topics={allTopics} techs={techs} onAdd={add} />
-          {suggested.length + extra.length > 0 && (
-            <>
-              <p className="small">{extra.length ? 'Your choices' : 'Suggested for you'}</p>
-              <TechRow names={[...suggested, ...extra]} techs={techs} onToggle={toggle} />
-            </>
-          )}
-          <p className="small">Popular for {role}</p>
-          <TechRow names={popular} techs={techs} onToggle={toggle} />
-          {aiTools.length > 0 && (
-            <>
-              <p className="small">AI tools</p>
-              <TechRow names={aiTools} techs={techs} onToggle={toggle} />
-            </>
-          )}
+          {[
+            ['Your choices', techs],
+            ['Suggested for you', notPicked(suggested)],
+            [`Popular for ${role}`, notPicked(popular)],
+            ['AI', notPicked(aiTools)],
+          ]
+            .filter(([, names]) => names.length)
+            .map(([title, names]) => (
+              <Fragment key={title}>
+                <p className="small">{title}</p>
+                <TechRow names={names} techs={techs} onToggle={toggle} />
+              </Fragment>
+            ))}
           <p className="small ndr__note">
             <InfoIcon /> Each technology adds about {MINUTES_PER_DRILL} min of questions.
           </p>
@@ -270,10 +280,17 @@ function TechRow({ names, techs, onToggle }) {
       {names.map((t) => {
         const on = techs.includes(t)
         return (
-          <button key={t} type="button" className="ndr__tech" aria-pressed={on} onClick={() => onToggle(t)}>
+          <button
+            key={t}
+            type="button"
+            className="ndr__tech"
+            aria-pressed={on}
+            aria-label={on ? `Remove ${t}` : undefined}
+            onClick={() => onToggle(t)}
+          >
             <TechLogo name={t} size={16} />
             {t}
-            {on && <CheckIcon />}
+            {on && <RemoveIcon />}
           </button>
         )
       })}
@@ -290,6 +307,11 @@ const ArrowLeft = () => (
 const ArrowRight = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" {...svg}>
     <path d="M5 12h14M12 5l7 7-7 7" />
+  </svg>
+)
+const RemoveIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" {...svg}>
+    <path d="M18 6 6 18M6 6l12 12" />
   </svg>
 )
 const CheckIcon = () => (
@@ -311,11 +333,14 @@ const InfoIcon = () => (
 )
 
 // Technology search: suggestions appear as you type (names and aliases, best matches first).
+// A near-miss of a listed name offers "Did you mean"; any other name is checked by the server before it is added.
 // Arrow keys move, Enter adds, Escape clears.
 function TechSearch({ topics, techs, onAdd }) {
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)
   const [focused, setFocused] = useState(false)
+  // The model's guess for a name that is not listed: { for, valid, name, suggestion } or { for, error }.
+  const [guess, setGuess] = useState(null)
   const query = keyOf(q)
   const matches = useMemo(() => {
     if (!query) return []
@@ -333,15 +358,34 @@ function TechSearch({ topics, techs, onAdd }) {
   // Offer the typed name as its own technology unless it is a listed name or alias.
   const typed = q.trim().replace(/ +/g, ' ')
   const exact = topics.some((t) => [t.name, ...t.aliases].some((n) => keyOf(n) === query))
-  const custom = !exact && CUSTOM_NAME.test(typed) ? { name: typed, custom: true } : null
-  const options = custom ? [...matches, custom] : matches
+  // Not listed: after a short pause the server checks the name (the model guesses typos and abbreviations,
+  // "kfk" → Kafka) and offers its guess; gibberish shows nothing to add.
+  const unknown = !exact && !matches.length && CUSTOM_NAME.test(typed) ? typed : null
+  useEffect(() => {
+    if (!unknown) return
+    let live = true
+    const timer = setTimeout(() => {
+      checkTechnology(unknown)
+        .then((r) => live && setGuess({ for: unknown, ...r }))
+        .catch((e) => live && setGuess({ for: unknown, error: e.message }))
+    }, GUESS_DELAY_MS)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [unknown])
+  const found = guess?.for === unknown ? guess : null
+  const pick = found && !found.error && (found.valid ? found.name : found.suggestion)
+  const guessed = pick ? [{ name: pick, area: 'Not listed', guessed: keyOf(pick) !== query }] : []
+  const options = unknown ? guessed : matches
   const open = focused && query.length > 0
 
-  const choose = (t) => {
-    onAdd(t.name)
+  const addName = (name) => {
+    onAdd(name)
     setQ('')
     setActive(0)
   }
+  const choose = (t) => addName(t.name)
   const onKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
@@ -385,7 +429,11 @@ function TechSearch({ topics, techs, onAdd }) {
         <ul className="ndr__menu" id="tech-results" role="listbox" aria-label="Technologies">
           {options.length === 0 && (
             <li className="ndr__menu-empty">
-              No technology matches “{q.trim()}”. Names use letters, digits, spaces and . + # - /
+              {!unknown
+                ? `No technology matches “${q.trim()}”. Names use letters, digits, spaces and . + # - /`
+                : !found
+                  ? `Looking up “${typed}”…`
+                  : (found.error ?? `Nothing found for “${typed}”. Check the spelling.`)}
             </li>
           )}
           {options.map((t, i) => {
@@ -402,8 +450,8 @@ function TechSearch({ topics, techs, onAdd }) {
                 onClick={() => choose(t)}
               >
                 <TechLogo name={t.name} size={18} />
-                <span className="ndr__menu-name">{t.custom ? `Add “${t.name}”` : t.name}</span>
-                <span className="ndr__menu-area">{added ? 'Added' : t.custom ? 'Not listed' : t.area}</span>
+                <span className="ndr__menu-name">{t.guessed ? `Did you mean “${t.name}”?` : t.name}</span>
+                <span className="ndr__menu-area">{added ? 'Added' : t.area}</span>
               </li>
             )
           })}

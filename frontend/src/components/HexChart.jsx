@@ -2,7 +2,8 @@ import { LEVELS } from '../data/mock.js'
 
 // Skill Card radar: one sector per skill (six by default), the current level as filled
 // sectors, the Goal as a dashed orange outline. A skill that is not assessed is drawn
-// grey across the whole sector, never as zero. Levels run 1..4 (fractions allowed).
+// grey across the whole sector, never as zero. An axis with no name (fewer technologies than axes) stays blank.
+// Levels run 1..4 (fractions allowed).
 
 const CX = 150
 const CY = 150
@@ -63,7 +64,9 @@ export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, 
 
       {!empty &&
         // the hovered sector is drawn last, so it grows over its neighbours
-        order(n, hovered).map((i) => {
+        order(n, hovered)
+          .filter((i) => skills[i].name)
+          .map((i) => {
           const s = skills[i]
           const assessed = s.level > 0
           const on = selected === i || hovered === i
@@ -93,6 +96,7 @@ export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, 
       )}
 
       {skills.map((s, i) => {
+        if (!s.name) return null
         const l = label(i, n)
         return (
           <text
@@ -114,6 +118,7 @@ export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, 
 
       {onSelect &&
         skills.map((s, i) => {
+          if (!s.name) return null
           const [x, y] = point(i, s.level > 0 && !empty ? (R * s.level) / 4 : R, n)
           return (
             <g
@@ -144,21 +149,3 @@ export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, 
   )
 }
 
-export function HexLegend() {
-  return (
-    <div className="legend">
-      <span>
-        <i className="sw-current" aria-hidden="true" />
-        Current level
-      </span>
-      <span>
-        <i className="sw-goal" aria-hidden="true" />
-        Goal
-      </span>
-      <span>
-        <i className="sw-empty" aria-hidden="true" />
-        Not assessed yet (not zero)
-      </span>
-    </div>
-  )
-}

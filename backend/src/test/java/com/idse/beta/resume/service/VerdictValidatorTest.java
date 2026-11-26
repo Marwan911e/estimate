@@ -40,21 +40,21 @@ class VerdictValidatorTest {
 
         assertThat(VerdictValidator.problems(List.of(verdict(1, "HOLDS_UP", "Junior", 1)), claims))
                 .anyMatch(p -> p.contains("claim 2"));
-        assertThat(VerdictValidator.problems(List.of(verdict(1, "HOLDS_UP", "Junior", 1), verdict(1, "PARTLY", "Junior", 1),
-                verdict(2, "PARTLY", "Junior", 1)), claims)).anyMatch(p -> p.contains("more than once"));
+        assertThat(VerdictValidator.problems(List.of(verdict(1, "HOLDS_UP", "Junior", 1), verdict(1, "NOT_SHOWN", "Junior"),
+                verdict(2, "HOLDS_UP", "Junior", 1)), claims)).anyMatch(p -> p.contains("more than once"));
         assertThat(VerdictValidator.problems(List.of(verdict(1, "HOLDS_UP", "Junior", 1), verdict(2, "HOLDS_UP", "Junior", 1),
                 verdict(3, "HOLDS_UP", "Junior", 1)), claims)).anyMatch(p -> p.contains("unknown claim 3"));
     }
 
     @Test
-    void holdsUpAndPartlyMustCiteAnAnsweredQuestion() {
+    void holdsUpMustCiteAnAnsweredQuestion() {
         var claims = List.of(claim(1, "answer", ""));
 
         assertThat(VerdictValidator.problems(List.of(verdict(1, "HOLDS_UP", "Mid-level")), claims))
                 .anyMatch(p -> p.contains("cite"));
-        assertThat(VerdictValidator.problems(List.of(verdict(1, "PARTLY", "Junior", 2)), claims))
+        assertThat(VerdictValidator.problems(List.of(verdict(1, "HOLDS_UP", "Junior", 2)), claims))
                 .anyMatch(p -> p.contains("skipped"));
-        assertThat(VerdictValidator.problems(List.of(verdict(1, "PARTLY", "Junior", 7)), claims))
+        assertThat(VerdictValidator.problems(List.of(verdict(1, "HOLDS_UP", "Junior", 7)), claims))
                 .anyMatch(p -> p.contains("question 7"));
     }
 
@@ -73,12 +73,20 @@ class VerdictValidatorTest {
 
         assertThat(VerdictValidator.problems(List.of(verdict(1, "MAYBE", "Junior", 1)), claims))
                 .anyMatch(p -> p.contains("verdict"));
-        assertThat(VerdictValidator.problems(List.of(verdict(1, "PARTLY", "Guru", 1)), claims))
+        assertThat(VerdictValidator.problems(List.of(verdict(1, "HOLDS_UP", "Guru", 1)), claims))
                 .anyMatch(p -> p.contains("assessedLevel"));
         assertThat(VerdictValidator.problems(List.of(verdict(1, "NOT_SHOWN", "Senior")), claims))
                 .anyMatch(p -> p.contains("at most Junior"));
         assertThat(VerdictValidator.problems(List.of(verdict(1, "HOLDS_UP", "Beginner", 1)), claims))
                 .anyMatch(p -> p.contains("Beginner"));
+    }
+
+    @Test
+    void thereIsNoMiddleVerdict() {
+        var claims = List.of(claim(1, "a", "b"));
+
+        assertThat(VerdictValidator.problems(List.of(verdict(1, "PARTLY", "Junior", 1)), claims))
+                .anyMatch(p -> p.contains("verdict must be one of [HOLDS_UP, NOT_SHOWN]"));
     }
 
     @Test

@@ -19,9 +19,9 @@ export function ThemeToggle({ className = 'theme-toggle' }) {
       className={className}
       onClick={toggleTheme}
       aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
+      title={dark ? 'Light mode' : 'Dark mode'}
     >
       {dark ? <SunIcon /> : <MoonIcon />}
-      <span className="theme-toggle__label">{dark ? 'Light mode' : 'Dark mode'}</span>
     </button>
   )
 }
@@ -35,7 +35,7 @@ function Logo() {
   )
 }
 
-function Account() {
+function Account({ children }) {
   const { account, signOut } = useAuth()
   if (!account) return null
   return (
@@ -44,6 +44,7 @@ function Account() {
         {account.username.slice(0, 2).toUpperCase()}
       </span>
       <span className="account__name">{account.username}</span>
+      {children}
       <button type="button" className="icon-btn icon-btn--sm" onClick={signOut} aria-label="Log out" title="Log out">
         <LogOutIcon />
       </button>
@@ -68,8 +69,9 @@ export function AppLayout({ children }) {
           </nav>
         </div>
         <div className="sidebar__bottom">
-          <ThemeToggle className="side-nav__item" />
-          <Account />
+          <Account>
+            <ThemeToggle className="icon-btn icon-btn--sm" />
+          </Account>
         </div>
       </aside>
       <header className="mobile-top">

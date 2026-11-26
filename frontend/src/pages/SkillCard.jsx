@@ -1,20 +1,16 @@
 import { useEffect, useState } from 'react'
-import { useRouter } from '../router.jsx'
-import { deleteAccount, getEvaluation, getSkillCard, startDrill } from '../api/client.js'
+import { Link, useRouter } from '../router.jsx'
+import { deleteAccount, getSkillCard, startDrill } from '../api/client.js'
 import { useAuth } from '../auth.jsx'
 import HexChart from '../components/HexChart.jsx'
 import TechLogo from '../components/TechLogo.jsx'
 import ProfileSummary from '../components/ProfileSummary.jsx'
 import ShareDialog from '../components/ShareDialog.jsx'
-
-// Backend levels on the chart's four rings (Beginner .. Senior). "+" sits halfway to the next step.
-const RING = { Beginner: 1, Junior: 2, 'Junior+': 2.5, 'Mid-level': 3, 'Mid-level+': 3.5, Senior: 4 }
-const MAX_AXES = 8
+import { GithubDialog } from '../components/GithubPrompt.jsx'
+import { RING, strongestAxes } from '../skillAxes.js'
+import { GithubIcon, ShareIcon } from '../components/Icons.jsx'
 
 const assessedIn = (role) => role.skills.filter((s) => s.level)
-const strongest = (skills) => skills.reduce((best, s) => ((RING[s.level] ?? 0) > (RING[best?.level] ?? 0) ? s : best), null)
-// Chart labels sit outside the chart; long custom names are clipped there (the list shows them in full).
-const clip = (t) => (t.length > 18 ? `${t.slice(0, 17).trimEnd()}…` : t)
 const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
 const date = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -32,7 +28,7 @@ function startRole(card) {
 
 // The Skill Card (PDR-003) describes the user: their level in each technology, one card per role.
 // Chart and list are linked: selecting a technology in either shows its details.
-// Grey = not assessed yet, not zero.
+// The chart shows the strongest five assessed; the list also shows the ones to try.
 export default function SkillCard() {
   const { navigate } = useRouter()
   const [card, setCard] = useState(null)
@@ -42,6 +38,8 @@ export default function SkillCard() {
   const [error, setError] = useState(null)
   const [starting, setStarting] = useState(null)
   const [sharing, setSharing] = useState(false)
+  const [github, setGithub] = useState(false)
+  const { account } = useAuth()
 
   useEffect(() => {
     getSkillCard()
@@ -78,9 +76,11 @@ export default function SkillCard() {
 
   const roles = rolesOf(card)
   const current = roles.find((r) => r.role === role) ?? roles[0]
-  const skills = current.skills.slice(0, MAX_AXES) // ponytail: the chart shows 8 axes; the list shows all
+  // The chart: assessed technologies strongest first, then not-assessed ones (empty, still hoverable).
+  const axes = strongestAxes(current.skills)
+  const axisOf = (s) => axes.findIndex((a) => a.name && a.name === s?.technology)
   const assessed = assessedIn(current)
-  const best = strongest(assessed)
+  const best = axes[0].level ? current.skills.find((s) => s.technology === axes[0].name) : null
   const empty = assessed.length === 0
   const active = current.skills.find((s) => s.technology === selected) ?? best ?? current.skills[0] // pinned by click
   const shown = current.skills.find((s) => s.technology === hovered) ?? active
@@ -90,7 +90,6 @@ export default function SkillCard() {
     onFocus: () => setHovered(s.technology),
     onBlur: () => setHovered(null),
   })
-  const axes = skills.map((s) => ({ name: s.technology, short: clip(s.technology), level: RING[s.level] ?? 0, label: s.level }))
   const total = current.skills.length
 
   const switchRole = (r) => {
@@ -105,8 +104,13 @@ export default function SkillCard() {
         <div className="stack stack--xs">
           <div className="sc__title">
             <h1 className="h1">Skill Card</h1>
-            <button type="button" className="btn btn--secondary btn--sm" onClick={() => setSharing(true)}>
-              Share
+            <button type="button" className="btn btn--secondary btn--icon" onClick={() => setSharing(true)}
+              aria-label="Share" title="Share">
+              <ShareIcon />
+            </button>
+            <button type="button" className="btn btn--secondary btn--icon" onClick={() => setGithub(true)}
+              aria-label="Analyze GitHub" title="Analyze GitHub">
+              <GithubIcon />
             </button>
           </div>
           <p className="sc__lede">
@@ -149,6 +153,7 @@ export default function SkillCard() {
       </header>
 
       {sharing && <ShareDialog onClose={() => setSharing(false)} />}
+      {github && <GithubDialog initialUser={account?.github ?? ''} onClose={() => setGithub(false)} />}
 
       <ProfileSummary profile={card.profile} />
 
@@ -158,20 +163,19 @@ export default function SkillCard() {
         </p>
       )}
 
-      {/* Card under the chart, list on the right: a preview that changes the card's height never moves the row under the pointer. */}
+      {/* Chart and list side by side, the selected technology's card full width below them:
+          a preview that changes the card's height never moves the row under the pointer. */}
       <div className="sc__columns">
         <div className="sc__main">
           <section className="sc__chart stack stack--sm" aria-label={`${current.role} chart`} key={current.role}>
-            {axes.length >= 3 && (
-              <HexChart
-                skills={axes}
-                empty={empty}
-                selected={skills.indexOf(active)}
-                hovered={hovered ? skills.indexOf(shown) : -1}
-                onSelect={(i) => setSelected(skills[i].technology)}
-                onHover={(i) => setHovered(i < 0 ? null : skills[i].technology)}
-              />
-            )}
+            <HexChart
+              skills={axes}
+              empty={empty}
+              selected={axisOf(active)}
+              hovered={hovered ? axisOf(shown) : -1}
+              onSelect={(i) => setSelected(axes[i].name)}
+              onHover={(i) => setHovered(i < 0 ? null : axes[i].name)}
+            />
             {empty ? (
               <div className="sc__empty stack stack--sm">
                 <p className="small">No {current.role} technology assessed yet. Each Drill fills in one side of the chart.</p>
@@ -194,8 +198,6 @@ export default function SkillCard() {
               </div>
             )}
           </section>
-
-          {shown && <SkillDetail skill={shown} starting={starting} onDrill={drill} />}
         </div>
 
         <div className="sc__side">
@@ -238,6 +240,8 @@ export default function SkillCard() {
         </div>
       </div>
 
+      {shown && <SkillDetail skill={shown} starting={starting} onDrill={drill} />}
+
       <DeleteAccount />
     </div>
   )
@@ -254,51 +258,32 @@ function LevelBar({ level }) {
   )
 }
 
-// The selected technology: level, confidence, Drills, last assessed, and the latest Drill's top strength and gap.
-// Hover previews switch the card often, so each Drill's finding is fetched once per page visit.
-const findings = new Map()
-
+// The selected technology: level, confidence, Drills, last assessed, and a link to the latest Drill's result.
 function SkillDetail({ skill: s, starting, onDrill }) {
   const id = s.lastSessionId
-  const [, loaded] = useState(0)
 
-  useEffect(() => {
-    if (!id || findings.has(id)) return
-    let live = true
-    getEvaluation(id)
-      .then((v) => {
-        if (!v.result) return
-        findings.set(id, { strength: v.result.strengths?.[0]?.text, gap: v.result.gaps?.[0]?.text })
-        if (live) loaded((n) => n + 1)
-      })
-      .catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [id])
-
-  const finding = id ? findings.get(id) : null
-
-  const facts = s.level && [
+  // The same rows for every technology, so hovering the chart never changes the card's height (a height change
+  // near the page bottom scrolls the page, moves the chart under the pointer and makes the hover flicker).
+  const facts = [
     ['Confidence', s.confidence ? cap(s.confidence) : '–'],
     ['Drills', s.source === 'RESUME' ? 'CV check' : s.drills],
-    ['Last assessed', s.lastDrill ? date(s.lastDrill) : '–'],
+    ['Last assessed', s.lastDrill ? date(s.lastDrill) : 'Not yet'],
   ]
 
   return (
     <section className="sc__detail" aria-live="polite" aria-label={`${s.technology} details`}>
-      <div className="sc__detail-head">
-        <span className="sc__detail-logo">
-          <TechLogo name={s.technology} size={28} />
-        </span>
-        <div className="sc__detail-title">
-          <h2 className="sc__detail-name">{s.technology}</h2>
-          <p className={`sc__detail-level${s.level ? '' : ' sc__muted'}`}>{s.level ?? 'Not assessed'}</p>
+      <div className="sc__detail-main">
+        <div className="sc__detail-head">
+          <span className="sc__detail-logo">
+            <TechLogo name={s.technology} size={28} />
+          </span>
+          <div className="sc__detail-title">
+            <h2 className="sc__detail-name">{s.technology}</h2>
+            <p className={`sc__detail-level${s.level ? '' : ' sc__muted'}`}>{s.level ?? 'Not assessed'}</p>
+          </div>
+          <LevelBar level={s.level} />
         </div>
-        <LevelBar level={s.level} />
-      </div>
 
-      {facts ? (
         <dl className="sc__facts">
           {facts.map(([k, v]) => (
             <div key={k}>
@@ -307,32 +292,19 @@ function SkillDetail({ skill: s, starting, onDrill }) {
             </div>
           ))}
         </dl>
-      ) : (
-        <p className="small sc__detail-hint">Take a Drill to see your level.</p>
-      )}
 
-      {(finding?.strength || finding?.gap) && (
-        <ul className="sc__findings">
-          {finding.strength && (
-            <li className="sc__finding sc__finding--ok">
-              <span className="sc__finding-tag">Strength</span>
-              <span>{finding.strength}</span>
-            </li>
+        <div className="sc__actions">
+          <button type="button" className="btn btn--primary" disabled={!!starting} onClick={() => onDrill(s.technology)}>
+            {starting === s.technology ? 'Preparing…' : s.level ? 'Drill again' : 'Start Drill'}
+          </button>
+          {id && (
+            <Link to={`/result/${id}`} className="btn btn--secondary">
+              View result
+            </Link>
           )}
-          {finding.gap && (
-            <li className="sc__finding sc__finding--gap">
-              <span className="sc__finding-tag">Gap</span>
-              <span>{finding.gap}</span>
-            </li>
-          )}
-        </ul>
-      )}
-
-      <div className="sc__actions">
-        <button type="button" className="btn btn--primary btn--sm" disabled={!!starting} onClick={() => onDrill(s.technology)}>
-          {starting === s.technology ? 'Preparing…' : s.level ? 'Drill again' : 'Start Drill'}
-        </button>
+        </div>
       </div>
+
     </section>
   )
 }

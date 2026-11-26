@@ -32,7 +32,8 @@ class SkillCardServiceTest {
 
         var card = skillCards.card(user);
 
-        assertThat(card.roles()).extracting(RoleCard::role).containsExactlyElementsOf(Goal.ROLES);
+        assertThat(card.roles()).extracting(RoleCard::role).containsExactlyElementsOf(SkillCardService.CARDS);
+        assertThat(card.roles().get(card.roles().size() - 1).skills()).extracting(Skill::technology).contains("Claude Code", "Codex");
         RoleCard frontend = card.roles().get(0);
         assertThat(frontend.skills()).extracting(Skill::technology)
                 .containsExactly("JavaScript", "TypeScript", "React", "HTML & CSS");

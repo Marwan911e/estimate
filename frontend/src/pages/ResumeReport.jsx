@@ -34,7 +34,6 @@ const store = (key, value) => {
 
 const VERDICT = {
   HOLDS_UP: { label: 'Confirmed', tone: 'ok' },
-  PARTLY: { label: 'Partly', tone: 'partly' },
   NOT_SHOWN: { label: 'Not confirmed', tone: 'goal' },
 }
 
@@ -230,7 +229,7 @@ export default function ResumeReport() {
   }
 
   return (
-    <div className={view === 'list' || view === 'result' ? 'rp' : 'rp rp--narrow'}>
+    <div className={view === 'list' || view === 'result' ? 'rp' : view === 'answer' ? 'rp rp--chat' : 'rp rp--narrow'}>
       {view !== 'reading' && (
         <Back onClick={view === 'list' ? undefined : toList}>{view === 'list' ? 'Home' : 'Resume Reports'}</Back>
       )}

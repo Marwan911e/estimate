@@ -10,6 +10,11 @@
 .rp--narrow {
   max-width: 640px;
 }
+/* The questions: the Drill's column (760px), in the middle of the space next to the sidebar. */
+.rp--chat {
+  max-width: 760px;
+  margin-inline: auto;
+}
 
 .rp-back {
   display: inline-flex;
@@ -208,9 +213,6 @@
 }
 .rp-verdict.is-goal {
   color: var(--goal);
-}
-.rp-verdict.is-partly {
-  color: var(--text-2);
 }
 
 /* Stepper: Upload, Assessment, Report. */

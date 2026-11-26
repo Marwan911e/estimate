@@ -86,10 +86,16 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-  align-items: start;
+  /* Next Drill and Recent activity share one height. */
+  align-items: stretch;
 }
 .home-grid > :only-child {
   grid-column: 1 / -1;
+}
+
+.home-next-card__start {
+  margin-top: auto;
+  align-self: stretch;
 }
 
 .home-next {
