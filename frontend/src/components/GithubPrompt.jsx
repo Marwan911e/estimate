@@ -3,6 +3,7 @@ import { useRouter } from '../router.jsx'
 import Thinking from './Thinking.jsx'
 import TechLogo from './TechLogo.jsx'
 import { CloseIcon } from './Icons.jsx'
+import { savePicks } from '../drillPicks.js'
 
 export const GITHUB_PROMPT_KEY = 'estimate:github-prompt'
 
@@ -82,6 +83,7 @@ export function GithubDialog({ initialUser = '', onClose }) {
     try {
       const [data] = await Promise.all([readGithub(user.trim()), wait(900)])
       setResult(data)
+      savePicks(data.techs.map(([t]) => t)) // New Drill starts with these selected
       setStep(1)
       // Reveal the technologies one by one, so the reading is visible.
       for (const [t] of data.techs.slice(0, 5)) {
@@ -164,7 +166,7 @@ export function GithubDialog({ initialUser = '', onClose }) {
             </h2>
             <p className="muted">
               {result.techs.length
-                ? 'A Drill confirms your level in each one.'
+                ? 'They are selected in your next Drill. A Drill confirms your level in each one.'
                 : 'Your public repositories use no language we have Drills for yet. Pick technologies yourself.'}
             </p>
           </div>

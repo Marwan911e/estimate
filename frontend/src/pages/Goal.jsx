@@ -4,6 +4,7 @@ import { Link, useRouter } from '../router.jsx'
 import { useAuth } from '../auth.jsx'
 import { checkTechnology, getSkillCard, getTopics, setGoal, startDrill } from '../api/client.js'
 import TechLogo from '../components/TechLogo.jsx'
+import { clearPicks, loadPicks } from '../drillPicks.js'
 
 // Small stroke icons for the option cards (24px grid, currentColor).
 const Glyph = ({ children }) => (
@@ -48,17 +49,25 @@ export default function Goal() {
   const [role, setRole] = useState(account?.goal?.role ?? null)
   const [level, setLevel] = useState(account?.goal?.level ?? null)
   const [step, setStep] = useState(account?.goal ? 3 : 1)
-  // A technology picked on the landing sphere starts selected.
-  const [pick] = useState(() => {
+  // Technologies from the GitHub analysis, and one picked on the landing sphere, start selected.
+  const [picks] = useState(() => {
+    let sphere = null
     try {
-      const t = sessionStorage.getItem(PICK_KEY)
-      sessionStorage.removeItem(PICK_KEY)
-      return t
+      sphere = sessionStorage.getItem(PICK_KEY)
     } catch {
-      return null
+      // storage blocked: nothing picked on the sphere
     }
+    return loadPicks(sphere)
   })
-  const [techs, setTechs] = useState(pick ? [pick] : [])
+  const [techs, setTechs] = useState(picks)
+  useEffect(() => {
+    clearPicks()
+    try {
+      sessionStorage.removeItem(PICK_KEY)
+    } catch {
+      // storage blocked
+    }
+  }, [])
   const [areas, setAreas] = useState([])
   const [suggestion, setSuggestion] = useState(null)
   const [error, setError] = useState(null)
@@ -96,7 +105,7 @@ export default function Goal() {
   // Choosing an answer opens the next open question. The short pause lets the choice register visually.
   const advance = (to) => setTimeout(() => setStep(to), 180)
   const pickRole = (name) => {
-    if (name !== role) setTechs(pick ? [pick] : [])
+    if (name !== role) setTechs(picks)
     setRole(name)
     advance(level ? 3 : 2)
   }
