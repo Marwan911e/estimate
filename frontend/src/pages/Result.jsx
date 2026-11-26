@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useRouter } from '../router.jsx'
 import { currentDrill, getEvaluation, retryEvaluation, startDrill } from '../api/client.js'
+import Confetti from '../components/Confetti.jsx'
 import LevelScale from '../components/LevelScale.jsx'
 import TechLogo from '../components/TechLogo.jsx'
 import Thinking from '../components/Thinking.jsx'
@@ -146,9 +147,11 @@ export default function Result() {
   )
   const answerTo = (n) => drill.messages.find((m) => m.role === 'user' && m.counted && m.questionNumber === n)
   const cited = (items, n) => items?.some((f) => f.question === n)
+  const verdict = goalVerdict(r.level, r.goalLevel)
 
   return (
     <div className="row res">
+      <Confetti key={drill.id} id={`drill:${drill.id}`} big={verdict?.reached} />
       <div className="col-main stack stack--lg">
         <section className="stack stack--sm">
           <p className="kicker mono">Drill result · {drill.questionCount} questions</p>
@@ -156,6 +159,7 @@ export default function Result() {
             <TechLogo name={r.technology} size={28} />
             {r.technology}: {r.level}
           </h1>
+          {verdict && <p className={`res__verdict res__verdict--${verdict.reached ? 'ok' : 'goal'}`}>{verdict.text}</p>}
           <p className="lead">
             Goal: <strong className="goal-text">{r.goalLevel}</strong> · Confidence: {r.confidence}
           </p>
@@ -251,6 +255,23 @@ export default function Result() {
       </aside>
     </div>
   )
+}
+
+// All levels, lowest first, as in the backend's Goal.LEVELS. "+" means between two levels.
+const LEVELS = ['Beginner', 'Junior', 'Junior+', 'Mid-level', 'Mid-level+', 'Senior']
+
+// One plain sentence comparing the measured level with the Goal, or null for an unknown level.
+// Steps count whole levels (Junior → Mid-level is one step); a "+" level one step short is "almost there".
+function goalVerdict(level, goal) {
+  const you = LEVELS.indexOf(level)
+  const target = LEVELS.indexOf(goal)
+  if (you < 0 || target < 0) return null
+  if (you === target) return { reached: true, text: `You reached your Goal: ${goal}.` }
+  if (you > target) return { reached: true, text: `You are ${level}. Your Goal was ${goal}: you passed it.` }
+  const whole = (l) => LEVELS.filter((x) => !x.endsWith('+')).indexOf(l.replace(/\+$/, ''))
+  const steps = whole(goal) - whole(level)
+  const togo = steps <= 1 ? (level.endsWith('+') ? 'almost there' : 'one step to go') : `${steps} steps to go`
+  return { reached: false, text: `You are ${level}. Your Goal is ${goal}: ${togo}.` }
 }
 
 // Opens the question's row in the list and scrolls to it.

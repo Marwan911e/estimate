@@ -1,4 +1,4 @@
-/* Design v3: Skill Card (frames ORv21 web, c1ELTW mobile). */
+/* Skill Card: the user's level per technology, one card per role. Chart and list are linked. */
 
 .sc__header {
   display: flex;
@@ -7,91 +7,209 @@
   justify-content: space-between;
   gap: 16px;
 }
-.sc__goal {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.sc__lede {
   font-size: 14px;
   color: var(--text-3);
 }
-.sc__dot {
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--goal);
+.sc__lede strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Role switcher: a segmented control, 2 x 2 on phones. */
+.sc__roles {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--muted-bg);
+}
+.sc__role {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.sc__role:hover {
+  color: var(--text);
+}
+.sc__role[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px var(--line);
+}
+.sc__role:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sc__role-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .sc__columns {
   display: grid;
-  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
   gap: 48px;
   align-items: start;
 }
-.sc__columns > :only-child {
-  grid-column: 1 / -1;
+.sc__chart {
+  animation: sc-fade 0.24s ease-out;
 }
 .sc__chart .legend {
   justify-content: center;
   font-size: 12px;
   color: var(--text-3);
 }
-
-/* Technology rows */
-.sc__row {
-  border-bottom: 1px solid var(--line);
+.sc__empty {
+  text-align: center;
+  align-items: center;
 }
-.sc__summary {
+
+/* Chart points (HexChart with onSelect) */
+.hex-chart--interactive .hex-chart__hit {
+  cursor: pointer;
+  outline: none;
+}
+.hex-chart__dot {
+  fill: var(--surface);
+  stroke: var(--chart-empty-line);
+  stroke-width: 1.5;
+  transition: r 0.15s ease, fill 0.15s ease, stroke 0.15s ease;
+}
+.hex-chart__hit:hover .hex-chart__dot {
+  stroke: var(--accent-border);
+}
+.hex-chart__hit.is-selected .hex-chart__dot {
+  r: 7px;
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.hex-chart__hit:focus-visible .hex-chart__dot {
+  stroke: var(--accent-border);
+  stroke-width: 3;
+}
+.hex-chart--interactive polygon {
+  transition: fill-opacity 0.15s ease, stroke 0.15s ease;
+}
+
+/* Selected technology */
+.sc__detail {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  animation: sc-fade 0.2s ease-out;
+}
+.sc__detail-head {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 4px;
-  cursor: pointer;
-  list-style: none;
-  border-radius: 8px;
 }
-.sc__summary::-webkit-details-marker {
-  display: none;
+.sc__detail-level {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--accent-text);
 }
-.sc__summary:hover .sc__name,
-.sc__row[open] .sc__name {
+.sc__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.sc__facts dt {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.sc__facts dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--text);
 }
-.sc__summary:focus-visible {
+.sc__finding {
+  color: var(--text-2);
+}
+.sc__tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.sc__tag--ok {
+  background: var(--ok-soft);
+  color: var(--ok-text);
+}
+.sc__tag--gap {
+  background: var(--goal-soft);
+  color: var(--goal-soft-text);
+}
+
+/* Technology list */
+.sc__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sc__list li {
+  border-bottom: 1px solid var(--line);
+}
+.sc__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 96px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.sc__row:hover {
+  background: var(--surface-alt);
+}
+.sc__row[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+.sc__row:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.sc__chevron {
-  width: 7px;
-  height: 7px;
-  flex: none;
-  margin: 0 4px;
-  border-right: 1.5px solid var(--text-3);
-  border-bottom: 1.5px solid var(--text-3);
-  transform: rotate(-45deg);
-  transition: transform 0.15s ease;
-}
-.sc__row[open] .sc__chevron {
-  transform: rotate(45deg);
-}
 .sc__name {
-  flex: 1;
-  min-width: 0;
   font-size: 15px;
   font-weight: 500;
-  color: var(--text-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sc__row[open] .sc__name {
-  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
 }
 .sc__bar {
   display: flex;
   gap: 4px;
-  width: 96px;
-  flex: none;
+  width: 80px;
 }
 .sc__bar i {
   flex: 1;
@@ -102,36 +220,18 @@
 .sc__bar i.is-on {
   background: var(--accent);
 }
-.sc__bar i.is-goal {
-  box-shadow: inset 0 0 0 1px var(--goal);
-}
-.sc__status {
-  width: 96px;
-  flex: none;
+.sc__level {
   text-align: right;
   font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.sc__muted {
   font-weight: 500;
-}
-.sc__status--ok {
-  color: var(--ok);
-}
-.sc__status--goal {
-  color: var(--goal);
-}
-.sc__status--muted {
   color: var(--text-3);
-}
-.sc__detail {
-  margin: 0 0 16px 32px;
-  padding: 14px;
-  border-radius: 10px;
-  background: var(--surface);
 }
 
 /* Next Drill */
-.sc__next {
-  padding-top: 28px;
-}
 .sc__kicker {
   font-size: 11px;
   font-weight: 500;
@@ -141,11 +241,13 @@
 }
 .sc__next-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
 .sc__next-text {
   flex: 1;
+  min-width: 160px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -170,55 +272,66 @@
   white-space: nowrap;
 }
 
+@keyframes sc-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
 @media (max-width: 900px) {
   .sc__columns {
     grid-template-columns: 1fr;
     gap: 24px;
   }
   .sc__chart {
-    max-width: 420px;
+    max-width: 440px;
     width: 100%;
     justify-self: center;
   }
 }
 
-/* Mobile: the level bar drops under the name, as in the mobile frame. */
+/* Phones: switcher 2 x 2, level bar under the name. */
 @media (max-width: 560px) {
-  .sc__summary {
+  .sc__roles {
     display: grid;
-    grid-template-columns: auto auto 1fr auto;
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .sc__row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      'logo name name status'
-      '. bar bar bar';
+      'logo name level'
+      '. bar bar';
     row-gap: 8px;
   }
-  .sc__chevron {
-    display: none;
-  }
-  .sc__summary .tech-logo {
+  .sc__row .tech-logo {
     grid-area: logo;
   }
   .sc__name {
     grid-area: name;
   }
-  .sc__status {
-    grid-area: status;
-    width: auto;
+  .sc__level {
+    grid-area: level;
   }
   .sc__bar {
     grid-area: bar;
-    width: 96px;
   }
-  .sc__detail {
-    margin-left: 0;
-  }
-  .sc__next-row {
-    flex-wrap: wrap;
+  .sc__facts {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sc__chevron {
+  .sc__chart,
+  .sc__detail {
+    animation: none;
+  }
+  .sc__role,
+  .sc__row,
+  .hex-chart__dot,
+  .hex-chart--interactive polygon {
     transition: none;
   }
 }
