@@ -6,15 +6,9 @@ import HexChart from '../components/HexChart.jsx'
 import TechLogo from '../components/TechLogo.jsx'
 import ProfileSummary from '../components/ProfileSummary.jsx'
 import ShareDialog from '../components/ShareDialog.jsx'
-
-// Backend levels on the chart's four rings (Beginner .. Senior). "+" sits halfway to the next step.
-const RING = { Beginner: 1, Junior: 2, 'Junior+': 2.5, 'Mid-level': 3, 'Mid-level+': 3.5, Senior: 4 }
-const MAX_AXES = 8
+import { RING, strongestAxes } from '../skillAxes.js'
 
 const assessedIn = (role) => role.skills.filter((s) => s.level)
-const strongest = (skills) => skills.reduce((best, s) => ((RING[s.level] ?? 0) > (RING[best?.level] ?? 0) ? s : best), null)
-// Chart labels sit outside the chart; long custom names are clipped there (the list shows them in full).
-const clip = (t) => (t.length > 18 ? `${t.slice(0, 17).trimEnd()}…` : t)
 const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
 const date = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -32,7 +26,7 @@ function startRole(card) {
 
 // The Skill Card (PDR-003) describes the user: their level in each technology, one card per role.
 // Chart and list are linked: selecting a technology in either shows its details.
-// Grey = not assessed yet, not zero.
+// The chart shows the strongest five assessed; the list also shows the ones to try.
 export default function SkillCard() {
   const { navigate } = useRouter()
   const [card, setCard] = useState(null)
@@ -78,9 +72,11 @@ export default function SkillCard() {
 
   const roles = rolesOf(card)
   const current = roles.find((r) => r.role === role) ?? roles[0]
-  const skills = current.skills.slice(0, MAX_AXES) // ponytail: the chart shows 8 axes; the list shows all
+  // The chart: the strongest five assessed (empty axes after them); the list shows every technology.
+  const axes = strongestAxes(current.skills)
+  const axisOf = (s) => axes.findIndex((a) => a.name && a.name === s?.technology)
   const assessed = assessedIn(current)
-  const best = strongest(assessed)
+  const best = current.skills.find((s) => s.technology === axes[0].name) ?? null
   const empty = assessed.length === 0
   const active = current.skills.find((s) => s.technology === selected) ?? best ?? current.skills[0] // pinned by click
   const shown = current.skills.find((s) => s.technology === hovered) ?? active
@@ -90,7 +86,6 @@ export default function SkillCard() {
     onFocus: () => setHovered(s.technology),
     onBlur: () => setHovered(null),
   })
-  const axes = skills.map((s) => ({ name: s.technology, short: clip(s.technology), level: RING[s.level] ?? 0, label: s.level }))
   const total = current.skills.length
 
   const switchRole = (r) => {
@@ -163,16 +158,13 @@ export default function SkillCard() {
       <div className="sc__columns">
         <div className="sc__main">
           <section className="sc__chart stack stack--sm" aria-label={`${current.role} chart`} key={current.role}>
-            {axes.length >= 3 && (
-              <HexChart
-                skills={axes}
-                empty={empty}
-                selected={skills.indexOf(active)}
-                hovered={hovered ? skills.indexOf(shown) : -1}
-                onSelect={(i) => setSelected(skills[i].technology)}
-                onHover={(i) => setHovered(i < 0 ? null : skills[i].technology)}
-              />
-            )}
+            <HexChart
+              skills={axes}
+              selected={axisOf(active)}
+              hovered={hovered ? axisOf(shown) : -1}
+              onSelect={(i) => setSelected(axes[i].name)}
+              onHover={(i) => setHovered(i < 0 ? null : axes[i].name)}
+            />
             {empty ? (
               <div className="sc__empty stack stack--sm">
                 <p className="small">No {current.role} technology assessed yet. Each Drill fills in one side of the chart.</p>
@@ -187,10 +179,6 @@ export default function SkillCard() {
                 <span>
                   <i className="sw-current" aria-hidden="true" />
                   Level
-                </span>
-                <span>
-                  <i className="sw-empty" aria-hidden="true" />
-                  Not assessed yet (not zero)
                 </span>
               </div>
             )}

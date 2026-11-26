@@ -240,14 +240,14 @@ class DrillSafetyTest {
 
     @Test
     void theInterviewerSeesTheGoalRoleButNeverTheGoalLevel() {
-        accounts.setGoal(user, "Product Manager", "Senior"); // "Senior" is also a difficulty name, so check the role line
+        accounts.setGoal(user, "Product", "Senior"); // "Senior" is also a difficulty name, so check the role line
         SessionView s = drills.start(user, "Jira", null);
         drills.answer(user, s.id(), "I would split the epic", false);
 
         assertThat(llm.interviewerRequests()).allSatisfy(r -> {
             String prompt = r.messages().get(0).content();
-            String roleLine = prompt.lines().filter(l -> l.contains("Product Manager")).findFirst().orElseThrow();
-            assertThat(roleLine).isEqualTo("The candidate works as a Product Manager. Use that job as context only where it fits Jira naturally.");
+            String roleLine = prompt.lines().filter(l -> l.contains("Product")).findFirst().orElseThrow();
+            assertThat(roleLine).isEqualTo("The candidate works in Product. Use that job as context only where it fits Jira naturally.");
             assertThat(prompt).doesNotContain("{{").doesNotContainIgnoringCase("goal");
         });
     }
@@ -256,7 +256,7 @@ class DrillSafetyTest {
     void withoutARoleTheInterviewerGetsANeutralFraming() {
         var agent = new InterviewerAgent(null, null, "m");
         String prompt = agent.systemPrompt(new InterviewerAgent.Drill("Java", null, 12, java.util.List.of(), null));
-        assertThat(prompt).contains("No job role is given: ask about Java itself.").doesNotContain("works as").doesNotContain("{{");
+        assertThat(prompt).contains("No job role is given: ask about Java itself.").doesNotContain("works in").doesNotContain("{{");
     }
 
     @Test

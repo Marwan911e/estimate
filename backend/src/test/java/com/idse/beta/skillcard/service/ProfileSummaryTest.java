@@ -36,11 +36,11 @@ class ProfileSummaryTest {
 
     @Test
     void aiToolsAreNeverTheSuggestedRole() {
-        ProfileSummary onlyAi = ProfileSummary.of(List.of(role("Backend", "Java"), role("AI tools", "Claude Code=Senior", "Codex=Mid-level")));
+        ProfileSummary onlyAi = ProfileSummary.of(List.of(role("Backend", "Java"), role("AI", "Claude Code=Senior", "Codex=Mid-level")));
         assertThat(onlyAi.role()).isNull();
         assertThat(onlyAi.strongest()).containsExactly("Claude Code", "Codex");
 
-        ProfileSummary mixed = ProfileSummary.of(List.of(role("Backend", "Java=Junior"), role("AI tools", "Claude Code=Senior")));
+        ProfileSummary mixed = ProfileSummary.of(List.of(role("Backend", "Java=Junior"), role("AI", "Claude Code=Senior")));
         assertThat(mixed.role()).isEqualTo("Backend");
     }
 
@@ -50,7 +50,7 @@ class ProfileSummaryTest {
                 role("Frontend", "React=Junior", "CSS=Junior+"),
                 role("Backend", "Java=Mid-level", "Spring Boot=Mid-level", "SQL=Junior", "Docker", "CI/CD"),
                 role("DevOps"),
-                role("Product Manager")));
+                role("Product")));
 
         assertThat(p.role()).isEqualTo("Backend");
         assertThat(p.archetype()).isEqualTo("Backend developer");
@@ -64,7 +64,7 @@ class ProfileSummaryTest {
     void aTieInAverageGoesToTheRoleWithMoreAssessedTechnologies() {
         ProfileSummary p = ProfileSummary.of(List.of(
                 role("Frontend", "React=Junior"),
-                role("Product Manager", "Scrum=Junior", "Roadmaps=Junior", "Discovery")));
+                role("Product", "Scrum=Junior", "Roadmaps=Junior", "Discovery")));
         assertThat(p.archetype()).isEqualTo("Product manager");
         assertThat(p.canHelpWith()).isEmpty();
         assertThat(p.prepareNext()).containsExactly("Discovery");

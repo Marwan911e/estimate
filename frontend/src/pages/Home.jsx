@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useRouter } from '../router.jsx'
 import { getSkillCard, listReports, startDrill } from '../api/client.js'
 import HexChart from '../components/HexChart.jsx'
+import { RING, strongestAxes } from '../skillAxes.js'
 import GithubPrompt from '../components/GithubPrompt.jsx'
 import TechLogo from '../components/TechLogo.jsx'
 import { ArrowUpRightIcon, BriefcaseIcon, ChevronRightIcon, ClockIcon, DocIcon, TargetIcon } from '../components/Icons.jsx'
@@ -13,12 +14,9 @@ const TYPES = [
   { to: '/job-trial', title: 'Job Trial', text: 'Compare your skills with a job.', time: 'About 5 min', Icon: BriefcaseIcon },
 ]
 
-// Same scale as the Skill Card page: levels on the chart's four rings, "+" halfway to the next step.
-const RING = { Beginner: 1, Junior: 2, 'Junior+': 2.5, 'Mid-level': 3, 'Mid-level+': 3.5, Senior: 4 }
-const MAX_AXES = 8
 const MAX_ROWS = 6
 // Shown on the empty chart before a Goal exists, so the shape is visible from day one.
-const EMPTY_AXES = ['1', '2', '3', '4', '5', '6'].map((name) => ({ name, short: '' }))
+const EMPTY_AXES = strongestAxes([])
 
 const formatDate = (d) => d && new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
@@ -112,7 +110,7 @@ function EmptySkillCard() {
   return (
     <section className="card home-sc" aria-labelledby="sc-title">
       <div className="home-sc__chart">
-        <HexChart skills={EMPTY_AXES} empty />
+        <HexChart skills={EMPTY_AXES} />
       </div>
       <div className="home-sc__side stack stack--sm">
         <h2 id="sc-title" className="h3">
@@ -132,24 +130,17 @@ function EmptySkillCard() {
 function SkillCardPreview({ card }) {
   // The Skill Card describes the user's own levels; the Goal belongs to Drills (same as the Skill Card page).
   const assessed = card.skills.filter((s) => s.level)
-  const strongest = assessed.reduce((best, s) => ((RING[s.level] ?? 0) > (RING[best?.level] ?? 0) ? s : best), null)
-  const axes = card.skills.slice(0, MAX_AXES).map((s) => ({
-    name: s.technology,
-    short: s.technology,
-    level: RING[s.level] ?? 0,
-    label: s.level,
-  }))
+  const axes = strongestAxes(card.skills) // the chart: strongest five assessed; the list below still shows the rest
+  const strongest = assessed.length ? { technology: axes[0].name, level: axes[0].label } : null
   const goalSkills = card.skills.filter((s) => s.inGoalRole)
   const rows = (goalSkills.length ? goalSkills : card.skills).slice(0, MAX_ROWS)
   const more = card.skills.length - rows.length
 
   return (
     <section className="card home-sc" aria-labelledby="sc-title">
-      {axes.length >= 3 && (
-        <div className="home-sc__chart stack stack--sm">
-          <HexChart skills={axes} />
-        </div>
-      )}
+      <div className="home-sc__chart stack stack--sm">
+        <HexChart skills={axes} />
+      </div>
       <div className="home-sc__side stack">
         <div className="stack stack--xs">
           <h2 id="sc-title" className="h3">

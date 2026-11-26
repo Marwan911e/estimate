@@ -62,10 +62,10 @@ public class SkillCardService {
     public record SkillCard(Goal goal, List<Skill> skills, String suggestion, List<RoleCard> roles, ProfileSummary profile) {
     }
 
-    /** AI tools are used in every role, so they get their own card after the Goal roles. */
-    static final String AI_TOOLS = "AI tools";
-    /** The cards shown, in order: one per Goal role, then AI tools. */
-    public static final List<String> CARDS = java.util.stream.Stream.concat(Goal.ROLES.stream(), java.util.stream.Stream.of(AI_TOOLS)).toList();
+    /** AI tools are used in every role, so they get their own "AI" card after the Goal roles. */
+    static final String AI = "AI";
+    /** The cards shown, in order: one per Goal role, then AI. */
+    public static final List<String> CARDS = java.util.stream.Stream.concat(Goal.ROLES.stream(), java.util.stream.Stream.of(AI)).toList();
 
     private final AccountService accounts;
     private final EvaluationService evaluations;

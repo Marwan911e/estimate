@@ -28,9 +28,9 @@ public record ProfileSummary(String role, String archetype, List<String> stronge
     private static final int TOP = 3;
     private static final int HELP_FROM = Goal.rank("Mid-level");
     private static final Map<String, String> ARCHETYPE = Map.of("Frontend", "Frontend developer", "Backend", "Backend developer",
-            "DevOps", "DevOps engineer", "Product Manager", "Product manager");
+            "DevOps", "DevOps engineer", "Product", "Product manager");
     private static final Map<String, String> WORK = Map.of("Frontend", "frontend work", "Backend", "backend work",
-            "DevOps", "DevOps work", "Product Manager", "product work");
+            "DevOps", "DevOps work", "Product", "product work");
 
     private static final Comparator<Skill> BEST_FIRST = Comparator.comparingInt((Skill s) -> Goal.rank(s.level())).reversed()
             .thenComparing(Comparator.comparingInt(Skill::drills).reversed())
@@ -50,7 +50,7 @@ public record ProfileSummary(String role, String archetype, List<String> stronge
         int bestCount = 0;
         for (RoleCard r : roles) {
             List<Skill> levels = r.skills().stream().filter(s -> s.level() != null).toList();
-            if (levels.isEmpty() || !Goal.ROLES.contains(r.role())) { // AI tools is a card, not a role
+            if (levels.isEmpty() || !Goal.ROLES.contains(r.role())) { // AI is a card, not a role
                 continue;
             }
             double average = levels.stream().mapToInt(s -> Goal.rank(s.level())).average().orElse(-1);
@@ -65,7 +65,7 @@ public record ProfileSummary(String role, String archetype, List<String> stronge
         List<String> canHelp = assessed.values().stream().filter(s -> Goal.rank(s.level()) >= HELP_FROM).sorted(BEST_FIRST)
                 .map(Skill::technology).toList();
 
-        if (best == null) { // only AI tools assessed: no role to suggest yet
+        if (best == null) { // only AI assessed: no role to suggest yet
             return new ProfileSummary(null, "Not enough data yet", strongest, canHelp, List.of(),
                     "Take a Drill in a role's technologies to see a suggested role.");
         }

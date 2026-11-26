@@ -23,14 +23,14 @@ const ROLES = [
   { name: 'Frontend', desc: 'UI, frameworks, testing', icon: <Glyph><rect x="3" y="4" width="18" height="15" rx="2" /><path d="M3 9h18M9 9v10" /></Glyph> },
   { name: 'Backend', desc: 'APIs, databases, security', icon: <Glyph><ellipse cx="12" cy="5.5" rx="8" ry="2.5" /><path d="M4 5.5v6c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-6M4 11.5v6c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-6" /></Glyph> },
   { name: 'DevOps', desc: 'Containers, CI/CD, cloud', icon: <Glyph><path d="M12 12c-2-2.7-4-4-6-4a4 4 0 0 0 0 8c2 0 4-1.3 6-4Zm0 0c2 2.7 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.3-6 4Z" /></Glyph> },
-  { name: 'Product Manager', desc: 'Roadmaps, research, delivery', icon: <Glyph><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M8 7v8M12 7v4M16 7v10" /></Glyph> },
+  { name: 'Product', desc: 'Roadmaps, research, delivery', icon: <Glyph><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M8 7v8M12 7v4M16 7v10" /></Glyph> },
 ]
 const LEVELS = [
   { name: 'Junior', desc: 'Up to 2 years of work', icon: <Bars n={1} /> },
   { name: 'Mid-level', desc: 'Works alone on most tasks', icon: <Bars n={2} /> },
   { name: 'Senior', desc: 'Leads design and reviews', icon: <Bars n={3} /> },
 ]
-const AI_AREA = 'AI tools'
+const AI_AREA = 'AI'
 // One Drill per technology: 10 questions, about 15 min.
 export const QUESTIONS_PER_DRILL = 10
 export const MINUTES_PER_DRILL = 15
@@ -162,7 +162,7 @@ export default function Goal() {
           <TechRow names={popular} techs={techs} onToggle={toggle} />
           {aiTools.length > 0 && (
             <>
-              <p className="small">AI tools</p>
+              <p className="small">AI</p>
               <TechRow names={aiTools} techs={techs} onToggle={toggle} />
             </>
           )}

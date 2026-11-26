@@ -247,7 +247,7 @@ class InterviewerAgent {
     private static String role(String role, String technology) {
         return role == null || role.isBlank()
                 ? "No job role is given: ask about " + technology + " itself."
-                : "The candidate works as " + (role.matches("(?i)[aeiou].*") ? "an " : "a ") + role.strip()
+                : "The candidate works in " + role.strip()
                         + ". Use that job as context only where it fits " + technology + " naturally.";
     }
 

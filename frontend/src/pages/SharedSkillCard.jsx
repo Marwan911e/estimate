@@ -6,10 +6,8 @@ import { LogoMark } from '../components/Icons.jsx'
 import HexChart from '../components/HexChart.jsx'
 import TechLogo from '../components/TechLogo.jsx'
 import ProfileSummary from '../components/ProfileSummary.jsx'
+import { strongestAxes } from '../skillAxes.js'
 
-const RING = { Beginner: 1, Junior: 2, 'Junior+': 2.5, 'Mid-level': 3, 'Mid-level+': 3.5, Senior: 4 }
-const MAX_AXES = 8
-const clip = (t) => (t.length > 18 ? `${t.slice(0, 17).trimEnd()}…` : t)
 const cap = (w) => (w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : '–')
 const date = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '–')
 
@@ -86,18 +84,16 @@ export default function SharedSkillCard() {
 }
 
 function RoleSection({ role }) {
-  const axes = role.chart.slice(0, MAX_AXES).map((s) => ({ name: s.technology, short: clip(s.technology), level: RING[s.level] ?? 0, label: s.level }))
+  const axes = strongestAxes(role.skills) // strongest five assessed; role.skills carries the Drill counts for ties
   return (
     <section className="shared__role" aria-labelledby={`role-${role.role}`}>
       <h2 className="h2" id={`role-${role.role}`}>
         {role.role}
       </h2>
       <div className="shared__role-body">
-        {axes.length >= 3 && (
-          <div className="shared__chart">
-            <HexChart skills={axes} />
-          </div>
-        )}
+        <div className="shared__chart">
+          <HexChart skills={axes} />
+        </div>
         <table className="shared__table">
           <thead>
             <tr>

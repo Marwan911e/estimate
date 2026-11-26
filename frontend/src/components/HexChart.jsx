@@ -1,8 +1,8 @@
 import { LEVELS } from '../data/mock.js'
 
-// Skill Card radar: one sector per skill (six by default), the current level as filled
-// sectors, the Goal as a dashed orange outline. A skill that is not assessed is drawn
-// grey across the whole sector, never as zero. Levels run 1..4 (fractions allowed).
+// Skill Card radar: one sector per axis (a pentagon from strongestAxes), the current level as filled
+// sectors, the Goal as a dashed orange outline. An axis without a level is empty: no sector, label or
+// hover target (never drawn as zero). Levels run 1..4 (fractions allowed).
 
 const CX = 150
 const CY = 150
@@ -31,24 +31,27 @@ function label(i, n) {
   return { x, y: y + (side ? 5 : y < CY ? -2 : 12), anchor: ['end', 'middle', 'start'][side + 1] }
 }
 
-const levelName = (s) => (s.level ? (s.label ?? LEVELS[s.level - 1]) : 'not assessed')
+const levelName = (s) => s.label ?? LEVELS[s.level - 1]
+const filled = (skills) => indexes(skills.length).filter((i) => skills[i].level > 0)
 
 // Optional: s.label and goalLabel name the level in words when level/goalLevel are fractions.
 // Optional onSelect(i): each skill becomes a focusable button (its whole sector), selected on click, Enter or Space.
 // Optional hovered + onHover(i, -1 to clear): mouse hover and keyboard focus report the skill, and the hovered
 // sector grows from the centre, so a linked list and details card can preview it. Without onHover, focus selects. Without goalLevel there is no Goal outline.
-export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, hovered = -1, empty = false, onSelect, onHover }) {
+export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, hovered = -1, onSelect, onHover }) {
   const n = skills.length
+  const on = filled(skills)
+  const empty = on.length === 0
   const hasGoal = goalLevel > 0
   const description = empty
-    ? `Empty Skill Card: ${n} skills, none assessed yet`
-    : skills.map((s) => `${s.name}: ${levelName(s)}`).join('. ') +
+    ? 'Empty Skill Card: no technology assessed yet'
+    : on.map((i) => `${skills[i].name}: ${levelName(skills[i])}`).join('. ') +
       (hasGoal ? `. Goal: ${goalLabel ?? LEVELS[goalLevel - 1]} on all.` : '.')
 
   return (
     <svg
       className={`hex-chart${onSelect ? ' hex-chart--interactive' : ''}`}
-      viewBox="-90 0 480 300"
+      viewBox="-100 0 500 300"
       role={onSelect ? 'group' : 'img'}
       aria-label={description}
     >
@@ -63,25 +66,24 @@ export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, 
 
       {!empty &&
         // the hovered sector is drawn last, so it grows over its neighbours
-        order(n, hovered).map((i) => {
-          const s = skills[i]
-          const assessed = s.level > 0
-          const on = selected === i || hovered === i
-          return (
-            <polygon
-              key={s.name}
-              className={`hex-chart__sector${hovered === i ? ' is-hot' : ''}`}
-              points={sector(i, assessed ? (R * s.level) / 4 : R, n)}
-              style={{
-                fill: assessed ? 'var(--accent)' : 'var(--chart-empty)',
-                fillOpacity: assessed ? (on ? 1 : 0.82) : on ? 0.95 : 0.6,
-                stroke: on ? 'var(--text)' : assessed ? 'var(--accent-border)' : 'var(--chart-empty-line)',
-              }}
-              strokeWidth="1.5"
-              strokeDasharray={assessed ? undefined : '3 3'}
-            />
-          )
-        })}
+        order(n, hovered)
+          .filter((i) => skills[i].level > 0)
+          .map((i) => {
+            const active = selected === i || hovered === i
+            return (
+              <polygon
+                key={i}
+                className={`hex-chart__sector${hovered === i ? ' is-hot' : ''}`}
+                points={sector(i, (R * skills[i].level) / 4, n)}
+                style={{
+                  fill: 'var(--accent)',
+                  fillOpacity: active ? 1 : 0.82,
+                  stroke: active ? 'var(--text)' : 'var(--accent-border)',
+                }}
+                strokeWidth="1.5"
+              />
+            )
+          })}
 
       {!empty && hasGoal && (
         <polygon
@@ -92,11 +94,11 @@ export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, 
         />
       )}
 
-      {skills.map((s, i) => {
+      {on.map((i) => {
         const l = label(i, n)
         return (
           <text
-            key={s.name}
+            key={i}
             className={`hex-chart__label${hovered === i ? ' is-hot' : ''}${selected === i ? ' is-selected' : ''}`}
             x={l.x}
             y={l.y}
@@ -105,24 +107,25 @@ export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, 
             fontFamily="Inter, sans-serif"
             fontSize="13"
             fontWeight="500"
-            style={{ fill: !empty && s.level > 0 ? 'var(--text)' : 'var(--chart-label-muted)' }}
+            style={{ fill: 'var(--text)' }}
           >
-            {s.short}
+            {skills[i].short}
           </text>
         )
       })}
 
       {onSelect &&
-        skills.map((s, i) => {
-          const [x, y] = point(i, s.level > 0 && !empty ? (R * s.level) / 4 : R, n)
+        on.map((i) => {
+          const s = skills[i]
+          const [x, y] = point(i, (R * s.level) / 4, n)
           return (
             <g
-              key={s.name}
+              key={i}
               className={`hex-chart__hit${selected === i ? ' is-selected' : ''}${hovered === i ? ' is-hot' : ''}`}
               role="button"
               tabIndex={0}
               aria-pressed={selected === i}
-              aria-label={`${s.name}: ${empty ? 'not assessed' : levelName(s)}`}
+              aria-label={`${s.name}: ${levelName(s)}`}
               onClick={() => onSelect(i)}
               onFocus={() => (onHover ? onHover(i) : onSelect(i))}
               onBlur={() => onHover?.(-1)}
@@ -141,24 +144,5 @@ export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, 
           )
         })}
     </svg>
-  )
-}
-
-export function HexLegend() {
-  return (
-    <div className="legend">
-      <span>
-        <i className="sw-current" aria-hidden="true" />
-        Current level
-      </span>
-      <span>
-        <i className="sw-goal" aria-hidden="true" />
-        Goal
-      </span>
-      <span>
-        <i className="sw-empty" aria-hidden="true" />
-        Not assessed yet (not zero)
-      </span>
-    </div>
   )
 }
