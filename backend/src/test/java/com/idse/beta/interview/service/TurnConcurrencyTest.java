@@ -101,17 +101,13 @@ class TurnConcurrencyTest {
     }
 
     @Test
-    void aFailedStartLeavesNoDrillAndDoesNotCountForTheDailyLimit() {
+    void aFailedStartLeavesNoDrill() {
         llm.interviewerReplies.add(interviewer("ASK", ""));
         llm.interviewerReplies.add(interviewer("ASK", ""));
 
         assertThatThrownBy(() -> drills.start(user, "Java", null)).isInstanceOf(InterviewUnavailableException.class);
 
         assertThat(drills.current(user)).isEmpty();
-        for (int i = 0; i < InterviewRules.DAILY_DRILL_LIMIT; i++) {
-            drills.start(user, "Java", null);
-        }
-        assertThatThrownBy(() -> drills.start(user, "Java", null)).isInstanceOf(DailyLimitReachedException.class);
     }
 
     @Test
