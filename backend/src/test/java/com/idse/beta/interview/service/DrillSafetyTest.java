@@ -109,6 +109,59 @@ class DrillSafetyTest {
         assertThat(drills.get(user, id).answered()).isZero(); // nothing was stored
     }
 
+    // ---------- questions that point at code ----------
+
+    @Test
+    void aQuestionThatPointsAtCodeItDoesNotContainIsRetriedAndNeverShown() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(interviewer("ASK", "What does this code return, and why?"));
+        int calls = llm.interviewerRequests().size();
+
+        s = drills.answer(user, s.id(), "The JVM runs bytecode", false);
+
+        assertThat(s.messages().get(2).content()).isEqualTo("Question 2 of the drill");
+        assertThat(llm.interviewerRequests()).hasSize(calls + 2); // the bad reply and the corrected one
+        String correction = llm.interviewerRequests().get(calls + 1).messages().stream()
+                .map(m -> m.content()).filter(c -> c.contains("contains none")).findFirst().orElseThrow();
+        assertThat(correction).contains("```");
+    }
+
+    @Test
+    void aModelThatKeepsForgettingTheCodeFailsTheTurnInsteadOfShowingAnUnanswerableQuestion() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(interviewer("ASK", "What does this code return?"));
+        llm.interviewerReplies.add(interviewer("ASK", "What does the following snippet print?"));
+        UUID id = s.id();
+
+        assertThatThrownBy(() -> drills.answer(user, id, "The JVM runs bytecode", false))
+                .isInstanceOf(InterviewUnavailableException.class);
+        assertThat(drills.get(user, id).answered()).isZero(); // nothing stored, no broken question in the transcript
+    }
+
+    @Test
+    void aQuestionWithItsCodeInAFencedBlockIsAcceptedAtOnce() {
+        SessionView s = drills.start(user, "Java", null);
+        // Question 2 of this Drill is multiple choice, like the one in the bug report.
+        llm.interviewerReplies.add(com.idse.beta.FakeLlm.choice(
+                "What does this code print?\\n```java\\nSystem.out.println(1 + 1);\\n```", "Junior", ""));
+        int calls = llm.interviewerRequests().size();
+
+        s = drills.answer(user, s.id(), "The JVM runs bytecode", false);
+
+        assertThat(s.messages().get(2).content()).contains("System.out.println(1 + 1);").contains("```");
+        assertThat(llm.interviewerRequests()).hasSize(calls + 1); // no retry
+    }
+
+    @Test
+    void aChoiceQuestionThatAsksForAnExplanationIsRetried() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(com.idse.beta.FakeLlm.choice("What does `1 + 1` return, and why?", "Junior", ""));
+
+        s = drills.answer(user, s.id(), "The JVM runs bytecode", false);
+
+        assertThat(s.messages().get(2).content()).isEqualTo("Question 2 of the drill");
+    }
+
     @Test
     void theHiddenPromptsAreNotInAnyViewOfTheDrill() {
         SessionView s = drills.start(user, "Java", null);

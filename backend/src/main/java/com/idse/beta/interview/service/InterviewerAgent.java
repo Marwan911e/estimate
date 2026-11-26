@@ -5,6 +5,8 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
@@ -121,7 +123,13 @@ class InterviewerAgent {
                             + drill.technology() + ".");
                 }
                 Reply normalized = normalize(reply, answered, drill.total(), lastWasPass || !mayRepeat);
-                String next = nextDifficulty(answered, drill.lastDifficulty(), lastWasPass ? "pass" : reply.lastAnswer());
+                // A question that points at code it does not contain cannot be answered (the real model wrote "What does
+                // this code return?" without the code). Never shown: retried, and the turn fails if it happens again.
+                String codeProblem = normalized.action() == Action.DONE ? null : missingCode(normalized.question());
+                if (codeProblem != null) {
+                    throw new InvalidReplyException(codeProblem);
+                }
+                String next =nextDifficulty(answered, drill.lastDifficulty(), lastWasPass ? "pass" : reply.lastAnswer());
                 // The real model kept the Drill near the Goal whatever the answers, so the server sets the
                 // difficulty. One retry; the second time the server's difficulty is stored anyway.
                 if (attempt == 1 && normalized.action() == Action.ASK && !next.equals(normalized.difficulty())) {
@@ -154,6 +162,12 @@ class InterviewerAgent {
                             + "use or prefer\". Ask a crisp fact or a code-reading question (\"What does this code return?\") "
                             + "where every wrong option is actually wrong.");
                 }
+                // The candidate can only pick an option, so "and why" or "explain" cannot be answered. One retry.
+                if (attempt == 1 && normalized.options() != null && asksForExplanation(normalized.question())) {
+                    throw new InvalidReplyException("a multiple-choice question cannot ask \"and why\" or ask for an explanation: "
+                            + "the candidate can only pick an option. Ask only what the code or situation gives, for example "
+                            + "\"What does this code return?\".");
+                }
                 if (attempt == 1 && normalized.action() == Action.ASK && normalized.options() == null
                         && !formatNote(answered + 1, drill.total()).isEmpty() && !"Senior".equals(normalized.difficulty())) {
                     throw new InvalidReplyException("question " + (answered + 1) + " must be multiple choice: \"format\": "
@@ -169,6 +183,40 @@ class InterviewerAgent {
                         + " Reply again with the JSON object only."));
             }
         }
+    }
+
+    /** Words that point at code the question must then contain: "this code", "the following snippet", "the query below"... */
+    private static final String CODE_NOUNS = "code|snippets?|functions?|methods?|class(?:es)?|quer(?:y|ies)|commands?|scripts?|"
+            + "regex(?:es)?|regular expressions?|expressions?|statements?|programs?|dockerfiles?|ya?ml|json|html|css|components?|"
+            + "loops?|configs?|configurations?|pipelines?|schemas?|tests?";
+    private static final Pattern CODE_REFERENCE = Pattern.compile(
+            "(?i)\\b(?:this|these|the following|the above|the below|the given|following)\\s+(?:" + CODE_NOUNS + ")\\b"
+                    + "|\\b(?:" + CODE_NOUNS + ")\\s+(?:below|above|here)\\b");
+    private static final Pattern EXPLANATION = Pattern.compile("(?i)\\band why\\b|\\bexplain\\b|\\bjustify\\b");
+
+    /**
+     * The problem with a question that points at code it does not contain (or a code block that is never closed),
+     * or null if the question is fine. Code goes in the question text between lines of three backticks, which the
+     * frontend shows as a code block; inline `code` counts too.
+     */
+    static String missingCode(String question) {
+        int fences = question.split("```", -1).length - 1;
+        if (fences % 2 != 0) {
+            return "a code block is not closed: write the code between a line with ``` and another line with ```.";
+        }
+        boolean hasCode = fences > 0 || question.chars().filter(c -> c == '`').count() >= 2;
+        Matcher reference = CODE_REFERENCE.matcher(question);
+        if (!hasCode && reference.find()) {
+            return "the question refers to code (\"" + reference.group() + "\") but contains none. Write the code (2 to 8 lines) "
+                    + "inside the question between lines of ```, using \\n for line breaks in the JSON string, or ask a question "
+                    + "that does not refer to code. The candidate sees only the question, so never refer to code you did not write.";
+        }
+        return null;
+    }
+
+    /** A multiple-choice question must not ask the candidate to explain: they can only pick an option. */
+    static boolean asksForExplanation(String question) {
+        return EXPLANATION.matcher(question).find();
     }
 
     /** The model's reply does not fit the Drill. */
