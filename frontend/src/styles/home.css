@@ -200,6 +200,7 @@
 /* Continue an unfinished Drill (left with Save and exit) */
 .home-continue {
   display: flex;
+  flex-direction: row; /* .card is a column; as a column the text's 200px basis became its height */
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
