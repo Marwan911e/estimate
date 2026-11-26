@@ -283,6 +283,15 @@
   margin: 0 auto;
   width: 100%;
 }
+/* Technology, progress and time stay visible while the thread scrolls, just under the app header. */
+.drl__top {
+  position: sticky;
+  top: 59px; /* .app-header: 58px min-height + 1px border */
+  z-index: 5;
+  margin-top: -12px;
+  padding-top: 12px;
+  background: var(--bg);
+}
 .drl__bar {
   display: flex;
   align-items: center;

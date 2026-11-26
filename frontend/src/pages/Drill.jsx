@@ -101,39 +101,41 @@ export default function Drill() {
 
   return (
     <div className="drl">
-      <header className="drl__bar">
-        <button type="button" className="drl__exit" onClick={() => navigate('/home')}>
-          <XIcon /> <span className="drl__exit-text">Save and exit</span>
-        </button>
-        <div className="drl__context">
-          <span className="drl__tech">
-            <TechLogo name={drill.technology} size={16} /> {drill.technology}
-          </span>
-          {queue[0] && (
-            <span className="drl__next hide-mobile">
-              <ChevronIcon /> <TechLogo name={queue[0]} size={16} /> {queue[0]}
+      <div className="drl__top">
+        <header className="drl__bar">
+          <button type="button" className="drl__exit" onClick={() => navigate('/home')}>
+            <XIcon /> <span className="drl__exit-text">Save and exit</span>
+          </button>
+          <div className="drl__context">
+            <span className="drl__tech">
+              <TechLogo name={drill.technology} size={16} /> {drill.technology}
             </span>
-          )}
+            {queue[0] && (
+              <span className="drl__next hide-mobile">
+                <ChevronIcon /> <TechLogo name={queue[0]} size={16} /> {queue[0]}
+              </span>
+            )}
+          </div>
+          <div className="drl__meta">
+            <span className="mono">
+              Q {drill.questionNumber} of ~{total}
+            </span>
+            <span className="drl__time">
+              <TimerIcon /> <span className="hide-mobile">About </span>
+              {minutesLeft} min<span className="hide-mobile"> left</span>
+            </span>
+          </div>
+        </header>
+        <div
+          className="drl__progress"
+          role="progressbar"
+          aria-label={`${drill.answered} of ${total} questions answered`}
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={drill.answered}
+        >
+          <span style={{ width: `${(drill.answered / total) * 100}%` }} />
         </div>
-        <div className="drl__meta">
-          <span className="mono">
-            Q {drill.questionNumber} of ~{total}
-          </span>
-          <span className="drl__time">
-            <TimerIcon /> <span className="hide-mobile">About </span>
-            {minutesLeft} min<span className="hide-mobile"> left</span>
-          </span>
-        </div>
-      </header>
-      <div
-        className="drl__progress"
-        role="progressbar"
-        aria-label={`${drill.answered} of ${total} questions answered`}
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={drill.answered}
-      >
-        <span style={{ width: `${(drill.answered / total) * 100}%` }} />
       </div>
 
       <div className="drl__thread" aria-live="polite">
