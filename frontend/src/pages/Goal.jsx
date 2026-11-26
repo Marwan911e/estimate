@@ -6,7 +6,6 @@ import { checkTechnology, getSkillCard, getTopics, setGoal, startDrill } from '.
 import TechLogo from '../components/TechLogo.jsx'
 import { starterSet } from '../constants/starterSets.js'
 import { clearPicks, loadPicks } from '../drillPicks.js'
-import { saveQueue } from '../drillQueue.js'
 import { mayReplaceOpenDrill } from '../openDrill.js'
 
 // Small stroke icons for the option cards (24px grid, currentColor).
@@ -44,7 +43,7 @@ const keyOf = (text) => text.trim().replace(/\s+/g, ' ').toLowerCase()
 const CUSTOM_NAME = /^(?=.*\p{L})[\p{L}\p{N} .+#/-]{2,40}$/u
 
 // New Drill (PDR-003): role, then level, then one or more technologies. Each step opens after the one before.
-// The backend drills one technology per session, so the others wait in sessionStorage; Result starts the next.
+// The backend drills one technology per session, so the others wait in the server's queue (E15); Result starts the next.
 export default function Goal() {
   const { navigate } = useRouter()
   const { account, setAccount } = useAuth()
@@ -125,8 +124,7 @@ export default function Goal() {
       if (account.goal?.role !== role || account.goal?.level !== level) {
         setAccount(await setGoal({ role, level }))
       }
-      await startDrill(list[0], QUESTIONS_PER_DRILL)
-      saveQueue(list.slice(1))
+      await startDrill(list[0], QUESTIONS_PER_DRILL, list.slice(1))
       navigate('/drill')
     } catch (e) {
       setError(e.message)

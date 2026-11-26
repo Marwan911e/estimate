@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useRouter } from '../router.jsx'
-import { currentDrill, getDrill, getEvaluation, retryEvaluation, startDrill } from '../api/client.js'
+import { currentDrill, getDrill, getEvaluation, getQueue, retryEvaluation, startDrill } from '../api/client.js'
 import Confetti from '../components/Confetti.jsx'
 import LevelScale from '../components/LevelScale.jsx'
 import TechLogo from '../components/TechLogo.jsx'
 import Thinking from '../components/Thinking.jsx'
 import { QUESTIONS_PER_DRILL } from './Goal.jsx'
-import { readQueue, saveQueue } from '../drillQueue.js'
 import { goalVerdict } from '../drillLogic.js'
 
 const POLL_MS = 2000
@@ -21,7 +20,10 @@ export default function Result() {
   const sessionId = path.startsWith('/result/') ? path.slice('/result/'.length) : null
   const [drill, setDrill] = useState(null)
   const [evaluation, setEvaluation] = useState({ status: 'PENDING' })
-  const [queue] = useState(readQueue)
+  const [queue, setQueue] = useState([])
+  useEffect(() => {
+    getQueue().then(setQueue).catch(() => {}) // without it there is just no "Next" button
+  }, [])
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState(null)
 
@@ -83,13 +85,12 @@ export default function Result() {
     }
   }
 
-  // Starts a Drill in `technology`; `rest` is what stays queued from New Drill.
+  // Starts a Drill in `technology`; `rest` replaces the queue (undefined keeps it, e.g. for Practise).
   const start = async (technology, rest) => {
     setStarting(true)
     setStartError(null)
     try {
-      await startDrill(technology, QUESTIONS_PER_DRILL)
-      saveQueue(rest)
+      await startDrill(technology, QUESTIONS_PER_DRILL, rest)
       navigate('/drill')
     } catch (e) {
       setStartError(e.message)
@@ -169,7 +170,7 @@ export default function Result() {
               type="button"
               className="btn btn--primary"
               disabled={starting}
-              onClick={() => start(r.technology, queue)}
+              onClick={() => start(r.technology)}
             >
               <TechLogo name={r.technology} size={18} />
               {starting ? 'Preparing…' : `Practise ${r.technology}`}

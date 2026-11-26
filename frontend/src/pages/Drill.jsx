@@ -1,10 +1,9 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useRouter } from '../router.jsx'
-import { closeDrill, currentDrill, passQuestion, previousQuestion, sendAnswer } from '../api/client.js'
+import { closeDrill, currentDrill, getQueue, passQuestion, previousQuestion, sendAnswer } from '../api/client.js'
 import TechLogo from '../components/TechLogo.jsx'
 import { LogoMark } from '../components/Icons.jsx'
 import { MINUTES_PER_DRILL } from './Goal.jsx'
-import { readQueue } from '../drillQueue.js'
 import { repeatOf } from '../drillLogic.js'
 
 const MAX_ANSWER_CHARS = 2000
@@ -39,7 +38,10 @@ export default function Drill() {
   const [answer, setAnswer] = useState('')
   const [pending, setPending] = useState(null) // { text } while a turn runs; text is null for Pass and Previous
   const [error, setError] = useState(null)
-  const [queue] = useState(readQueue)
+  const [queue, setQueue] = useState([])
+  useEffect(() => {
+    getQueue().then(setQueue).catch(() => {}) // only the "next" hint and time estimate: fine without it
+  }, [])
   const end = useRef(null)
   const input = useRef(null)
 

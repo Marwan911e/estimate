@@ -75,7 +75,10 @@ export const checkTechnology = (name) => request(`/api/topics/check?name=${encod
 // Drills (PDR-003) live on the server. Each call returns the Drill as the user may see it:
 // { id, technology, goalRole, goalLevel, questionCount, status, questionNumber, answered, messages, draft }.
 // questionCount is 8, 10 or 12; without it the backend uses its default.
-export const startDrill = (technology, questionCount) => send('POST', '/api/sessions', { technology, questionCount })
+// queue: the technologies to wait after this Drill (E15); left out, the stored queue stays as it is.
+export const startDrill = (technology, questionCount, queue) => send('POST', '/api/sessions', { technology, questionCount, queue })
+// The technologies waiting after the current Drill, next first: ['Git', 'Docker'].
+export const getQueue = () => request('/api/sessions/queue')
 export const currentDrill = () => request('/api/sessions/current') // null when there is none
 export const getDrill = (id) => request(`/api/sessions/${id}`)
 export const sendAnswer = (id, answer) => send('POST', `/api/sessions/${id}/turn`, { answer, pass: false })
