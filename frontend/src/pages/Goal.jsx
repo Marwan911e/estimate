@@ -4,6 +4,7 @@ import { Link, useRouter } from '../router.jsx'
 import { useAuth } from '../auth.jsx'
 import { checkTechnology, getSkillCard, getTopics, setGoal, startDrill } from '../api/client.js'
 import TechLogo from '../components/TechLogo.jsx'
+import { starterSet } from '../constants/starterSets.js'
 
 // Small stroke icons for the option cards (24px grid, currentColor).
 const Glyph = ({ children }) => (
@@ -104,16 +105,17 @@ export default function Goal() {
     advance(3)
   }
 
-  const start = async () => {
+  // Starts the first technology now; the others wait in the queue and Result starts the next.
+  const start = async (list = techs) => {
     setBusy(true)
     setError(null)
     try {
       if (account.goal?.role !== role || account.goal?.level !== level) {
         setAccount(await setGoal({ role, level }))
       }
-      await startDrill(techs[0], QUESTIONS_PER_DRILL)
+      await startDrill(list[0], QUESTIONS_PER_DRILL)
       try {
-        sessionStorage.setItem(QUEUE_KEY, JSON.stringify(techs.slice(1)))
+        sessionStorage.setItem(QUEUE_KEY, JSON.stringify(list.slice(1)))
       } catch {
         // no storage: the other technologies are simply not queued
       }
@@ -125,6 +127,7 @@ export default function Goal() {
   }
 
   const minutes = techs.length * MINUTES_PER_DRILL
+  const starter = starterSet(role, level)
 
   return (
     <div className="ndr">
@@ -152,6 +155,22 @@ export default function Goal() {
           </div>
         </Step>
         <Step n={3} step={step} title="Which technologies?" label="Technology">
+          {starter.length > 0 && (
+            <button type="button" className="ndr__auto" disabled={busy} onClick={() => start(starter)}>
+              <span className="ndr__auto-text">
+                <strong>Not sure? Pick for me</strong>
+                <span className="small">
+                  Start right away with the basics for a {level} {role}: {starter.join(', ')}.
+                </span>
+              </span>
+              <span className="cluster" style={{ gap: 4 }} aria-hidden="true">
+                {starter.map((t) => (
+                  <TechLogo key={t} name={t} size={18} />
+                ))}
+                <ArrowRight />
+              </span>
+            </button>
+          )}
           <TechSearch topics={allTopics} techs={techs} onAdd={add} />
           {suggested.length + extra.length > 0 && (
             <>
@@ -203,7 +222,7 @@ export default function Goal() {
                 <span className="small">Choose at least one technology.</span>
               )}
             </div>
-            <button type="button" className="btn btn--primary btn--sm" disabled={!techs.length || busy} onClick={start}>
+            <button type="button" className="btn btn--primary btn--sm" disabled={!techs.length || busy} onClick={() => start()}>
               {busy ? 'Preparing…' : 'Start Drill'} <ArrowRight />
             </button>
           </>

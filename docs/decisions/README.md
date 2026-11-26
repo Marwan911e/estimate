@@ -46,6 +46,7 @@ Accepted ADR.
 | [PDR-006](product/PDR-006-choice-questions.md) | Multiple-choice questions in the Drill | Proposed (built for review) |
 | [PDR-007](product/PDR-007-levels-and-rubric.md) | Level scale, rubric and how a level is set | Proposed (documents what is built; rubrics are drafts) |
 | [PDR-008](product/PDR-008-skill-card.md) | Skill Card: what it shows and which result counts | Proposed (documents what is built) |
+| [PDR-010](product/PDR-010-pick-for-me.md) | "Not sure? Pick for me" starts a starter set of Drills | Accepted |
 
 ## Where each part of the product is decided
 
