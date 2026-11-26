@@ -41,7 +41,7 @@ Option A, for these four things:
 | **Running evaluations** | `@Async` task on Spring's default executor | the task is lost; on startup the `PENDING` evaluation is marked `FAILED` and the user can retry | fine (any instance can run it) |
 
 Everything that must not be lost is in PostgreSQL: accounts, Goals, Drills, transcripts,
-results, Resume Reports. The daily limits (10 Drills, 3 Resume Reports) are counted from those
+results, Resume Reports. The daily Resume Report limit (3) is counted from those
 tables, so they survive restarts and work across instances.
 
 ## Advantages

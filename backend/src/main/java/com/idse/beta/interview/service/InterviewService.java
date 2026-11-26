@@ -2,7 +2,6 @@ package com.idse.beta.interview.service;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -110,7 +109,7 @@ public class InterviewService {
         try {
             first = interviewer.ask(started.drill(), List.of(), false, true);
         } catch (RuntimeException e) {
-            // Nothing was asked: the Drill never existed (it must not count for the daily limit).
+            // Nothing was asked: the Drill never existed.
             tx.executeWithoutResult(status -> sessions.deleteById(started.id()));
             throw e;
         }
@@ -119,10 +118,6 @@ public class InterviewService {
 
     private Started beginStart(UUID userId, Goal goal, String technology, int questionCount, UUID token, List<String> next) {
         String owner = userId.toString();
-        OffsetDateTime startOfDay = now().withOffsetSameInstant(ZoneOffset.UTC).toLocalDate().atStartOfDay().atOffset(ZoneOffset.UTC);
-        if (sessions.countByOwnerIdAndCreatedAtGreaterThanEqual(owner, startOfDay) >= InterviewRules.DAILY_DRILL_LIMIT) {
-            throw new DailyLimitReachedException(InterviewRules.DAILY_DRILL_LIMIT);
-        }
         // The blueprint (TDR-006): turn budget and starting scenarios. The rubric stays with the evaluator.
         TemplateView template = templates.forTechnology(technology);
         // The template budget is for a default-length Drill; extra questions do not shrink the spare turns.

@@ -10,8 +10,6 @@ public final class InterviewRules {
     public static final List<Integer> QUESTION_COUNTS = List.of(8, 10, 12);
     public static final int DEFAULT_QUESTIONS = 8;
 
-    /** Drills one user may start per UTC day (proposed in the backlog, S12). */
-    public static final int DAILY_DRILL_LIMIT = 10;
     /** A turn marked "in flight" longer than this lost its model call (the model timeout is 90 s, two attempts). */
     public static final java.time.Duration TURN_TIMEOUT = java.time.Duration.ofMinutes(4);
     /**
