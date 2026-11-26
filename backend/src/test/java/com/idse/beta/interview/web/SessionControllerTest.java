@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,12 +34,14 @@ class SessionControllerTest {
     MockMvc mvc;
     @Autowired
     ObjectMapper json;
+    @Autowired
+    FakeLlm llm;
 
     private MockHttpSession registerWithGoal() throws Exception {
         MockHttpSession session = new MockHttpSession();
         String name = "u" + UUID.randomUUID().toString().substring(0, 8);
         mvc.perform(post("/api/auth/register").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + name + "\",\"password\":\"password123\"}"))
+                        .content("{\"username\":\"" + name + "\",\"password\":\"Password123!\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.username").value(name));
         mvc.perform(put("/api/account/goal").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
@@ -93,6 +96,37 @@ class SessionControllerTest {
         mvc.perform(get("/api/skill-card")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/topics")).andExpect(status().isOk());
+        mvc.perform(get("/api/topics/check").param("name", "Kafka")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void theNameCheckAnswersValidOrASuggestion() throws Exception {
+        MockHttpSession me = registerWithGoal();
+        llm.reset();
+        mvc.perform(get("/api/topics/check").session(me).param("name", "apache kafka"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"valid\":true,\"name\":\"Kafka\"}", true));
+        assertThat(llm.technologyRequests()).isEmpty(); // catalog names need no model call
+        llm.technologyReplies.add("{\"real\":false,\"name\":\"\",\"suggestion\":null}");
+        mvc.perform(get("/api/topics/check").session(me).param("name", "Kaffk"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"valid\":false,\"suggestion\":\"Kafka\"}", true));
+
+        llm.technologyReplies.add("{\"real\":false,\"name\":\"\",\"suggestion\":null}");
+        mvc.perform(get("/api/topics/check").session(me).param("name", "Blorptastic"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"valid\":false,\"suggestion\":null}", true));
+        mvc.perform(get("/api/topics/check").session(me).param("name", "Hono"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"valid\":true,\"name\":\"Hono\"}", true));
+
+        mvc.perform(get("/api/topics/check").session(me).param("name", "rm -rf ~"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+        llm.technologyReplies.add(FakeLlm.UNAVAILABLE);
+        mvc.perform(get("/api/topics/check").session(me).param("name", "Hono"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.error").value("Can't check this name right now, try again."));
     }
 
     @Test
@@ -150,7 +184,7 @@ class SessionControllerTest {
         mvc.perform(get("/api/sessions/current").session(me)).andExpect(status().isOk());
 
         mvc.perform(post("/api/account/delete").session(me).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"password\":\"password123\"}"))
+                        .content("{\"password\":\"Password123!\"}"))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/auth/me").session(me)).andExpect(status().isUnauthorized());
     }
@@ -159,7 +193,7 @@ class SessionControllerTest {
     void afterFiveWrongPasswordsLoginIsBlockedEvenWithTheRightPassword() throws Exception {
         String name = "u" + UUID.randomUUID().toString().substring(0, 8);
         mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + name + "\",\"password\":\"password123\"}"))
+                        .content("{\"username\":\"" + name + "\",\"password\":\"Password123!\"}"))
                 .andExpect(status().isCreated());
 
         for (int i = 0; i < 5; i++) {
@@ -168,7 +202,7 @@ class SessionControllerTest {
                     .andExpect(status().isUnauthorized());
         }
         mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + name + "\",\"password\":\"password123\"}"))
+                        .content("{\"username\":\"" + name + "\",\"password\":\"Password123!\"}"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("Too many failed attempts")));
     }
@@ -186,7 +220,7 @@ class SessionControllerTest {
 
         MockHttpSession second = new MockHttpSession();
         mvc.perform(post("/api/auth/login").session(second).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + name + "\",\"password\":\"password123\"}"))
+                        .content("{\"username\":\"" + name + "\",\"password\":\"Password123!\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.goal.role").value("Backend"));
 
@@ -197,7 +231,7 @@ class SessionControllerTest {
     @Test
     void registrationRulesAndUnknownTopics() throws Exception {
         mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"ab\",\"password\":\"password123\"}"))
+                        .content("{\"username\":\"ab\",\"password\":\"Password123!\"}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"valid.name\",\"password\":\"short\"}"))
@@ -205,8 +239,9 @@ class SessionControllerTest {
 
         MockHttpSession me = registerWithGoal();
         mvc.perform(post("/api/sessions").session(me).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"technology\":\"banana\"}"))
+                        .content("{\"technology\":\"ban{ana}\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("\"banana\" is not a topic we can assess. Choose one from the list."));
+                .andExpect(jsonPath("$.error").value(
+                        "A technology name needs 2 to 40 characters, at least one letter, and only letters, digits, spaces and . + # - /"));
     }
 }

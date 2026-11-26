@@ -36,6 +36,41 @@ A template that was edited by hand in the database is never overwritten by this 
 - Mid-level: the event loop and why blocking it hurts, async/await error handling, streams, middleware (Express), file and process APIs, testing.
 - Senior: event loop phases and libuv, worker threads and clustering, backpressure, memory leaks and profiling, security hardening, scaling and graceful shutdown.
 
+## Express
+- Junior: routes and route parameters, req and res, sending JSON, express.json(), a simple middleware, serving static files.
+- Mid-level: middleware order and next(), error-handling middleware, async errors, routers and project structure, validation, CORS, sessions or JWT auth, testing with supertest.
+- Senior: security hardening (helmet, rate limiting, input limits), graceful shutdown, performance and the event loop under load, API versioning, observability, when to move to a more structured framework.
+
+## NestJS
+- Junior: modules, controllers and providers, decorators, dependency injection basics, DTOs, the CLI.
+- Mid-level: pipes and validation, guards, interceptors and exception filters, configuration, TypeORM or Prisma integration, provider scopes, unit and e2e testing.
+- Senior: module boundaries in a large codebase, request-scoped provider costs, microservice transports, circular dependencies and how to avoid them, performance (Fastify adapter), architecture trade-offs.
+
+## Django
+- Junior: projects and apps, models, views and URLs, templates, the admin, migrations, the ORM for simple queries.
+- Mid-level: QuerySet laziness, select_related and prefetch_related, forms and validation, class-based views, authentication and permissions, Django REST Framework serializers and viewsets, settings per environment, testing.
+- Senior: N+1 and query optimization, transactions and database locking, signals and their pitfalls, async views and ASGI, caching strategy, security settings (CSRF, CORS, secrets), scaling and deployment.
+
+## Flask
+- Junior: the app object, routes, request and response, templates with Jinja, running the dev server, JSON responses.
+- Mid-level: blueprints, the application factory, application and request context, configuration, Flask-SQLAlchemy, error handlers, authentication, testing with the test client.
+- Senior: WSGI servers and deployment, structuring a large app, extension choices and their trade-offs, thread safety of globals, security hardening, when Flask stops fitting and what to move to.
+
+## FastAPI
+- Junior: path operations, path and query parameters, request bodies with Pydantic models, automatic docs, running with uvicorn.
+- Mid-level: dependency injection with Depends, response models, async vs sync endpoints, validation errors, authentication (OAuth2, JWT), background tasks, database sessions, testing with TestClient.
+- Senior: blocking calls in async code and the event loop, connection pooling and lifespan events, structuring a large service, Pydantic performance, deployment with workers, API versioning and observability.
+
+## Laravel
+- Junior: routes, controllers, Blade views, Eloquent models, migrations, Artisan commands.
+- Mid-level: Eloquent relationships and eager loading, form requests and validation, middleware, authentication (Breeze, Sanctum), queues and jobs, the service container, feature tests.
+- Senior: N+1 and query performance, queue reliability and retries, caching strategy, package and domain structure in a large app, security, scaling and deployment (Octane, Horizon).
+
+## Ruby on Rails
+- Junior: MVC in Rails, routes, controllers, views, ActiveRecord models, migrations, generators, convention over configuration.
+- Mid-level: associations and eager loading, validations and callbacks, strong parameters, concerns, background jobs, testing with RSpec or Minitest, the asset pipeline or importmaps.
+- Senior: N+1 and database performance, callback pitfalls and service objects, caching, scaling Rails apps, security (mass assignment, CSRF, SQL injection), upgrade strategy for large apps.
+
 ## C#
 - Junior: classes, value vs reference types, properties, collections, exceptions, basic LINQ.
 - Mid-level: async/await and Task, LINQ deferred execution, IDisposable and using, generics and delegates/events, nullable reference types, dependency injection in ASP.NET Core.
@@ -71,10 +106,20 @@ A template that was edited by hand in the database is never overwritten by this 
 - Mid-level: index types (B-tree, GIN), EXPLAIN, constraints, transactions, JSONB, views and functions, backups.
 - Senior: MVCC, vacuum and bloat, query planner tuning, replication and failover, locking and isolation, partitioning, connection pooling and capacity.
 
+## MySQL
+- Junior: databases and tables, data types, SELECT with joins, primary and foreign keys, INSERT/UPDATE/DELETE.
+- Mid-level: indexes and EXPLAIN, InnoDB transactions, isolation levels, character sets and collations, backups, users and privileges.
+- Senior: index design and query tuning, locking and deadlocks, replication and failover, online schema changes, partitioning, capacity planning.
+
 ## MongoDB
 - Junior: documents and collections, CRUD, basic queries, _id.
 - Mid-level: schema design (embedding vs referencing), indexes, aggregation pipeline, transactions, validation.
 - Senior: sharding and shard keys, replica sets and write concerns, consistency trade-offs, index and query performance, data modelling for scale.
+
+## Redis
+- Junior: what Redis is used for, keys and values, strings, lists, hashes and sets, TTL and expiry.
+- Mid-level: caching patterns (cache-aside, invalidation), sorted sets, pub/sub, transactions and Lua scripts, persistence (RDB vs AOF), eviction policies.
+- Senior: cache stampedes and hot keys, distributed locks and their limits, replication, Sentinel and Cluster, memory sizing, Streams vs a message broker, failure modes in production.
 
 ## GraphQL
 - Junior: schema, queries vs mutations, types, how it differs from REST.
@@ -130,6 +175,16 @@ A template that was edited by hand in the database is never overwritten by this 
 - Junior: pages and file-based routing, linking, how it relates to React, static files.
 - Mid-level: server vs client rendering, data fetching approaches, API routes, layouts, image and font optimization, environment variables.
 - Senior: rendering strategies (SSG, SSR, ISR) and caching, server components and their boundaries, performance and Core Web Vitals, deployment and edge, security.
+
+## Svelte
+- Junior: components, reactive state, props, events, if and each blocks, bindings.
+- Mid-level: stores, lifecycle functions, slots or snippets, transitions, SvelteKit routing and load functions, form actions, runes in Svelte 5.
+- Senior: compile-time reactivity and its trade-offs, server-side rendering and hydration, data loading strategy, performance, large-app structure, migration between Svelte versions.
+
+## Tailwind CSS
+- Junior: utility classes, spacing, colors and typography utilities, flexbox and grid utilities, responsive prefixes, hover and focus states.
+- Mid-level: theme configuration, design tokens, dark mode, extracting components vs @apply, arbitrary values, purging unused styles, accessibility of focus states.
+- Senior: a design system on Tailwind, keeping class lists maintainable in a large codebase, plugin and theme strategy, team conventions, trade-offs vs CSS modules or CSS-in-JS.
 
 ## Accessibility
 - Junior: alt text, semantic HTML, keyboard navigation, colour contrast.
@@ -235,3 +290,118 @@ A template that was edited by hand in the database is never overwritten by this 
 - Junior: threads and processes, race conditions, why shared state is risky, basic locks.
 - Mid-level: mutexes and deadlock, thread pools, atomic operations, producer-consumer, async vs threads, thread-safe collections.
 - Senior: memory models and visibility, lock-free design, deadlock/livelock diagnosis, backpressure and scheduling, designing for contention, testing concurrent code.
+
+## Jira
+- Junior: issues, epics, stories and sub-tasks, boards and columns, assignees and priorities, basic JQL search.
+- Mid-level: workflows and transitions, sprints and backlog grooming, components, labels and fix versions, advanced JQL, dashboards and filters, linking work to releases.
+- Senior: workflow and project scheme design for several teams, permission and notification schemes, automation rules, reporting (velocity, cumulative flow) and its limits, keeping the tool lean.
+
+## Confluence
+- Junior: spaces and pages, page tree, editing and formatting, mentions and comments, linking Jira issues.
+- Mid-level: templates (requirements, decision log, meeting notes), page permissions, macros, labels and search, keeping documentation current.
+- Senior: information architecture across spaces, documentation governance and ownership, decision records, archiving strategy, connecting docs to delivery and onboarding.
+
+## Notion
+- Junior: pages and blocks, databases as tables and boards, properties, templates, sharing a page.
+- Mid-level: relations and rollups, filtered and grouped views, formulas, team wikis, linking databases for a roadmap or backlog.
+- Senior: workspace architecture for a team, permission design, scaling and performance limits, integrations and automations, when Notion is the wrong tool.
+
+## Agile & Scrum
+- Junior: Scrum roles, events and artifacts, user stories, sprints, Kanban basics, the purpose of a retrospective.
+- Mid-level: backlog refinement, story points vs time, definition of ready and done, velocity and its misuse, WIP limits, running a good retrospective, Scrum vs Kanban trade-offs.
+- Senior: scaling agile across teams, dependency management, coaching teams, adapting the process to context, metrics that drive outcomes instead of output, fixing a failing process.
+
+## Roadmapping
+- Junior: what a roadmap is, now/next/later, features vs outcomes, simple prioritization (MoSCoW).
+- Mid-level: outcome-based roadmaps, RICE and value vs effort, aligning stakeholders, communicating uncertainty, linking the roadmap to strategy and OKRs.
+- Senior: portfolio-level trade-offs, saying no with evidence, roadmaps for different audiences, managing dependencies and commitments, changing the roadmap when strategy or data changes.
+
+## User research
+- Junior: why research matters, user interviews vs surveys, open questions, personas, usability testing basics.
+- Mid-level: research plans, recruiting participants, avoiding leading questions and bias, synthesis (affinity mapping, jobs to be done), turning findings into decisions.
+- Senior: continuous discovery, choosing qualitative vs quantitative methods, research operations, ethics and consent, influencing strategy with evidence, measuring research impact.
+
+## Design Thinking
+- Junior: the phases (empathize, define, ideate, prototype, test), talking to users before building, simple how-might-we questions, brainstorming without judging, paper or clickable prototypes, watching a user try a prototype.
+- Mid-level: planning user research and empathy maps, framing a problem statement from evidence, how-might-we at the right scope, structured ideation and narrowing ideas down, lean MVPs and fake-door tests that answer one assumption, usability tests with tasks, iterating on findings instead of opinions.
+- Senior: choosing which assumption to test first and the cheapest test for it, keeping discovery running next to delivery, reframing a problem when evidence changes, bringing the team and stakeholders into research and ideation, knowing when not to use it (clear problem with a known solution, compliance work, urgent fixes), measuring whether it changed decisions.
+
+## Product analytics
+- Junior: metrics vs vanity metrics, events and funnels, activation and retention, dashboards.
+- Mid-level: defining a north star metric, cohort analysis, A/B test basics, instrumentation plans, reading data with segment and sample caveats.
+- Senior: metric frameworks (AARRR, HEART), experiment design and statistical pitfalls, causality vs correlation, data quality and governance, using data to change strategy.
+
+## Figma
+- Junior: frames, layers, components, basic prototyping, comments and handoff to developers.
+- Mid-level: auto layout, variants and component properties, styles and variables, design system basics, interactive prototypes for testing.
+- Senior: design system architecture and governance, tokens shared with code, collaboration at scale, file organization, design-to-development workflows.
+
+## Linear
+- Junior: issues, projects, cycles, statuses, priorities and labels.
+- Mid-level: triage, roadmaps and project updates, cycle planning and scope, views and filters, Git integration.
+- Senior: team and workflow setup for several teams, planning cadence, measuring flow, keeping process light as the company grows.
+
+## Miro
+- Junior: boards, sticky notes, frames, basic diagrams, sharing and commenting.
+- Mid-level: workshop templates (story mapping, retros, journey maps), facilitation features, organizing a board for remote sessions.
+- Senior: designing and running remote workshops end to end, turning board output into decisions and backlog items, board governance for a team.
+
+## Trello
+- Junior: boards, lists and cards, labels, due dates, checklists.
+- Mid-level: Kanban flow on a board, power-ups, automation (Butler), templates, using Trello for a small team backlog.
+- Senior: limits of a simple board tool, when to move to another tool, workflow design across boards, reporting without a heavy process.
+
+## Asana
+- Junior: tasks, projects, sections, assignees and due dates, list vs board view.
+- Mid-level: portfolios, timelines, dependencies, rules and automation, forms for intake, status updates.
+- Senior: work management design across teams, goals and portfolios for leadership, governance of fields and templates, adoption and change management.
+
+## GitHub Copilot
+- Junior: code completions, chat in the editor, accepting and rejecting suggestions, reviewing suggested code.
+- Mid-level: giving context through comments and open files, generating tests, refactoring with chat, spotting insecure or outdated suggestions, licence and privacy settings.
+- Senior: team policies for AI-generated code, review and security practices, measuring productivity honestly, agent workflows on pull requests, risks of over-reliance.
+
+## Claude Code
+- Junior: running it in a project from the terminal, describing a task in plain words, reading and accepting or rejecting proposed edits, undoing a bad change with git.
+- Mid-level: giving context with a project instructions file (CLAUDE.md), plan-first workflows, permission modes, running tests to check its work, keeping changes small and reviewable, spotting wrong or invented code.
+- Senior: team conventions for agent-written code, hooks, MCP servers and custom commands, subagents for parallel work, safe permissions and secrets, review and security practices, knowing when not to delegate.
+
+## Codex
+- Junior: running the CLI or editor extension in a repository, describing a task clearly, reviewing the proposed diff before applying it.
+- Mid-level: project instructions files (AGENTS.md), approval and sandbox modes, asking it to run tests, splitting a task into reviewable steps, spotting incorrect or insecure changes.
+- Senior: cloud tasks and parallel work on branches, team policies for agent-generated pull requests, sandboxing and secrets, review and security practices, measuring real productivity, risks of over-reliance.
+
+## Cursor
+- Junior: tab completion, chat about the open file, applying and reverting suggested edits.
+- Mid-level: adding context with @-mentions of files and docs, project rules, agent mode on multi-file changes, reviewing diffs, spotting wrong suggestions.
+- Senior: team rules and conventions, privacy mode and code sharing policies, MCP tools, reviewing agent changes at scale, choosing models for cost and quality, risks of over-reliance.
+
+## Prompt engineering
+- Junior: clear instructions, context, examples (few-shot), asking for a format.
+- Mid-level: system vs user prompts, step-by-step tasks, output schemas, temperature, prompt injection basics, iterating with test cases.
+- Senior: prompt evaluation sets and regression testing, defending against prompt injection, prompt versioning, choosing between prompting, retrieval and fine-tuning, cost and latency trade-offs.
+
+## Gemini
+- Junior: writing clear prompts, using Gemini in Google Workspace, checking answers for errors.
+- Mid-level: multimodal input (images, documents), structured outputs, Gems and shared context, hallucinations and verification, data privacy settings.
+- Senior: evaluating output systematically, API use and model choice, team guidelines, combining AI with human review, measuring impact.
+
+## LLM APIs
+- Junior: calling a chat API, messages and roles, tokens, temperature, keeping API keys secret.
+- Mid-level: streaming, structured output and tool calling, context window limits, rate limits and retries, cost per token, basic evaluation.
+- Senior: architecture for LLM features (caching, fallbacks, timeouts), evaluation pipelines, prompt injection and data leakage defences, model selection trade-offs, observability and cost control.
+
+## RAG
+- Junior: why retrieval helps an LLM, documents, chunks and embeddings, vector search basics.
+- Mid-level: chunking strategies, embedding models, hybrid search, re-ranking, citing sources, evaluating retrieval quality.
+- Senior: end-to-end RAG evaluation, freshness and access control on documents, latency and cost trade-offs, failure modes (missing or wrong context), when RAG is not the answer.
+
+## LangChain
+- Junior: chains, prompts and prompt templates, calling a model, simple document loaders.
+- Mid-level: retrievers and vector stores, tools and agents, memory, output parsers, LCEL, debugging with tracing.
+- Senior: when a framework helps or hurts, production concerns (observability, evaluation, versioning), agent reliability and guardrails, replacing framework parts with plain code.
+
+## Ollama
+- Junior: running a local model, pulling models, the chat command, hardware needs.
+- Mid-level: the local REST API, Modelfiles and parameters, quantization and model size trade-offs, using local models from code.
+- Senior: choosing local vs hosted models (privacy, cost, quality), performance tuning on CPU and GPU, serving for a team, evaluating small models for a task.

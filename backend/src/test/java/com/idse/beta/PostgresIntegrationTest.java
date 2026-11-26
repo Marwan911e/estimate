@@ -60,7 +60,7 @@ class PostgresIntegrationTest {
     ResumeService resumes;
 
     private UUID newUser() {
-        UUID id = accounts.register("pg" + UUID.randomUUID().toString().substring(0, 10), "password123", null).id();
+        UUID id = accounts.register("pg" + UUID.randomUUID().toString().substring(0, 10), "Password123!", null).id();
         accounts.setGoal(id, "Backend", "Mid-level");
         return id;
     }
@@ -123,7 +123,7 @@ class PostgresIntegrationTest {
         }
         assertThat(done.status()).isEqualTo(ReportStatus.DONE);
 
-        accounts.deleteAccount(user, "password123");
+        accounts.deleteAccount(user, "Password123!");
 
         String owner = user.toString();
         assertThat(jdbc.queryForObject("select count(*) from interview_session where owner_id = ?", Integer.class, owner)).isZero();

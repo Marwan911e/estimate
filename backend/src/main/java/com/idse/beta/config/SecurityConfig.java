@@ -2,8 +2,10 @@ package com.idse.beta.config;
 
 import static org.springframework.security.config.Customizer.withDefaults;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
@@ -29,16 +31,18 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain api(HttpSecurity http, SecurityContextRepository contexts) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, SecurityContextRepository contexts,
+            @Value("${server.servlet.session.cookie.secure:false}") boolean cookieSecure) throws Exception {
         http
                 .csrf(csrf -> csrf
-                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .csrfTokenRepository(csrfCookies(cookieSecure))
                         .csrfTokenRequestHandler(new SpaCsrf.RequestHandler()))
                 .addFilterAfter(new SpaCsrf.CookieFilter(), BasicAuthenticationFilter.class)
                 .cors(withDefaults())
                 .securityContext(context -> context.securityContextRepository(contexts))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**", "/api/hello", "/api/topics").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/shared/**").permitAll() // Share Skill Card: read-only, by token
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
@@ -46,6 +50,13 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable); // POST /api/auth/logout does it
         return http.build();
+    }
+
+    /** The CSRF cookie is readable by the app (HttpOnly off) and carries the Secure flag when the site uses HTTPS. */
+    private CookieCsrfTokenRepository csrfCookies(boolean cookieSecure) {
+        CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        repository.setCookieCustomizer(cookie -> cookie.secure(cookieSecure));
+        return repository;
     }
 
     /** Where the login is kept between requests: the HTTP session. */

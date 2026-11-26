@@ -8,7 +8,7 @@ import java.util.List;
  */
 public record Goal(String role, String level) {
 
-    public static final List<String> ROLES = List.of("Frontend", "Backend", "DevOps");
+    public static final List<String> ROLES = List.of("Frontend", "Backend", "DevOps", "Product");
     /** All levels, lowest first. "+" means between two levels, e.g. "Junior+". */
     public static final List<String> LEVELS = List.of("Beginner", "Junior", "Junior+", "Mid-level", "Mid-level+", "Senior");
     /** Levels a Goal can aim for. */

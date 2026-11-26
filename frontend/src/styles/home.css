@@ -1,0 +1,210 @@
+/* Home: Skill Card preview, Next Drill, recent activity. Reuses .sc__bar from skill-card.css. */
+
+.home-sc {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  gap: 40px;
+  align-items: center;
+}
+.home-sc__chart .legend {
+  justify-content: center;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.home-sc__side {
+  min-width: 0;
+}
+
+.home-sc__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
+}
+.home-sc__stats div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.home-sc__stats dt {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.home-sc__stats dd {
+  margin: 0;
+  font-family: 'Space Grotesk', Inter, sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-3);
+}
+
+.home-sc__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.home-tech {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.home-tech .tech-logo {
+  flex: none;
+}
+.home-tech__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-tech__bar.sc__bar {
+  width: 80px;
+}
+.home-tech__status {
+  width: 92px;
+  flex: none;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.home-sc__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  /* Next Drill and Recent activity share one height. */
+  align-items: stretch;
+}
+.home-grid > :only-child {
+  grid-column: 1 / -1;
+}
+
+.home-next-card__start {
+  margin-top: auto;
+  align-self: stretch;
+}
+
+.home-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.home-next .tech-logo {
+  flex: none;
+}
+.home-next__text {
+  flex: 1;
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+}
+
+.home-recent {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.home-recent__row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--text-3);
+  text-decoration: none;
+  border-radius: 6px;
+}
+.home-recent li:first-child .home-recent__row {
+  border-top: 0;
+}
+.home-recent__row:hover {
+  background: var(--surface-alt);
+}
+.home-recent__row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.home-recent__row svg {
+  width: 16px;
+  height: 16px;
+}
+.home-recent__name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 1040px, not 900px: with the 232px sidebar the page is under 745px wide below this. */
+@media (max-width: 1040px) {
+  .home-sc {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .home-sc__chart {
+    width: 100%;
+    max-width: 360px;
+    justify-self: center;
+  }
+  .home-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .home-tech__bar.sc__bar {
+    width: 56px;
+  }
+  .home-tech__status {
+    width: auto;
+  }
+  .home-recent__row {
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+  }
+  .home-recent__result {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .home-recent__date {
+    grid-row: 1;
+    grid-column: 3;
+  }
+}
+.home-sc__stats dd.home-sc__strong {
+  font-size: 16px;
+  line-height: 1.4;
+  padding-top: 6px;
+}
+
+/* Continue an unfinished Drill (left with Save and exit) */
+.home-continue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  border-color: var(--accent-border);
+}
+.home-continue .home-next__text {
+  flex: 1 1 200px;
+}

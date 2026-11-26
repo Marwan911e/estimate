@@ -1,88 +1,92 @@
 import { Link, NavLink } from '../router.jsx'
 import { useTheme } from '../theme.jsx'
 import { useAuth } from '../auth.jsx'
-import { BriefcaseIcon, CloseIcon, DocIcon, HexIcon, LogoMark, MoonIcon, SunIcon, TargetIcon } from './Icons.jsx'
+import { HistoryIcon, HomeIcon, LogOutIcon, LogoMark, MoonIcon, SunIcon, UserIcon } from './Icons.jsx'
 
+// Home stays active on the assessment pages it starts (as in the design); Profile is the Skill Card.
 const sections = [
-  { to: '/skill-card', label: 'Skill Card', short: 'Skill Card', icon: HexIcon },
-  { to: '/goal', label: 'Drill', short: 'Drill', icon: TargetIcon, match: ['/goal', '/drill', '/result'] },
-  { to: '/resume-report', label: 'Resume Report', short: 'Resume', icon: DocIcon },
-  { to: '/job-trial', label: 'Job Trial', short: 'Job Trial', icon: BriefcaseIcon },
+  { to: '/home', label: 'Home', icon: HomeIcon, match: ['/home', '/goal', '/result', '/resume-report', '/job-trial'] },
+  { to: '/history', label: 'History', icon: HistoryIcon },
+  { to: '/skill-card', label: 'Profile', icon: UserIcon },
 ]
 
-export function ThemeToggle() {
+export function ThemeToggle({ className = 'theme-toggle' }) {
   const { theme, toggleTheme } = useTheme()
   const dark = theme === 'dark'
   return (
     <button
       type="button"
-      className="theme-toggle"
+      className={className}
       onClick={toggleTheme}
       aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
+      title={dark ? 'Light mode' : 'Dark mode'}
     >
       {dark ? <SunIcon /> : <MoonIcon />}
-      <span className="theme-toggle__label">{dark ? 'Light' : 'Dark'}</span>
     </button>
   )
 }
 
 function Logo() {
   return (
-    <Link to="/skill-card" className="logo">
-      <LogoMark />
+    <Link to="/home" className="logo">
+      <LogoMark size={24} />
       estimate
     </Link>
   )
 }
 
-function Avatar() {
+function Account({ children }) {
   const { account, signOut } = useAuth()
   if (!account) return null
   return (
-    <span className="user">
+    <div className="account">
       <span className="avatar" aria-hidden="true">
         {account.username.slice(0, 2).toUpperCase()}
       </span>
-      <span className="user__name">{account.username}</span>
-      <button type="button" className="btn btn--secondary btn--sm" onClick={signOut}>
-        Log out
+      <span className="account__name">{account.username}</span>
+      {children}
+      <button type="button" className="icon-btn icon-btn--sm" onClick={signOut} aria-label="Log out" title="Log out">
+        <LogOutIcon />
       </button>
-    </span>
+    </div>
   )
 }
 
-// Desktop: top navigation. Phones (under 720px): the same header without links,
-// plus a tab bar at the bottom.
+// Desktop: a left sidebar. Phones (under 720px): a slim top bar and a tab bar at the bottom.
 export function AppLayout({ children }) {
   return (
-    <div className="app">
-      <header className="app-header">
-        <div className="app-header__inner">
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="sidebar__top">
           <Logo />
-          <nav className="nav" aria-label="Main">
-            {sections.map((s) => (
-              <NavLink key={s.to} to={s.to} match={s.match}>
-                {s.label}
+          <nav className="side-nav" aria-label="Main">
+            {sections.map(({ to, label, icon: Icon, match }) => (
+              <NavLink key={to} to={to} match={match}>
+                <Icon />
+                {label}
               </NavLink>
             ))}
           </nav>
-          <div className="header-actions">
-            <ThemeToggle />
-            <Avatar />
-          </div>
         </div>
+        <div className="sidebar__bottom">
+          <Account>
+            <ThemeToggle className="icon-btn icon-btn--sm" />
+          </Account>
+        </div>
+      </aside>
+      <header className="mobile-top">
+        <Logo />
+        <ThemeToggle className="icon-btn" />
+        <Account />
       </header>
-      <main className="page">{children}</main>
+      <main className="page shell__main">{children}</main>
       <nav className="tabbar" aria-label="Main">
-        {sections.map((s) => {
-          const Icon = s.icon
-          return (
-            <NavLink key={s.to} to={s.to} match={s.match}>
-              <Icon />
-              {s.short}
-            </NavLink>
-          )
-        })}
+        {sections.map(({ to, label, icon: Icon, match }) => (
+          <NavLink key={to} to={to} match={match}>
+            <Icon size={22} />
+            {label}
+          </NavLink>
+        ))}
       </nav>
     </div>
   )
@@ -90,26 +94,22 @@ export function AppLayout({ children }) {
 
 // The Drill: no navigation, so nothing pulls the user away from the question.
 export function FocusLayout({ children }) {
-  const goal = useAuth().account?.goal ?? { role: '', level: '—' }
+  const goal = useAuth().account?.goal
   return (
     <div className="app">
       <header className="app-header">
         <div className="app-header__inner">
-          <span className="logo logo--static">
-            <LogoMark />
-            <span className="hide-mobile">estimate</span>
-          </span>
+          {/* The Drill page draws its own bar with Save and exit, technology and progress. */}
           <span className="focus-title">
-            Goal: <strong className="goal-text">{goal.level} {goal.role}</strong>
+            <LogoMark size={22} />
+            {goal && (
+              <span>
+                Goal: <strong className="goal-text">{goal.level} {goal.role}</strong>
+              </span>
+            )}
           </span>
           <div className="header-actions">
             <ThemeToggle />
-            <Link to="/skill-card" className="btn btn--secondary btn--sm hide-mobile">
-              Save and exit
-            </Link>
-            <Link to="/skill-card" className="icon-btn show-mobile" aria-label="Save and exit">
-              <CloseIcon />
-            </Link>
           </div>
         </div>
       </header>

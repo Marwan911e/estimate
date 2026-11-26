@@ -22,6 +22,8 @@ final class Transcript {
     private int spareTurnsUsed;
     private int spareTurns;
     private int repeatsOnOpenQuestion;
+    /** Seqs of answers that counted only because no repeat was left after at least one REPEAT on their question. */
+    private final java.util.Set<Integer> forced = new java.util.HashSet<>();
 
     /** @param spareTurns repeats and "Previous question" allowed in this Drill (turn budget minus questions) */
     static Transcript replay(List<TranscriptEntryEntity> entries, int spareTurns) {
@@ -46,6 +48,9 @@ final class Transcript {
                 shown.add(shown(entry, true));
             }
             case ANSWER, PASS -> {
+                if (entry.getKind() == Kind.ANSWER && repeatsOnOpenQuestion > 0 && !mayRepeat()) {
+                    forced.add(entry.getSeq());
+                }
                 effective.add(entry);
                 shown.add(shown(entry, true));
             }
@@ -70,10 +75,10 @@ final class Transcript {
         effective.forEach(e -> shown.add(shown(e, true)));
     }
 
-    private static ShownMessage shown(TranscriptEntryEntity e, boolean counted) {
+    private ShownMessage shown(TranscriptEntryEntity e, boolean counted) {
         boolean interviewer = e.getKind() == Kind.QUESTION || e.getKind() == Kind.REPEAT;
         return new ShownMessage(interviewer ? Role.INTERVIEWER : Role.CANDIDATE, e.getQuestionNumber(), e.getContent(),
-                e.getDepth(), e.getDifficulty(), counted, isPass(e));
+                e.getDepth(), e.getDifficulty(), counted, isPass(e), e.getOptions(), e.getNote(), forced.contains(e.getSeq()));
     }
 
     private static boolean isPass(TranscriptEntryEntity entry) {
@@ -91,6 +96,16 @@ final class Transcript {
     /** May the interviewer ask the open question again? Needs a spare turn and fewer than the per-question maximum. */
     boolean mayRepeat() {
         return hasSpareTurn() && repeatsOnOpenQuestion < InterviewRules.MAX_REPEATS_PER_QUESTION;
+    }
+
+    /** Would a REPEAT now use up the last one allowed, so that the next message counts whatever it says? */
+    boolean repeatWouldBeLast() {
+        return spareTurnsUsed + 1 >= spareTurns || repeatsOnOpenQuestion + 1 >= InterviewRules.MAX_REPEATS_PER_QUESTION;
+    }
+
+    /** The open question in the words the candidate saw last (a reworded repeat, or the question itself). */
+    String openQuestionText() {
+        return shown.stream().filter(m -> m.role() == Role.INTERVIEWER).reduce((a, b) -> b).orElseThrow().content();
     }
 
     int nextSeq() {
@@ -124,7 +139,7 @@ final class Transcript {
             TranscriptEntryEntity q = effective.get(i);
             TranscriptEntryEntity a = effective.get(i + 1);
             pairs.add(new InterviewFinishedEvent.AnsweredQuestion(q.getQuestionNumber(), q.getContent(), q.getDepth(),
-                    q.getDifficulty(), a.getContent(), isPass(a)));
+                    q.getDifficulty(), a.getContent(), isPass(a), q.getOptions()));
         }
         return pairs;
     }

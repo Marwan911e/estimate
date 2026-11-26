@@ -56,6 +56,11 @@ public class AccountService implements UserDetailsService {
             throw new AccountException("Passwords have " + MIN_PASSWORD + " to " + MAX_PASSWORD
                     + " characters (at most " + MAX_PASSWORD + " bytes: special characters count more).");
         }
+        // Team decision 2026-11-26: an uppercase letter, a digit and a symbol (the sign-up form shows the same rules).
+        if (password.chars().noneMatch(Character::isUpperCase) || password.chars().noneMatch(Character::isDigit)
+                || password.chars().allMatch(Character::isLetterOrDigit)) {
+            throw new AccountException("Use at least one uppercase letter, one number and one symbol in your password.");
+        }
         String github = rawGithub == null || rawGithub.isBlank() ? null : rawGithub.strip();
         if (github != null && !GITHUB.matcher(github).matches()) {
             throw new AccountException("That is not a valid GitHub username.");
