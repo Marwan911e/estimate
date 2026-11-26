@@ -28,6 +28,7 @@ Accepted ADR.
 | [TDR-003](technical/TDR-003-authentication-strategy.md) | Authentication: Spring Security with session cookies | Accepted (team review pending) |
 | [TDR-004](technical/TDR-004-api-design.md) | API design: REST/JSON under same-origin `/api` | Accepted (team review pending) |
 | [TDR-005](technical/TDR-005-llm-backend.md) | AI interview backend: server-side quiz sessions, usage limits, validated results | Proposed (waiting for approval) |
+| [TDR-006](technical/TDR-006-domain-model.md) | One assessment domain model | Accepted (team review pending) |
 
 ## Product decisions
 
@@ -36,4 +37,4 @@ Accepted ADR.
 | [PDR-001](product/PDR-001-cv-input.md) | CV input: optional PDF upload that suggests a category | Accepted (team review pending), to be superseded by PDR-004 |
 | [PDR-002](product/PDR-002-discovery-first.md) | Discovery-first assessment: find the user's area, then go deeper | Accepted (team review pending), to be superseded by PDR-003 |
 | [PDR-003](product/PDR-003-goal-and-drills.md) | Goal and Drills: short single-topic assessments measured against a target role | Proposed (waiting for approval) |
-| [PDR-004](product/PDR-004-resume-report.md) | Resume Report: optional check of the skills a CV claims | Proposed (waiting for approval) |
+| [PDR-004](product/PDR-004-resume-report.md) | Resume Report: optional check of the skills a CV claims | Accepted (team review pending), CV text stored |

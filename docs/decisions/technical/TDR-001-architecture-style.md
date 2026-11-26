@@ -71,3 +71,16 @@ Option A: a single Spring Boot application with layered packages, and a separate
   Then move to package-by-feature (Option B) inside the same app.
 - Business rules become complex enough that isolating them from Spring would help testing (Option D).
 - A part of the system needs independent scaling or deployment. That is unlikely in this course.
+
+## Amendment (2026-11-24, proposed — team review needed)
+
+The "Revisit when" condition is met: the backend now has five feature areas (account, interview,
+evaluation, skillcard, llm). The code was moved to **Option B, package by feature**, with the layers
+inside each feature: `<feature>/web` (controllers, record DTOs) → `<feature>/service` (logic, the
+feature's public contract) → `<feature>/repository` (JPA, private to the feature). Shared setup
+stays in `config/`.
+
+The rules are enforced by `ArchitectureTest` (ArchUnit) on every build: the service layer never
+depends on web, repositories are used only by their own feature's service, a web layer only uses
+its own feature, and features have no cycles. Features talk to each other only through public
+services or events (for example `InterviewFinishedEvent` from interview to evaluation).

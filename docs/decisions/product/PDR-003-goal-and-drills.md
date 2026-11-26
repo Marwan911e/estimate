@@ -56,7 +56,7 @@ Option C.
    rounds. A Drill is short; the exact number of questions is open.
 3. **Answer depth.** Every question shows the **expected answer depth** (for example "one
    sentence", "a short explanation", "explain with an example").
-4. **Pass.** The user can **Pass** on a question. A Pass counts as "not shown", not as wrong, and
+4. **Pass.** The user can **Pass** on a question. A Pass counts as a missing answer (team decision 2026-11-25: it lowers the level and the confidence), and
    is listed in the result.
 5. **Result.** The result shows:
    - the level for that technology (for example "React: Junior+"),
@@ -122,7 +122,6 @@ Option C.
 - How many questions does a Drill have? (Proposed: about 6.)
 - How is confidence shown: low / medium / high, or a number?
 - Which technologies does each role offer in the first release?
-- Does a Pass lower the level, or only the confidence?
 
 ## Revisit when
 
@@ -132,3 +131,28 @@ Option C.
   without going back to mixed sessions.
 - The rubric turns out to be too costly to write for all roles. Then cut the roles in the first
   release.
+
+## Implementation notes (2026-11-24, first release built for review)
+
+Built for the team to try before deciding. Choices made for the open questions (each can change):
+
+- **Drill length (changed 2026-11-25):** the user chooses 8, 10 or 12 questions; 8 is the default
+  (before: always 6). The developer who tried the build found 6 too few. Trade-off: this goes
+  against the persona's "sessions are too long" pain point and costs more model calls, so the
+  team should confirm it. Drills started from the Skill Card use the default.
+- **Spare turns (2026-11-25):** repeated questions and "Previous question" share 6 per Drill.
+  When they are used up, the next message counts as the answer and going back is refused.
+  One shared limit was chosen over a cap per question, which would leave "Previous question" open.
+- **Pass (team decision 2026-11-25):** a Pass counts as a missing answer, so it lowers the level and
+  the confidence. With a Pass the confidence cannot be "high"; with a quarter or more passed the level
+  is at most Mid-level; with half or more passed it is at most Junior and the confidence "low";
+  all passed means Beginner. The validator enforces this.
+- **Confidence:** low / medium / high.
+- **Rubric:** a first draft exists for every catalog technology (`assessment/technology-rubrics.md`,
+  written by the AI assistant at the team's request, still to be reviewed by the team): what Junior,
+  Mid-level and Senior answers look like. It is stored per technology in `assessment_template`.
+- **Roles and technologies:** Frontend, Backend, DevOps with the technologies of `TopicCatalog`;
+  any catalog technology can be drilled.
+- Login is required (TDR-003); the Goal is stored on the account.
+- Not built (later): GitHub suggestions, Resume Report (PDR-004), Job Trial, Training Plan. Those
+  screens still show mock data.
