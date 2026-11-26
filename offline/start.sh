@@ -13,15 +13,30 @@ if [ ! -f .env ]; then
   sed "s/^DB_PASSWORD=.*/DB_PASSWORD=$password/" env.template > .env
 fi
 
-# The FH AI service needs a key. Ask for it once and store it in .env (this folder only).
+# Writes one value to .env, replacing the line or adding it.
+set_env() {
+  grep -v "^$1=" .env > .env.tmp || true
+  printf '%s=%s\n' "$1" "$2" >> .env.tmp
+  mv .env.tmp .env
+}
+
+# The AI service: ask once for its address and key, store both in .env (this folder only).
+default_url="http://172.22.90.112:8001/v1"
+if ! grep -Eq '^LLM_BASE_URL=.+' .env || ! grep -Eq '^LLM_API_KEY=.+' .env; then
+  echo "The interviews use an AI service (by default the FH Dortmund Qwen2.5 server: FH network or VPN needed)."
+fi
+if ! grep -Eq '^LLM_BASE_URL=.+' .env; then
+  read -r -p "AI service URL (press Enter for $default_url): " url
+  url=$(printf '%s' "$url" | tr -d '[:space:]')
+  url=${url:-$default_url}
+  case "$url" in http://*|https://*) ;; *) fail "The URL must start with http:// or https://. Run ./start.sh again." ;; esac
+  set_env LLM_BASE_URL "$url"
+fi
 if ! grep -Eq '^LLM_API_KEY=.+' .env; then
-  echo "The interviews use the FH Dortmund AI service (Qwen2.5). It needs an API key and the FH network or VPN."
-  read -r -s -p "Paste your FH LLM API key (hidden): " key; echo
+  read -r -s -p "Paste your AI service API key (hidden): " key; echo
   key=$(printf '%s' "$key" | tr -d '[:space:]')
   [ -n "$key" ] || fail "No key entered. Run ./start.sh again, or put it in .env as LLM_API_KEY=..."
-  grep -v '^LLM_API_KEY=' .env > .env.tmp || true
-  printf 'LLM_API_KEY=%s\n' "$key" >> .env.tmp
-  mv .env.tmp .env
+  set_env LLM_API_KEY "$key"
 fi
 
 # Load the images once (later runs skip this).

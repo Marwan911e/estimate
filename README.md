@@ -98,7 +98,7 @@ The frontend container (nginx) serves the React app and forwards `/api/*` to the
 `powershell -ExecutionPolicy Bypass -File scripts\package-offline.ps1` builds `offline-dist/estimate-offline.zip`
 (about 300 MB): the three Docker images in `images.tar`, the compose file without build sections and the
 scripts from [`offline/`](offline/). The reviewer needs only Docker and runs `Start estimate.bat` (or `./start.sh`), with no
-downloads. The first run loads the images, creates `.env` with a random DB password and asks for the FH LLM key.
+downloads. The first run loads the images, creates `.env` with a random DB password and asks for the AI service URL (Enter keeps the FH server) and key.
 The zip never contains our `.env` or key. Interviews still need the FH network or VPN.
 
 ## CI

@@ -18,21 +18,41 @@ if (-not (Test-Path .env)) {
     (Get-Content env.template) -replace '^DB_PASSWORD=.*$', "DB_PASSWORD=$password" | Set-Content -Encoding ascii .env
 }
 
-# The FH AI service needs a key. Ask for it once and store it in .env (this folder only).
-$envLines = Get-Content .env
-$keyLine = $envLines | Where-Object { $_ -match '^LLM_API_KEY=' } | Select-Object -First 1
-if (-not $keyLine -or $keyLine -match '^LLM_API_KEY=\s*$') {
-    Write-Host "The interviews use the FH Dortmund AI service (Qwen2.5). It needs an API key and the FH network or VPN."
+# Reads one value from .env (empty if the line is missing or blank).
+function Get-EnvValue([string]$name) {
+    $line = Get-Content .env | Where-Object { $_ -match "^$name=" } | Select-Object -First 1
+    if ($line) { return ($line -replace "^$name=", '').Trim() }
+    return ''
+}
+
+# Writes one value to .env, replacing the line or adding it.
+function Set-EnvValue([string]$name, [string]$value) {
+    $lines = @(Get-Content .env)
+    if ($lines | Where-Object { $_ -match "^$name=" }) {
+        $lines = $lines | ForEach-Object { if ($_ -match "^$name=") { "$name=$value" } else { $_ } }
+    } else {
+        $lines += "$name=$value"
+    }
+    $lines | Set-Content -Encoding ascii .env
+}
+
+# The AI service: ask once for its address and key, store both in .env (this folder only).
+$defaultUrl = 'http://172.22.90.112:8001/v1'
+if (-not (Get-EnvValue 'LLM_BASE_URL') -or -not (Get-EnvValue 'LLM_API_KEY')) {
+    Write-Host "The interviews use an AI service (by default the FH Dortmund Qwen2.5 server: FH network or VPN needed)."
+}
+if (-not (Get-EnvValue 'LLM_BASE_URL')) {
+    $url = (Read-Host "AI service URL (press Enter for $defaultUrl)").Trim()
+    if (-not $url) { $url = $defaultUrl }
+    if ($url -notmatch '^https?://') { Stop-WithMessage "The URL must start with http:// or https://. Run 'Start estimate.bat' again." }
+    Set-EnvValue 'LLM_BASE_URL' $url
+}
+if (-not (Get-EnvValue 'LLM_API_KEY')) {
     # -AsSecureString hides the key while it is typed or pasted.
-    $secure = Read-Host "Paste your FH LLM API key (hidden)" -AsSecureString
+    $secure = Read-Host "Paste your AI service API key (hidden)" -AsSecureString
     $key = ([Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))).Trim()
     if (-not $key) { Stop-WithMessage "No key entered. Run 'Start estimate.bat' again, or put it in .env as LLM_API_KEY=..." }
-    if ($keyLine) {
-        $envLines = $envLines | ForEach-Object { if ($_ -match '^LLM_API_KEY=') { "LLM_API_KEY=$key" } else { $_ } }
-    } else {
-        $envLines += "LLM_API_KEY=$key"
-    }
-    $envLines | Set-Content -Encoding ascii .env
+    Set-EnvValue 'LLM_API_KEY' $key
 }
 
 # Load the images once (later runs skip this).
