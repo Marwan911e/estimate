@@ -70,8 +70,8 @@ flowchart LR
   BE --> Q[FH Dortmund Qwen2.5 server]
   B -.->|GitHub pop-up| GH[(api.github.com)]
 ```
-`qwen-app/` (course mini-app, port 3100) is not part of Compose. CI (GitLab): frontend lint, test,
-build; backend `mvn verify` with a PostgreSQL service. No deploy stage.
+CI (GitLab): frontend lint, test, build; backend `mvn verify` with a PostgreSQL service. No
+deploy stage.
 
 ## Dual-agent security model
 Agent 1 sees the dialogue only (no rubric). Agent 2 sees the full transcript and the hidden

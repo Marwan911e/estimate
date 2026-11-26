@@ -53,7 +53,20 @@ Option B for the full app; Option A stays the everyday development loop.
 ### Local development
 
 - `docker compose up -d db`, then `mvn spring-boot:run` and `npm run dev`.
-- The Vite dev server proxies `/api` to `localhost:8080` (and `/api/drill` to `qwen-app` on 3100).
+- The Vite dev server proxies `/api` to the backend (`BACKEND_URL` in `frontend/.env`, default
+  `localhost:8080`).
+
+### Hardening (2026-11-26, security review)
+
+- nginx sends `Content-Security-Policy` (scripts and styles from this site, Google Fonts for fonts, and
+  `api.github.com` for the GitHub pop-up), `X-Frame-Options: DENY`, `nosniff`, a `Referrer-Policy` and a
+  `Permissions-Policy`; `server_tokens` is off. The theme script lives in `public/theme-init.js`, not inline,
+  so the policy needs no `unsafe-inline` for scripts. Styles still allow `unsafe-inline` for React's style
+  attributes.
+- The backend container runs as a non-root user.
+- Compose requires `DB_PASSWORD` (no default password); `.env.example` uses a placeholder.
+- Spring Boot 3.5.16 (3.4.4 had CVE-2026-40973 with no fix on its line).
+- These headers are not yet checked against the running stack: Docker was not running when they were added.
 
 ### GitLab CI (`.gitlab-ci.yml`)
 
@@ -66,10 +79,10 @@ One `check` stage, on every push and merge request, two parallel jobs:
 
 There is no deploy stage and no image push: CI only checks.
 
-### `qwen-app/`
+### `qwen-app/` (removed 2026-11-26)
 
-A separate Node mini-app (course hands-on task 1, port 3100) with its own page. It is **not**
-in Docker Compose and the main app does not use it. Only the Vite dev proxy still points to it.
+The Node mini-app of course hands-on task 1 (port 3100) was removed: nothing in the app used it,
+and the Spring Boot Drill replaced it. It is still in the git history (commit `aa4d194`).
 
 ## Advantages
 
@@ -84,9 +97,11 @@ in Docker Compose and the main app does not use it. Only the Vite dev proxy stil
 - **Not every setting reaches the container:** Compose passes only `LLM_MODEL`, not
   `LLM_INTERVIEWER_MODEL`, `LLM_EVALUATOR_MODEL`, `LLM_TIMEOUT_SECONDS` or
   `MODEL_CALLS_PER_MINUTE`, so changing them in `.env` has no effect in Docker (E18).
-- nginx does not forward the client address, so the login throttle sees the proxy's address and
-  works per username only (see [TDR-010](TDR-010-single-instance-state.md)).
-- No HTTPS: the session cookie is not `Secure`. Fine on localhost, not on a public host.
+- The client address reaches the backend only through nginx's `X-Forwarded-For` header, which Spring trusts from
+  private addresses only (Docker's network). If the backend port were published directly, the header could be
+  forged from a private address; keep it internal (see [TDR-010](TDR-010-single-instance-state.md)).
+- No HTTPS. The session and CSRF cookies get the `Secure` flag only when `COOKIE_SECURE=true`; the default
+  `false` is for local use. nginx sends `X-Forwarded-Proto`, so TLS can be terminated in front of it later.
 - The CI file has not been confirmed on GitLab with the postgres service yet.
 
 ## Consequences
@@ -97,7 +112,6 @@ in Docker Compose and the main app does not use it. Only the Vite dev proxy stil
 
 ## Revisit when
 
-- The app gets a public demo URL. Then add HTTPS, the `Secure` cookie flag and a deploy stage.
+- The app gets a public demo URL. Then add HTTPS (set `COOKIE_SECURE=true`, add HSTS) and a deploy stage.
 - 504s show up in Docker tests. Then raise `proxy_read_timeout` (for example to 200 s) or shorten
   the model timeout.
-- `qwen-app` is no longer needed for the course. Then remove it and its proxy rule.

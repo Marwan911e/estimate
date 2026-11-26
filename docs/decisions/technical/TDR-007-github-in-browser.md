@@ -54,7 +54,7 @@ account.
 ## Disadvantages
 
 - The 60-per-hour limit is per IP address: in a classroom demo on one network it can run out
-  (see E14 in [brainstorming.md](../../brainstorming.md)).
+  (see E14 in [brainstorming.md](../../planning/brainstorming.md)).
 - Primary language only: a Spring Boot project shows as "Java", a React project as "JavaScript" or
   "TypeScript".
 - The browser contacts a third party (GitHub sees the user's IP address). Our privacy text should

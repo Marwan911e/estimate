@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from '../router.jsx'
-import { LEVELS, jobTrial, jobTrials } from '../data/mock.js'
+import { LEVEL_STEPS } from '../constants/levels.js'
+import { jobTrial, jobTrials } from '../data/mock.js'
 import { BriefcaseIcon, ChevronRightIcon, TargetIcon } from '../components/Icons.jsx'
 import TechLogo from '../components/TechLogo.jsx'
 import Confetti from '../components/Confetti.jsx'
@@ -238,13 +239,13 @@ function Result({ trial }) {
               </span>
               <span className="rp-level rp-hide-sm">
                 <span className="rp-level__bar" aria-hidden="true">
-                  {LEVELS.map((l, i) => (
+                  {LEVEL_STEPS.map((l, i) => (
                     <span key={l} className={[i < r.you && 'is-on', i === r.req - 1 && 'is-need'].filter(Boolean).join(' ') || undefined} />
                   ))}
                 </span>
-                <span className="rp-mono">{r.you ? LEVELS[r.you - 1] : 'Not assessed'}</span>
+                <span className="rp-mono">{r.you ? LEVEL_STEPS[r.you - 1] : 'Not assessed'}</span>
               </span>
-              <span className="rp-mono rp-hide-sm">{LEVELS[r.req - 1]}</span>
+              <span className="rp-mono rp-hide-sm">{LEVEL_STEPS[r.req - 1]}</span>
               <span>
                 <span className={'pill pill--sm ' + tone}>{label}</span>
               </span>

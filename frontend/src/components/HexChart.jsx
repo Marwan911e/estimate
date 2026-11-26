@@ -1,4 +1,4 @@
-import { LEVELS } from '../data/mock.js'
+import { LEVEL_STEPS } from '../constants/levels.js'
 
 // Skill Card radar: one sector per skill (six by default), the current level as filled
 // sectors, the Goal as a dashed orange outline. A skill that is not assessed is drawn
@@ -32,7 +32,7 @@ function label(i, n) {
   return { x, y: y + (side ? 5 : y < CY ? -2 : 12), anchor: ['end', 'middle', 'start'][side + 1] }
 }
 
-const levelName = (s) => (s.level ? (s.label ?? LEVELS[s.level - 1]) : 'not assessed')
+const levelName = (s) => (s.level ? (s.label ?? LEVEL_STEPS[s.level - 1]) : 'not assessed')
 
 // Optional: s.label and goalLabel name the level in words when level/goalLevel are fractions.
 // Optional onSelect(i): each skill becomes a focusable button (its whole sector), selected on click, Enter or Space.
@@ -44,7 +44,7 @@ export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, 
   const description = empty
     ? `Empty Skill Card: ${n} skills, none assessed yet`
     : skills.map((s) => `${s.name}: ${levelName(s)}`).join('. ') +
-      (hasGoal ? `. Goal: ${goalLabel ?? LEVELS[goalLevel - 1]} on all.` : '.')
+      (hasGoal ? `. Goal: ${goalLabel ?? LEVEL_STEPS[goalLevel - 1]} on all.` : '.')
 
   return (
     <svg

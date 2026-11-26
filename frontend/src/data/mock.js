@@ -2,7 +2,7 @@
 // (Spring Boot API) and the AI. The shapes are kept close to what the result
 // JSON in the Confluence "Technical Stack" page describes.
 
-export const LEVELS = ['Beginner', 'Junior', 'Mid-level', 'Senior']
+// Level names are in src/constants/levels.js.
 
 export const user = {
   username: 'lukas.b',

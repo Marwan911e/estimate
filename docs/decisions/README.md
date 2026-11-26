@@ -46,6 +46,7 @@ Accepted ADR.
 | [PDR-006](product/PDR-006-choice-questions.md) | Multiple-choice questions in the Drill | Proposed (built for review) |
 | [PDR-007](product/PDR-007-levels-and-rubric.md) | Level scale, rubric and how a level is set | Proposed (documents what is built; rubrics are drafts) |
 | [PDR-008](product/PDR-008-skill-card.md) | Skill Card: what it shows and which result counts | Proposed (documents what is built) |
+| [PDR-009](product/PDR-009-author-entry-point.md) | Author entry point for assessments and rubrics | Proposed (open question, nothing built) |
 | [PDR-010](product/PDR-010-pick-for-me.md) | "Not sure? Pick for me" starts a starter set of Drills | Accepted |
 
 ## Where each part of the product is decided
@@ -55,7 +56,7 @@ Accepted ADR.
 | Landing, sign-up, Home, History, navigation | PDR-005 | TDR-003 (login) |
 | Goal and roles | PDR-003, PDR-005 | |
 | Drill (questions, Pass, spare turns, choice questions) | PDR-003, PDR-006 | TDR-005, TDR-006 |
-| Levels, rubric, result rules | PDR-007 | TDR-005 (validator) |
+| Levels, rubric, result rules | PDR-007, PDR-009 (who edits rubrics) | TDR-005 (validator) |
 | Skill Card | PDR-008 | |
 | Resume Report | PDR-004 | TDR-002 (storage) |
 | GitHub pop-up | PDR-005 | TDR-007 |
