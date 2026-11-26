@@ -156,3 +156,19 @@ Built for the team to try before deciding. Choices made for the open questions (
 - Login is required (TDR-003); the Goal is stored on the account.
 - Not built (later): GitHub suggestions, Resume Report (PDR-004), Job Trial, Training Plan. Those
   screens still show mock data.
+
+## Changes of 2026-11-26 (Design v3, for the team review)
+
+- **Drill length:** the 8 / 10 / 12 choice is no longer shown; the New Drill screen always sends
+  **10 questions** (about 15 minutes). The backend still accepts 8, 10 or 12. See
+  [PDR-005](PDR-005-design-v3.md) point 9.
+- **Several technologies per setup:** one Drill per technology, the next one started from the
+  Result page ([PDR-005](PDR-005-design-v3.md) point 8). Still one technology per session.
+- **Roles:** Product Manager is now a first-release role, and an AI tools group is offered for
+  every role ([PDR-005](PDR-005-design-v3.md) point 10). The scope table above is out of date on
+  this row.
+- **GitHub suggestions:** a first version is built: a one-time pop-up reads public repositories and
+  suggests technologies, no level, nothing stored ([TDR-007](../technical/TDR-007-github-in-browser.md)).
+- **Question format:** some questions are multiple choice, answer depth "choose one"
+  ([PDR-006](PDR-006-choice-questions.md)).
+- **Resume Report** (PDR-004) is built; Job Trial and Training Plan are still mock.

@@ -12,7 +12,11 @@ The loop sign up -> Goal -> Drill -> evaluation -> Skill Card works. The MVP is 
 cannot drain the AI budget, lose a result or get stuck. **All MVP stories are built** (history below).
 
 ## Post-MVP
-- [ ] GitHub suggestions, Job Trial, Training Plan (screens show mock data).
+- [ ] Team review of the Design v3 decisions: PDR-005 (fixed 10 questions, technology queue), PDR-006 (choice questions), TDR-007 (GitHub from the browser).
+- [ ] Review the AI-written draft rubrics, first the new Product Manager and AI tools ones.
+- [ ] GitHub on the backend with a token, store base levels on the account (TDR-007 "revisit when"; E14).
+- [ ] Store the technology queue of a New Drill on the server (E15).
+- [ ] Job Trial backend, Training Plan (screens show mock data).
 - [ ] Resume Report follow-ups: untick claims or hide contact details before sending (not wanted for now), OCR for scanned CVs, CV-based Drill suggestions on the Skill Card.
 - [ ] Evaluation queue that survives restarts; server push instead of polling.
 - [ ] Grow the prompt-injection test set (`LiveModelInjectionTest` has 4 cases, run with `LIVE_LLM=true`): more languages, longer answers, multi-turn attacks.
@@ -25,7 +29,7 @@ cannot drain the AI budget, lose a result or get stuck. **All MVP stories are bu
 |-------|-------|
 | S1 Domain entities | done; `AssessmentTemplate` and `QuestionDefinition` are used at runtime (TDR-006 Option C), the other three were dropped |
 | S2 Start session | done differently: `POST /api/sessions` takes a technology, not a template |
-| S3 Turn limit | done per Drill: 8, 10 or 12 questions + 6 spare turns (S10, S11 merged into it); new Drills are still unlimited (S12) |
+| S3 Turn limit | done per Drill: 8, 10 or 12 questions + 6 spare turns (S10, S11 merged into it); 10 Drills per day (S12). The screen always uses 10 since PDR-005 |
 | S4 Interviewer turn | done |
 | S5 Append-only transcript | done for `transcript_entry` (PostgreSQL trigger) |
 | S6 Evaluator | done: async, validated JSON, one retry |

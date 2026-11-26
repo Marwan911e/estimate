@@ -2,6 +2,17 @@
 
 Real lessons from this project. Add new entries at the top.
 
+## 2026-11-26: The model ignores "you may"; the server has to say "you must"
+
+**What happened.** The interviewer prompt said it *may* ask multiple-choice questions. With the
+real model almost none came. The same thing had happened with difficulty: the model never escalated
+to Senior until the server named the next difficulty.
+
+**Lesson.** When the flow matters, the server decides it (which question is multiple choice, which
+difficulty comes next), tells the model exactly, checks the reply and asks once more if it was
+ignored. A soft rule in a prompt is a wish, not a control. See
+[PDR-006](../decisions/product/PDR-006-choice-questions.md).
+
 ## 2026-11-25: A fixed number of questions does not limit model calls
 
 **What happened.** A Drill had a fixed number of questions, but repeated non-answers and "Previous question"

@@ -28,6 +28,28 @@ same (`nginx.conf`).
 See [TDR-004](../decisions/technical/TDR-004-api-design.md) and the lesson in
 [ENGINEERING_LESSONS.md](ENGINEERING_LESSONS.md).
 
+## Browser storage: `sessionStorage` vs `localStorage`
+
+**What it is.** Both store strings in the browser, per site. `sessionStorage` lasts as long as the
+tab; `localStorage` stays until it is cleared. Neither reaches the server or another device, and
+both can throw (private windows, blocked storage), so every access is wrapped in `try/catch`.
+
+**Where we use it.** `sessionStorage`: the technologies still to drill after the first one, Resume
+Report draft answers, the one-time GitHub pop-up flag, the technology picked on the landing page.
+`localStorage`: the light / dark theme.
+
+**When it would be different.** Anything that must survive a closed tab or follow the user to
+another device belongs on the server (see E15 in [brainstorming.md](../brainstorming.md) and
+[PDR-005](../decisions/product/PDR-005-design-v3.md)).
+
+## Calling a third-party API from the browser
+
+**What it is.** The GitHub pop-up calls `api.github.com` directly instead of going through `/api`.
+
+**Why it matters.** It needs no token or backend code, but the rate limit is per user IP address
+(60 per hour without a token), the third party sees the user's IP, and it is the one exception to
+same-origin `/api`. See [TDR-007](../decisions/technical/TDR-007-github-in-browser.md).
+
 ## `useEffect` for loading data
 
 `App.jsx` loads the message in `useEffect(..., [])`: run once after the first render. The
