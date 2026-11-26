@@ -1,7 +1,7 @@
 # Feature Backlog (Queue)
 
 Prioritized, top = next. Built work is in [`feature-history.md`](feature-history.md); the reasons behind each story
-(E1-E13) are in [`brainstorming.md`](brainstorming.md).
+(E1-E18) are in [`brainstorming.md`](brainstorming.md).
 
 Each story is TDD-sized: write the named failing JUnit 5 test first, then the code. Controllers
 accept and return records only. Numbers marked *(proposed)* need a team decision first.
@@ -12,21 +12,26 @@ The loop sign up -> Goal -> Drill -> evaluation -> Skill Card works. The MVP is 
 cannot drain the AI budget, lose a result or get stuck. **All MVP stories are built** (history below).
 
 ## Post-MVP
-- [ ] Team review of the Design v3 decisions: PDR-005 (fixed 10 questions, technology queue), PDR-006 (choice questions), TDR-007 (GitHub from the browser).
-- [ ] Review the AI-written draft rubrics, first the new Product Manager and AI tools ones.
-- [ ] GitHub on the backend with a token, store base levels on the account (TDR-007 "revisit when"; E14).
-- [x] Store the technology queue of a New Drill on the server (E15, TDR-011).
-- [ ] Job Trial backend, Training Plan (screens show mock data).
-- [x] Raise the nginx `proxy_read_timeout` above the longest model wait (E17, TDR-008).
-- [x] Pass `LLM_INTERVIEWER_MODEL`, `LLM_EVALUATOR_MODEL`, `LLM_TIMEOUT_SECONDS`, `MODEL_CALLS_PER_MINUTE` through `docker-compose.yml` (E18).
-- [x] Enforce the choice-answer Mid-level cap in `EvaluationValidator` (E16, PDR-006).
-- [ ] Team decision on an Author entry point for assessments and rubrics (PDR-009, Proposed).
-- [ ] Page tests for Drill and Result (TDR-009). Their logic is tested since 2026-11-26 (`drillLogic.js`: level vs Goal, repeated questions; `drillQueue.js`); rendering and clicks need a DOM test setup (jsdom + Testing Library), still open.
-- [ ] Resume Report follow-ups: untick claims or hide contact details before sending (not wanted for now), OCR for scanned CVs, CV-based Drill suggestions on the Skill Card.
-- [ ] Evaluation queue that survives restarts; server push instead of polling.
-- [ ] Grow the prompt-injection test set (`LiveModelInjectionTest` has 4 cases, run with `LIVE_LLM=true`): more languages, longer answers, multi-turn attacks.
-- [ ] Per-session token and cost tracking.
-- [ ] Compare Qwen2.5 with Claude Haiku (interviewer) and Sonnet (evaluator).
+
+Same list and order as the Confluence page "Feature Backlog" and the Jira epic Post-MVP (TBW-10).
+Each Jira story has acceptance criteria.
+
+| # | Feature | Jira |
+|---|---------|------|
+| 1 | Job Trial: paste a job description, get the technical fit per requirement and overall | TBW-52 |
+| 2 | Training Plan: all learn-next topics, ordered by the gap to the Goal | TBW-53 |
+| 3 | GitHub on the backend with a token, base levels stored on the account (E14, TDR-007) | TBW-51 |
+| 4 | Evaluation queue that survives restarts; server push instead of polling | TBW-55 |
+| 5 | Voice answers: speech to text, then graded like written answers | TBW-71 |
+| 6 | Resume Report follow-ups: OCR for scanned CVs, Drill suggestions from the CV | TBW-54 |
+| 7 | Page tests for Drill and Result with jsdom + Testing Library (their logic is tested in `drillLogic.js`, `drillQueue.js`; TDR-009) | TBW-72 |
+| 8 | More prompt-injection tests (`LiveModelInjectionTest`, `LIVE_LLM=true`): more languages, long answers, multi-turn attacks | TBW-56 |
+| 9 | Per-session token and cost tracking | TBW-57 |
+| 10 | Compare Qwen2.5 with Claude Haiku (interviewer) and Sonnet (evaluator) | TBW-58 |
+
+Done since the MVP (details in [`feature-history.md`](feature-history.md)): the New Drill queue on the server (E15,
+TDR-011), nginx waits 300 s (E17), AI settings passed through `docker-compose.yml` (E18), the choice-answer Mid-level
+cap (E16, PDR-006).
 
 ## Original S1-S9
 
@@ -34,7 +39,7 @@ cannot drain the AI budget, lose a result or get stuck. **All MVP stories are bu
 |-------|-------|
 | S1 Domain entities | done; `AssessmentTemplate` and `QuestionDefinition` are used at runtime (TDR-006 Option C), the other three were dropped |
 | S2 Start session | done differently: `POST /api/sessions` takes a technology, not a template |
-| S3 Turn limit | done per Drill: 8, 10 or 12 questions + 6 spare turns (S10, S11 merged into it); 10 Drills per day (S12). The screen always uses 10 since PDR-005 |
+| S3 Turn limit | done per Drill: 8, 10 or 12 questions + 6 spare turns (S10, S11 merged into it). The screen always uses 10 since PDR-005. The daily limit of 10 Drills (S12) was removed on 2026-11-26; 12 AI requests per user per minute remain |
 | S4 Interviewer turn | done |
 | S5 Append-only transcript | done for `transcript_entry` (PostgreSQL trigger) |
 | S6 Evaluator | done: async, validated JSON, one retry |
