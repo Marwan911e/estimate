@@ -110,7 +110,7 @@ function EmptySkillCard() {
   return (
     <section className="card home-sc" aria-labelledby="sc-title">
       <div className="home-sc__chart">
-        <HexChart skills={EMPTY_AXES} />
+        <HexChart skills={EMPTY_AXES} empty />
       </div>
       <div className="home-sc__side stack stack--sm">
         <h2 id="sc-title" className="h3">
@@ -130,7 +130,7 @@ function EmptySkillCard() {
 function SkillCardPreview({ card }) {
   // The Skill Card describes the user's own levels; the Goal belongs to Drills (same as the Skill Card page).
   const assessed = card.skills.filter((s) => s.level)
-  const axes = strongestAxes(card.skills) // the chart: strongest five assessed; the list below still shows the rest
+  const axes = strongestAxes(card.skills) // the chart: strongest assessed first, then not-assessed ones
   const strongest = assessed.length ? { technology: axes[0].name, level: axes[0].label } : null
   const goalSkills = card.skills.filter((s) => s.inGoalRole)
   const rows = (goalSkills.length ? goalSkills : card.skills).slice(0, MAX_ROWS)

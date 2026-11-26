@@ -72,11 +72,11 @@ export default function SkillCard() {
 
   const roles = rolesOf(card)
   const current = roles.find((r) => r.role === role) ?? roles[0]
-  // The chart: the strongest five assessed (empty axes after them); the list shows every technology.
+  // The chart: assessed technologies strongest first, then not-assessed ones (empty, still hoverable).
   const axes = strongestAxes(current.skills)
   const axisOf = (s) => axes.findIndex((a) => a.name && a.name === s?.technology)
   const assessed = assessedIn(current)
-  const best = current.skills.find((s) => s.technology === axes[0].name) ?? null
+  const best = axes[0].level ? current.skills.find((s) => s.technology === axes[0].name) : null
   const empty = assessed.length === 0
   const active = current.skills.find((s) => s.technology === selected) ?? best ?? current.skills[0] // pinned by click
   const shown = current.skills.find((s) => s.technology === hovered) ?? active
@@ -160,6 +160,7 @@ export default function SkillCard() {
           <section className="sc__chart stack stack--sm" aria-label={`${current.role} chart`} key={current.role}>
             <HexChart
               skills={axes}
+              empty={empty}
               selected={axisOf(active)}
               hovered={hovered ? axisOf(shown) : -1}
               onSelect={(i) => setSelected(axes[i].name)}
@@ -179,6 +180,10 @@ export default function SkillCard() {
                 <span>
                   <i className="sw-current" aria-hidden="true" />
                   Level
+                </span>
+                <span>
+                  <i className="sw-empty" aria-hidden="true" />
+                  Not assessed yet (not zero)
                 </span>
               </div>
             )}

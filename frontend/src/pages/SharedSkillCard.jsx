@@ -84,7 +84,7 @@ export default function SharedSkillCard() {
 }
 
 function RoleSection({ role }) {
-  const axes = strongestAxes(role.skills) // strongest five assessed; role.skills carries the Drill counts for ties
+  const axes = strongestAxes(role.chart) // assessed strongest first, then the role's key technologies not assessed yet
   return (
     <section className="shared__role" aria-labelledby={`role-${role.role}`}>
       <h2 className="h2" id={`role-${role.role}`}>
