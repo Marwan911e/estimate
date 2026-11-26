@@ -33,6 +33,7 @@ Accepted ADR.
 | [TDR-008](technical/TDR-008-deployment-and-ci.md) | Deployment and CI: Docker Compose, nginx in front, GitLab checks | Proposed (documents what is built) |
 | [TDR-009](technical/TDR-009-testing-strategy.md) | Testing strategy: fake model by default, real model and PostgreSQL opt-in | Proposed (documents what is built) |
 | [TDR-010](technical/TDR-010-single-instance-state.md) | One backend instance: sessions, rate limits and evaluations in memory | Proposed (documents what is built) |
+| [TDR-011](technical/TDR-011-drill-queue-on-server.md) | The New Drill queue lives on the server (`drill_queue`) | Accepted |
 
 ## Product decisions
 
@@ -54,7 +55,7 @@ Accepted ADR.
 | Part | Product | Technical |
 | ---- | ------- | --------- |
 | Landing, sign-up, Home, History, navigation | PDR-005 | TDR-003 (login) |
-| Goal and roles | PDR-003, PDR-005 | |
+| Goal and roles | PDR-003, PDR-005, PDR-010 (Pick for me) | TDR-011 (queue) |
 | Drill (questions, Pass, spare turns, choice questions) | PDR-003, PDR-006 | TDR-005, TDR-006 |
 | Levels, rubric, result rules | PDR-007, PDR-009 (who edits rubrics) | TDR-005 (validator) |
 | Skill Card | PDR-008 | |

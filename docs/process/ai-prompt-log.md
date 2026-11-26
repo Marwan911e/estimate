@@ -42,3 +42,8 @@ Log of key prompts and resulting decisions, for the Friday defense. Prompts are 
 - **Prompt (summary):** The developer did not know which DevOps tools to pick and asked whether choosing manually is needed; chose a "not sure" option that skips straight to the Drill.
 - **Decision / outcome:** The AI pointed out that a mixed multi-technology Drill would change the rubric, evaluator and Skill Card; the developer chose the auto-queue variant instead (PDR-010): a role×level starter set of three technologies, the first Drill starts immediately and the rest are queued. Frontend only.
 - **Files touched:** frontend constants/starterSets.js (+ test), pages/Goal.jsx, styles/drill.css, docs/*
+
+## 2026-11-26 – Fix the open backlog items, push to dev
+- **Prompt (summary):** "Fix them all and push to dev in atomic commits" for the open backlog list.
+- **Decision / outcome:** The AI fixed what needed no team decision (E17 nginx timeout, tested Drill/Result logic) and asked before the E15 backend feature; the developer chose a `drill_queue` table (TDR-011) and direct pushes to dev instead of an MR (CLAUDE.md prefers MRs; the developer decided). Rubric reviews, PDR-009, Job Trial backend and the other large items were left for the team. A direct DOM test setup (jsdom) was not added: that is a new dependency for TDR-009.
+- **Files touched:** frontend nginx.conf, drillLogic.js, api/client.js, pages; backend interview queue + V14; docs/*

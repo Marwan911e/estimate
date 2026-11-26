@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { AUTH_EXPIRED_EVENT, createReport, deleteAccount, extractCv, login, retryEvaluation, startDrill } from './client.js'
+import { AUTH_EXPIRED_EVENT, createReport, deleteAccount, extractCv, login, getQueue, retryEvaluation, startDrill } from './client.js'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -102,4 +102,18 @@ test('starting a Drill sends the technology and the chosen number of questions',
   await startDrill('Java', 10)
 
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ technology: 'Java', questionCount: 10 })
+})
+
+test('a Drill start sends the queue only when one is given, and the queue is read from the server', async () => {
+  vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=token' })
+  const fetch = vi.fn().mockImplementation(() => Promise.resolve(new Response('["Git"]', { status: 200 })))
+  vi.stubGlobal('fetch', fetch)
+
+  await startDrill('Linux', 10, ['Git', 'Docker'])
+  await startDrill('Java')
+
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ technology: 'Linux', questionCount: 10, queue: ['Git', 'Docker'] })
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ technology: 'Java' })
+  expect(await getQueue()).toEqual(['Git'])
+  expect(fetch.mock.calls[2][0]).toBe('/api/sessions/queue')
 })

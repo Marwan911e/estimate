@@ -12,8 +12,11 @@ final class SessionDtos {
     private SessionDtos() {
     }
 
-    /** POST /api/sessions: start a Drill on one technology. {@code questionCount} is optional. */
-    record StartRequest(String technology, Integer questionCount) {
+    /**
+     * POST /api/sessions: start a Drill on one technology. {@code questionCount} is optional; {@code queue}, when
+     * sent, replaces the technologies waiting after this Drill (an empty list clears them, null keeps them).
+     */
+    record StartRequest(String technology, Integer questionCount, List<String> queue) {
     }
 
     /** POST /api/sessions/{id}/turn. {@code pass}: the candidate pressed Pass. */

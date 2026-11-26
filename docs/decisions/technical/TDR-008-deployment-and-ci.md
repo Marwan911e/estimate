@@ -44,7 +44,7 @@ Option B for the full app; Option A stays the everyday development loop.
 
 - **nginx** (`frontend/nginx.conf`) serves the built React files and forwards `/api/` to
   `backend:8080`. It keeps the browser's `Host` header (without it Spring rejects POSTs as
-  cross-origin with 403) and waits up to **120 s** for a reply.
+  cross-origin with 403) and waits up to **300 s** for a reply.
 - **Settings** come from `.env` (gitignored, see `.env.example`). Spring also reads `.env`
   directly for local runs.
 - **Schema:** Flyway runs the migrations on backend start; Hibernate only validates.
@@ -92,8 +92,8 @@ and the Spring Boot Drill replaced it. It is still in the git history (commit `a
 
 ## Disadvantages
 
-- **Timeouts do not line up:** the model call may take up to 90 s and can be retried, but nginx
-  waits 120 s. A slow turn in Docker can return **504** while the backend still saves it (E17).
+- **Timeouts (fixed 2026-11-26, E17):** a turn may make more than one 90 s model call; the backend gives
+  up after 4 minutes (`TURN_TIMEOUT`) and nginx now waits 300 s, so a slow turn no longer returns 504.
 - **Not every setting reaches the container:** Compose passes only `LLM_MODEL`, not
   `LLM_INTERVIEWER_MODEL`, `LLM_EVALUATOR_MODEL`, `LLM_TIMEOUT_SECONDS` or
   `MODEL_CALLS_PER_MINUTE`, so changing them in `.env` has no effect in Docker (E18).
@@ -113,5 +113,4 @@ and the Spring Boot Drill replaced it. It is still in the git history (commit `a
 ## Revisit when
 
 - The app gets a public demo URL. Then add HTTPS (set `COOKIE_SECURE=true`, add HSTS) and a deploy stage.
-- 504s show up in Docker tests. Then raise `proxy_read_timeout` (for example to 200 s) or shorten
-  the model timeout.
+- 504s show up again. Then check `proxy_read_timeout` is still above `TURN_TIMEOUT`.
