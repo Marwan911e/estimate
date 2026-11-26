@@ -5,19 +5,13 @@ import Confetti from '../components/Confetti.jsx'
 import LevelScale from '../components/LevelScale.jsx'
 import TechLogo from '../components/TechLogo.jsx'
 import Thinking from '../components/Thinking.jsx'
-import { QUESTIONS_PER_DRILL, QUEUE_KEY } from './Goal.jsx'
+import { QUESTIONS_PER_DRILL } from './Goal.jsx'
+import { readQueue, saveQueue } from '../drillQueue.js'
+import { goalVerdict } from '../drillLogic.js'
 
 const POLL_MS = 2000
 // A dropped connection while polling is not a failed evaluation: it keeps running on the server. Retry a few times.
 const MAX_NETWORK_MISSES = 5
-
-function readQueue() {
-  try {
-    return JSON.parse(sessionStorage.getItem(QUEUE_KEY)) ?? []
-  } catch {
-    return []
-  }
-}
 
 // The Drill result (PDR-003): level vs Goal, confidence, and 2–3 "learn next" items, each citing
 // the answer or Pass it comes from. The evaluator runs in the background, so this page polls.
@@ -95,11 +89,7 @@ export default function Result() {
     setStartError(null)
     try {
       await startDrill(technology, QUESTIONS_PER_DRILL)
-      try {
-        sessionStorage.setItem(QUEUE_KEY, JSON.stringify(rest))
-      } catch {
-        // no storage: nothing more is queued
-      }
+      saveQueue(rest)
       navigate('/drill')
     } catch (e) {
       setStartError(e.message)
@@ -264,23 +254,6 @@ export default function Result() {
       </aside>
     </div>
   )
-}
-
-// All levels, lowest first, as in the backend's Goal.LEVELS. "+" means between two levels.
-const LEVELS = ['Beginner', 'Junior', 'Junior+', 'Mid-level', 'Mid-level+', 'Senior']
-
-// One plain sentence comparing the measured level with the Goal, or null for an unknown level.
-// Steps count whole levels (Junior → Mid-level is one step); a "+" level one step short is "almost there".
-function goalVerdict(level, goal) {
-  const you = LEVELS.indexOf(level)
-  const target = LEVELS.indexOf(goal)
-  if (you < 0 || target < 0) return null
-  if (you === target) return { reached: true, text: `You reached your Goal: ${goal}.` }
-  if (you > target) return { reached: true, text: `You are ${level}. Your Goal was ${goal}: you passed it.` }
-  const whole = (l) => LEVELS.filter((x) => !x.endsWith('+')).indexOf(l.replace(/\+$/, ''))
-  const steps = whole(goal) - whole(level)
-  const togo = steps <= 1 ? (level.endsWith('+') ? 'almost there' : 'one step to go') : `${steps} steps to go`
-  return { reached: false, text: `You are ${level}. Your Goal is ${goal}: ${togo}.` }
 }
 
 // Opens the question's row in the list and scrolls to it.

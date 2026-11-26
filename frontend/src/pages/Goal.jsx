@@ -6,6 +6,7 @@ import { checkTechnology, getSkillCard, getTopics, setGoal, startDrill } from '.
 import TechLogo from '../components/TechLogo.jsx'
 import { starterSet } from '../constants/starterSets.js'
 import { clearPicks, loadPicks } from '../drillPicks.js'
+import { saveQueue } from '../drillQueue.js'
 import { mayReplaceOpenDrill } from '../openDrill.js'
 
 // Small stroke icons for the option cards (24px grid, currentColor).
@@ -37,7 +38,6 @@ const AI_AREA = 'AI'
 // One Drill per technology: 10 questions, about 15 min.
 export const QUESTIONS_PER_DRILL = 10
 export const MINUTES_PER_DRILL = 15
-export const QUEUE_KEY = 'estimate:drill-queue'
 const GUESS_DELAY_MS = 500 // pause after typing before the model guesses an unlisted name
 const keyOf = (text) => text.trim().replace(/\s+/g, ' ').toLowerCase()
 // A technology we do not list: same rule as the server (2 to 40 characters, a letter, letters, digits, spaces and . + # - /).
@@ -126,11 +126,7 @@ export default function Goal() {
         setAccount(await setGoal({ role, level }))
       }
       await startDrill(list[0], QUESTIONS_PER_DRILL)
-      try {
-        sessionStorage.setItem(QUEUE_KEY, JSON.stringify(list.slice(1)))
-      } catch {
-        // no storage: the other technologies are simply not queued
-      }
+      saveQueue(list.slice(1))
       navigate('/drill')
     } catch (e) {
       setError(e.message)
