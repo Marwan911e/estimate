@@ -309,9 +309,10 @@ ol {
 .theme-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  width: 40px;
   height: 40px;
-  padding: 0 14px;
+  padding: 0;
   border-radius: 999px;
   border: 1px solid var(--line-strong);
   background: var(--surface);
@@ -339,9 +340,6 @@ ol {
 .icon-btn:hover {
   color: var(--text);
   background: var(--muted-bg);
-}
-.icon-btn .theme-toggle__label {
-  display: none;
 }
 .icon-btn--sm {
   width: 32px;
@@ -497,6 +495,11 @@ ol {
   font-size: 15px;
   text-decoration: none;
   white-space: nowrap;
+}
+.btn--icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
 }
 .btn--sm {
   height: 40px;
@@ -1450,7 +1453,6 @@ a.hist__row:hover {
 /* ---------- Phones ---------- */
 
 @media (max-width: 720px) {
-  .theme-toggle__label,
   .exit-link__label,
   .hide-mobile {
     display: none;

@@ -553,7 +553,10 @@
 .sc__title {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+}
+.sc__title .h1 {
+  margin-right: 4px;
 }
 
 /* Profile summary (owner's card and shared page) */
