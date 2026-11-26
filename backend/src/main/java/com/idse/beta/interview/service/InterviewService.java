@@ -21,6 +21,8 @@ import com.idse.beta.account.service.Goal;
 import com.idse.beta.assessment.service.AssessmentTemplateService;
 import com.idse.beta.assessment.service.TemplateView;
 import com.idse.beta.config.ModelCallLimiter;
+import com.idse.beta.interview.repository.DrillQueueEntity;
+import com.idse.beta.interview.repository.DrillQueueRepository;
 import com.idse.beta.interview.repository.InterviewSessionEntity;
 import com.idse.beta.interview.repository.InterviewSessionEntity.Status;
 import com.idse.beta.interview.repository.InterviewSessionRepository;
@@ -63,11 +65,12 @@ public class InterviewService {
     private final TransactionTemplate tx;
     private final ModelCallLimiter limiter;
     private final TechnologyCheck technologies;
+    private final DrillQueueRepository waiting;
     private final Clock clock;
 
     InterviewService(InterviewSessionRepository sessions, TranscriptEntryRepository transcript, InterviewerAgent interviewer,
             AccountService accounts, AssessmentTemplateService templates, ApplicationEventPublisher events,
-            PlatformTransactionManager transactions, ModelCallLimiter limiter, TechnologyCheck technologies, Clock clock) {
+            PlatformTransactionManager transactions, ModelCallLimiter limiter, TechnologyCheck technologies, DrillQueueRepository waiting, Clock clock) {
         this.sessions = sessions;
         this.transcript = transcript;
         this.interviewer = interviewer;
@@ -77,22 +80,32 @@ public class InterviewService {
         this.tx = new TransactionTemplate(transactions);
         this.limiter = limiter;
         this.technologies = technologies;
+        this.waiting = waiting;
         this.clock = clock;
     }
 
     /** What the first transaction of a start hands to the model call. */
-    private record Started(UUID id, UUID token, Drill drill) {
+    private record Started(UUID id, UUID token, Drill drill, List<String> queue) {
     }
 
-    /** Starts a Drill on one technology and asks question 1. The user needs a Goal first. */
+    /** Starts a Drill on one technology and asks question 1, leaving the queue as it is. The user needs a Goal first. */
     public SessionView start(UUID userId, String rawTechnology, Integer chosenQuestionCount) {
+        return start(userId, rawTechnology, chosenQuestionCount, null);
+    }
+
+    /**
+     * Starts a Drill and, once it exists, replaces the queue of technologies waiting after it (E15).
+     * {@code rawQueue} null keeps the stored queue; an empty list clears it.
+     */
+    public SessionView start(UUID userId, String rawTechnology, Integer chosenQuestionCount, List<String> rawQueue) {
         Goal goal = accounts.goal(userId).orElseThrow(() -> new InvalidInterviewException("Set your Goal before the first Drill."));
         int questionCount = InterviewRules.questionCount(chosenQuestionCount);
         String technology = technologies.require(userId, rawTechnology); // a model call only for names outside the catalog
+        List<String> next = rawQueue == null ? null : InterviewRules.queue(rawQueue, technology);
         limiter.check(userId); // burst limit: a start calls the model
         UUID token = UUID.randomUUID();
 
-        Started started = tx.execute(status -> beginStart(userId, goal, technology, questionCount, token));
+        Started started = tx.execute(status -> beginStart(userId, goal, technology, questionCount, token, next));
         Reply first;
         try {
             first = interviewer.ask(started.drill(), List.of(), false, true);
@@ -104,7 +117,7 @@ public class InterviewService {
         return tx.execute(status -> completeStart(userId, started, first));
     }
 
-    private Started beginStart(UUID userId, Goal goal, String technology, int questionCount, UUID token) {
+    private Started beginStart(UUID userId, Goal goal, String technology, int questionCount, UUID token, List<String> next) {
         String owner = userId.toString();
         OffsetDateTime startOfDay = now().withOffsetSameInstant(ZoneOffset.UTC).toLocalDate().atStartOfDay().atOffset(ZoneOffset.UTC);
         if (sessions.countByOwnerIdAndCreatedAtGreaterThanEqual(owner, startOfDay) >= InterviewRules.DAILY_DRILL_LIMIT) {
@@ -118,7 +131,7 @@ public class InterviewService {
                 questionCount + spareTurns, goal.role(), goal.level(), now());
         session.beginTurn(token, now());
         sessions.save(session);
-        return new Started(session.getId(), token, drill(session, template.scenarios(), null));
+        return new Started(session.getId(), token, drill(session, template.scenarios(), null), next);
     }
 
     private SessionView completeStart(UUID userId, Started started, Reply first) {
@@ -131,7 +144,19 @@ public class InterviewService {
                 .stream().filter(other -> !other.getId().equals(session.getId())).forEach(other -> other.close(now()));
         appendQuestion(session, 1, 1, first);
         session.endTurn();
+        if (started.queue() != null) {
+            waiting.deleteByOwnerId(userId);
+            for (int i = 0; i < started.queue().size(); i++) {
+                waiting.save(new DrillQueueEntity(userId, i, started.queue().get(i)));
+            }
+        }
         return view(session);
+    }
+
+    /** The technologies waiting after the current Drill, next first (E15). */
+    @Transactional(readOnly = true)
+    public List<String> queue(UUID userId) {
+        return waiting.findByOwnerIdOrderByPosition(userId).stream().map(DrillQueueEntity::getTechnology).toList();
     }
 
     /** The user's latest open or finished Drill, to restore it after a reload. */
@@ -276,6 +301,7 @@ public class InterviewService {
     @EventListener
     public void deleteDrillsOf(AccountDeletedEvent deleted) {
         sessions.deleteByOwnerId(deleted.userId().toString());
+        waiting.deleteByOwnerId(deleted.userId()); // the foreign key also cascades when the account row goes
     }
 
     /** Leaves the Drill: it is not restored on reload any more. A model answer still on its way is discarded. */

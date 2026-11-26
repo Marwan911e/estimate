@@ -63,6 +63,19 @@ class SessionControllerTest {
     }
 
     @Test
+    void theQueueSentWithAStartIsReturnedByItsOwnEndpoint() throws Exception {
+        MockHttpSession me = registerWithGoal();
+        mvc.perform(get("/api/sessions/queue").session(me)).andExpect(status().isOk()).andExpect(content().json("[]"));
+
+        startDrill(me, "{\"technology\":\"Java\",\"queue\":[\"sql\",\"REST APIs\"]}").andExpect(status().isCreated());
+
+        mvc.perform(get("/api/sessions/queue").session(me))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[\"SQL\",\"REST APIs\"]", true));
+        mvc.perform(get("/api/sessions/queue")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void otherDrillLengthsAreRejected() throws Exception {
         MockHttpSession me = registerWithGoal();
         for (int count : new int[] {0, 6, 9, 13}) {
