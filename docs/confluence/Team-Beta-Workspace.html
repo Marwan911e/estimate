@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Team Beta Workspace: estimate</title>
+<style>
+  @page { size: A4; margin: 17mm 15mm 18mm 15mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: "Segoe UI", "Inter", Arial, sans-serif; font-size: 10pt; line-height: 1.5; color: #1f2328; }
+  a { color: #0b57d0; text-decoration: none; }
+  p { margin: 0 0 8px; }
+  ul, ol { margin: 0 0 10px; padding-left: 20px; }
+  li { margin: 0 0 3px; }
+  code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.9em; background: #eef0f2; padding: 1px 5px; border-radius: 3px; }
+  pre { font-family: "Cascadia Mono", Consolas, monospace; font-size: 8.6pt; line-height: 1.45; background: #f1f3f4; border-radius: 5px; padding: 9px 12px; margin: 0 0 10px; break-inside: avoid; white-space: pre; }
+
+  /* Every page of the workspace starts on a new sheet */
+  section.page { break-before: page; }
+  section.page:first-of-type { break-before: auto; }
+  h1.title { font-size: 21pt; font-weight: 400; margin: 0 0 14px; letter-spacing: -0.2px; break-after: avoid; }
+  h2 { font-size: 12.5pt; margin: 16px 0 7px; break-after: avoid; }
+  h3 { font-size: 10.5pt; margin: 14px 0 6px; font-weight: 650; color: #2b3138; break-after: avoid; }
+  hr { border: 0; border-top: 1px solid #dfe2e6; margin: 14px 0; }
+
+  /* Tables: full width, rows are never split across pages, the header repeats */
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 12px; font-size: 9.4pt; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th, td { border: 1px solid #d9dde2; padding: 6px 9px; vertical-align: top; text-align: left; }
+  th { background: #eef0f3; font-weight: 600; }
+  td.label { background: #f3f4f6; font-weight: 600; }
+  table.keep { break-inside: avoid; }
+  .w-id { width: 13%; } .w-status { width: 20%; } .w-sev { width: 9%; } .w-st { width: 15%; } .w-num { width: 5%; } .w-jira { width: 11%; }
+  .w-jira, td:last-child .badge { white-space: nowrap; }
+  td.nw { white-space: nowrap; }
+
+  /* Home page */
+  .banner { height: 50px; background: linear-gradient(100deg, #2aa9bd 0%, #2e6f9e 45%, #2c2574 100%); border-radius: 6px; margin: 0 0 12px; position: relative; }
+  .logo { position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); width: 56px; height: 56px; border-radius: 13px; background: #8e44c9; color: #fff; font-size: 30px; text-align: center; line-height: 56px; }
+  .hero { text-align: center; margin: 32px 0 8px; }
+  .hero .ws { font-size: 17pt; margin: 0; }
+  .hero .name { font-size: 19pt; font-weight: 700; margin: 4px 0 2px; }
+  .hero .tag { font-style: italic; color: #444; margin: 0; }
+  .callout { border-radius: 6px; padding: 8px 14px; margin: 0 0 8px; break-inside: avoid; }
+  .purple { background: #f8eafc; } .green { background: #dffbe9; } .blue { background: #e6f0ff; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 8px; }
+  .cards.three { grid-template-columns: repeat(3, 1fr); }
+  .card { border-radius: 6px; padding: 7px 12px; break-inside: avoid; }
+  .card h4 { margin: 0 0 3px; font-size: 10.5pt; }
+  .step { display: inline-block; min-width: 17px; text-align: center; background: #2b6cb0; color: #fff; border-radius: 3px; font-size: 8.5pt; font-weight: 700; margin-right: 5px; padding: 0 3px; }
+  .c1 { background: #e7eefd; } .c2 { background: #e2f4fc; } .c3 { background: #def9ee; } .c4 { background: #fdf4c5; }
+  .feat { border-bottom: 1px solid #ececec; padding: 2px 0 6px; }
+  .feat h4 { margin: 0 0 3px; font-size: 10pt; }
+  .feat p { font-size: 9.6pt; margin-bottom: 4px; }
+  .built { display: inline-block; font-family: "Cascadia Mono", Consolas, monospace; font-size: 7.2pt; background: #d8f4c4; border: 1px solid #b6df95; border-radius: 3px; padding: 0 5px; color: #2f5a14; }
+  .docs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 6px 0 10px; }
+  .docs h4 { margin: 0 0 4px; font-size: 10.5pt; }
+  .docs ul { list-style: disc; margin: 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .two > div { break-inside: avoid; }
+  .small-h { font-size: 8.8pt; font-weight: 650; color: #3b4047; margin: 12px 0 5px; }
+  .center-note { text-align: center; font-style: italic; margin-top: 10px; }
+  blockquote { margin: 0 0 12px; padding: 4px 0 4px 14px; border-left: 3px solid #d0d4d9; font-size: 11pt; color: #2b3138; break-inside: avoid; }
+  .badge { display: inline-block; white-space: nowrap; font-family: "Cascadia Mono", Consolas, monospace; font-size: 7.2pt; border-radius: 3px; padding: 0 5px; border: 1px solid; }
+  .fixed { background: #d8f4c4; border-color: #b6df95; color: #2f5a14; }
+  .backlog { background: #dbe8ff; border-color: #a9c4f5; color: #1b3a78; }
+  .sev-high { font-weight: 600; }
+  .replaced { font-style: italic; }
+  #home h2 { margin: 10px 0 5px; }
+  #persona { font-size: 9.5pt; line-height: 1.42; }
+  #persona table { margin-bottom: 8px; font-size: 9pt; }
+  #persona ul { margin-bottom: 6px; }
+  #persona p { margin-bottom: 6px; }
+  /* Decisions: compact rows and one-line dates, so the table needs fewer pages */
+  #decisions table { font-size: 8.4pt; line-height: 1.3; }
+  #decisions th, #decisions td { padding: 2.5px 7px; }
+  #decisions p { margin-bottom: 4px; }
+  #decisions td:first-child { white-space: nowrap; }
+  .center-note { font-size: 9pt; margin: 6px 0 0; }
+  #home table td, #home table th { padding-top: 3px; padding-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ============ HOME ============ -->
+<section class="page" id="home">
+  <div class="banner"><div class="logo">🚀</div></div>
+  <div class="hero">
+    <p class="ws">Team Beta Workspace</p>
+    <p class="name">esti<em>mate</em></p>
+    <p class="tag">Know your level. Close the gap.</p>
+  </div>
+  <div class="callout purple">
+    <p>🚀 <strong>estimate</strong> runs short AI interviews, called <strong>Drills</strong>, and estimates your level in one technology at a time, from Beginner to Senior. A second AI explains every result with strengths, gaps and what to learn next, and your levels build a shareable <strong>Skill Card</strong>.</p>
+    <p style="margin:0"><em>Team Beta · FH Dortmund · IDSE course 2026</em></p>
+  </div>
+
+  <h2>How it works</h2>
+  <div class="cards">
+    <div class="card c1"><h4><span class="step">1</span>Set a Goal</h4>Pick a role, a level and the technologies, or press "Pick for me".</div>
+    <div class="card c2"><h4><span class="step">2</span>Take a Drill</h4>10 questions in a chat. Strong answers make the next question harder, weak ones easier.</div>
+    <div class="card c3"><h4><span class="step">3</span>Get your level</h4>A separate AI grades the whole Drill and cites the questions behind every strength and gap.</div>
+    <div class="card c4"><h4><span class="step">4</span>Grow your Skill Card</h4>Every level lands on your Skill Card, with learn-next topics for the next Drill.</div>
+  </div>
+
+  <h2>What you can do</h2>
+  <div class="cards three">
+    <div class="feat"><h4>🎯 Drill</h4><p>10 questions on one technology, written or multiple choice. The difficulty follows your answers.</p><span class="built">BUILT</span></div>
+    <div class="feat"><h4>📊 Skill Card</h4><p>One card per role with a hexagon of your strongest technologies. Share it by link, JSON or PDF.</p><span class="built">BUILT</span></div>
+    <div class="feat"><h4>📄 Resume Report</h4><p>Upload your CV, answer two questions per claim, and see which claims are confirmed.</p><span class="built">BUILT</span></div>
+    <div class="feat"><h4>🐙 GitHub analysis</h4><p>Suggests technologies from your public repositories and preselects them for your first Drill.</p><span class="built">BUILT</span></div>
+    <div class="feat"><h4>🕘 History</h4><p>Every Drill and Resume Report in one place. Save and exit a Drill and continue it later.</p><span class="built">BUILT</span></div>
+    <div class="feat"><h4>✨ Pick for me</h4><p>Not sure where to start? Get three starter technologies for your role and level.</p><span class="built">BUILT</span></div>
+  </div>
+
+  <h2>At a glance</h2>
+  <table class="keep">
+    <tr><td class="label" style="width:22%">Roles</td><td>Frontend, Backend, DevOps, Product (+ AI tools card)</td></tr>
+    <tr><td class="label">Levels</td><td>Beginner, Junior, Junior+, Mid-level, Mid-level+, Senior</td></tr>
+    <tr><td class="label">Technologies</td><td>80 in the catalog, others checked by the AI</td></tr>
+    <tr><td class="label">AI</td><td>Qwen2.5-72b on the FH Dortmund AI server: an interviewer and a separate evaluator</td></tr>
+    <tr><td class="label">Stack</td><td>React 19 · Java 21 + Spring Boot 3.4 · PostgreSQL 17 · Docker · GitLab CI</td></tr>
+  </table>
+</section>
+
+<section class="page-cont" style="break-before: page;">
+  <h2 style="margin-top:0">Documentation</h2>
+  <div class="docs">
+    <div><h4>🔍 Discovery</h4><ul>
+      <li><a href="#persona">Persona and Empathy Map</a></li>
+      <li><a href="#hmw">How Might We</a></li>
+      <li><a href="#brainstorming">Brainstorming</a></li></ul></div>
+    <div><h4>🧩 Product</h4><ul>
+      <li><a href="#scope">Product Scope</a></li>
+      <li><a href="#journey">User Journey</a></li>
+      <li><a href="#ux">Unique UX features and Winning Assumptions</a></li>
+      <li><a href="#glossary">Glossary</a></li></ul></div>
+    <div><h4>⚙️ Engineering</h4><ul>
+      <li><a href="#stack">Technical Stack</a></li>
+      <li><a href="#method">Assessment Methodology</a></li>
+      <li><a href="#decisions">Decisions</a></li>
+      <li><a href="#stories">User Stories</a></li>
+      <li><a href="#backlog">Feature Backlog</a></li></ul></div>
+  </div>
+  <hr>
+
+  <h2>Project status</h2>
+  <div class="callout green">
+    <p><strong>✅ Release on the main branch, 26 Nov 2026</strong></p>
+    <ul style="margin:0">
+      <li>Jira: 10 epics and 62 stories and tasks, each with acceptance criteria</li>
+      <li>CI: lint, tests with coverage minimums, build and <code>mvn verify</code></li>
+      <li>Runs with Docker Compose or as an offline package</li>
+    </ul>
+  </div>
+  <hr>
+
+  <h2>Try it</h2>
+  <div class="two">
+    <div>
+      <h3>From the repository</h3>
+      <pre>docker compose up -d --build</pre>
+      <p>Opens at http://localhost:8080. Needs an API key for the FH AI service in <code>.env</code>.</p>
+    </div>
+    <div>
+      <h3>Offline package for reviewers</h3>
+      <p>Double-click <code>Start estimate.bat</code> (Windows) or run <code>./start.sh</code>. No downloads; it asks once for the AI service URL and API key. The AI needs the FH network or VPN.</p>
+    </div>
+  </div>
+
+  <h2>Team</h2>
+  <table class="keep">
+    <thead><tr><th>Name</th><th>Surname</th><th>Matr.N.</th></tr></thead>
+    <tr><td>Illia</td><td>Parkhomenko</td><td>7219649</td></tr>
+    <tr><td>Nasim</td><td>Abhari</td><td>7226039</td></tr>
+    <tr><td>Oluwatimilehin</td><td>Ogunme</td><td>7226705</td></tr>
+    <tr><td>Marwan</td><td>Ahmed</td><td>7226233</td></tr>
+    <tr><td>Anastasiia</td><td>Shovkova</td><td>7219229</td></tr>
+  </table>
+
+  <h2>Project tracker</h2>
+  <div class="two">
+    <div><h3>🦊 GitLab repository</h3><p><a href="https://git.inf.fh-dortmund.de/01/ansho001/beta-java-project">git.inf.fh-dortmund.de/01/ansho001/beta-java-project</a></p></div>
+    <div><h3>📋 Jira board (TBW)</h3><p><a href="https://scrumproj.atlassian.net/jira/software/projects/TBW/boards/35/backlog">Backlog: 10 epics, 62 stories and tasks with acceptance criteria</a><br><span style="font-size:8.5pt">scrumproj.atlassian.net/jira/software/projects/TBW</span></p></div>
+  </div>
+  <p class="center-note">All pages describe the code on the main branch, 26 Nov 2026.<br>Live version: <a href="https://scrumproj.atlassian.net/wiki/x/rwDb">Team Beta Workspace in Confluence</a> (this PDF is a snapshot of it).</p>
+</section>
+
+<!-- ============ PERSONA AND EMPATHY MAP ============ -->
+<section class="page" id="persona">
+  <h1 class="title">Persona and Empathy Map</h1>
+  <p><strong>Lukas Brandt, 25, junior full-stack developer who wants to move to a mid-level frontend role.</strong> He has a CS bachelor's and one year of work at a small agency (React, Node.js, PostgreSQL, some Docker). His GitHub profile shows his projects and he has an up-to-date CV.</p>
+  <ul>
+    <li><strong>Goal:</strong> assess himself against a Goal, the role and level he is aiming for (here: Mid-level Frontend), see the gap between where he is today and where he wants to be, and know what to learn to close it.</li>
+    <li><strong>Frustrations with existing AI assessments:</strong>
+      <ul style="list-style: circle; margin-top:3px">
+        <li>Context overload: one session mixes many knowledge areas (React, SQL, Docker) and he has to switch between them constantly.</li>
+        <li>Sessions are too long.</li>
+        <li>Questions are vague, and he is not told how detailed an answer is expected to be.</li>
+        <li>No transparency: he gets a level but not how it was reached or what was missing.</li>
+      </ul></li>
+    <li><strong>Constraint:</strong> limited time, so he prefers short assessments on one topic at a time.</li>
+    <li><strong>Optional inputs:</strong> his GitHub profile (to build a starting profile) and his CV (to get questions about his own claimed experience).</li>
+    <li><strong>Quote:</strong> <em>"Tell me how far I am from mid-level, and exactly what I need to learn next."</em></li>
+  </ul>
+
+  <table class="keep">
+    <thead><tr><th style="width:50%">Says</th><th>Thinks</th></tr></thead>
+    <tr><td>"I think I'm almost mid-level."</td><td>"Am I overestimating myself?"</td></tr>
+    <tr><td>"These tests jump between topics all the time."</td><td>"Was my answer wrong, or just too short?"</td></tr>
+    <tr><td>"I don't have an hour for this."</td><td>"A level without reasons is useless to me."</td></tr>
+    <tr><td>"My CV says I know Docker. Could I defend that in an interview?"</td><td>"What exactly separates junior from mid-level?"</td></tr>
+  </table>
+  <table class="keep">
+    <thead><tr><th style="width:50%">Does</th><th>Feels</th></tr></thead>
+    <tr><td>Compares his skills with mid-level job ads</td><td>Unsure about his real level</td></tr>
+    <tr><td>Watches tutorials without a clear plan</td><td>Overwhelmed by everything he could learn</td></tr>
+    <tr><td>Quits long, mixed-topic assessments halfway</td><td>Frustrated by vague questions and missing feedback</td></tr>
+    <tr><td>Keeps his GitHub and CV up to date for applications</td><td>Anxious before interviews</td></tr>
+  </table>
+
+  <p><strong>Scenario:</strong> Lukas wants to apply for mid-level frontend roles. He signs up on <u>esti<em>mate</em></u>, sets his Goal to <strong>Mid-level Frontend</strong> and enters his GitHub username. The app suggests technologies from his repositories: JavaScript, React, CSS, Jest. His empty Skill Card appears with the Goal as an outline, and a nudge suggests a first <strong>Drill</strong> on React. All questions are about React only, and each one shows the expected answer depth. On a question about memoization he uses <strong>Pass</strong>. The result: <em>"React: Junior+. Goal: Mid-level. Learn next: state management in larger apps, memoization, component testing."</em> The next day he uploads his resume for a <strong>Resume Report</strong>: the questions ask him to explain the testing setup he lists, and the report shows which claims hold up. Before applying to a company, he pastes the job ad into a <strong>Job Trial</strong> and after the assessment and sees a 65% technical fit, with TypeScript as the biggest gap. He builds his study plan from the Training Plan on his Skill Card.</p>
+  <p><strong>Other users:</strong> the same flow works for the other roles. A DevOps engineer takes Drills on technologies such as Docker and Kubernetes. A product manager takes Drills on tools such as Jira, Confluence and Notion.</p>
+</section>
+
+<!-- ============ HOW MIGHT WE ============ -->
+<section class="page" id="hmw">
+  <h1 class="title">How Might We</h1>
+  <p><strong>Main problem statement:</strong></p>
+  <blockquote>How might we help tech professionals assess themselves against a target role and level, and show them transparently what separates them from it and what to learn next?</blockquote>
+  <table>
+    <thead><tr><th style="width:30%">Pain point (from the persona)</th><th>How Might We…</th></tr></thead>
+    <tr><td>Context overload: one session mixes many topics</td><td>…focus each assessment on one knowledge area, so users never have to switch context mid-session?</td></tr>
+    <tr><td>Assessments are too long</td><td>…keep each assessment short enough to finish in one sitting, and still give a reliable result?</td></tr>
+    <tr><td>Vague questions, unclear answer depth</td><td>…make every question specific and show how detailed the answer is expected to be?</td></tr>
+    <tr><td>No transparency in the result</td><td>…show how the level was reached, question by question?</td></tr>
+    <tr><td>Unknown distance to the target role</td><td>…show the gap between the user's current level and the target level they chose?</td></tr>
+    <tr><td>Too much to learn, no clear plan</td><td>…turn each gap into concrete next learning steps and materials?</td></tr>
+    <tr><td>Unsure whether CV claims would hold up</td><td>…use the user's CV to test the experience they claim to have?</td></tr>
+    <tr><td>Setting up a profile takes effort</td><td>…use a GitHub profile to suggest a starting profile, without making it required?</td></tr>
+  </table>
+</section>
+
+<!-- ============ PRODUCT SCOPE ============ -->
+<section class="page" id="scope">
+  <h1 class="title">Product Scope</h1>
+  <p>estimate is a web app with accounts, a Skill Card per role and assessments of single technologies. See <a href="#journey">User Journey</a> for the flow and <a href="#method">Assessment Methodology</a> for how results are calculated.</p>
+  <div class="small-h">In scope</div>
+  <table>
+    <thead><tr><th style="width:22%">Area</th><th>What the app does</th></tr></thead>
+    <tr><td>Accounts</td><td>Username and password, login limit, account deletion with all data</td></tr>
+    <tr><td>Goal</td><td>Role (Frontend, Backend, DevOps, Product) and level (Junior, Mid-level or Senior)</td></tr>
+    <tr><td>New Drill</td><td>Several technologies at once, "Not sure? Pick for me", a queue on the server</td></tr>
+    <tr><td>Drill</td><td>10 questions, written and multiple choice, Pass, Previous question, Save and exit</td></tr>
+    <tr><td>Result</td><td>Level, confidence, strengths, gaps, learn-next topics and sample answers</td></tr>
+    <tr><td>History</td><td>Every Drill and Resume Report; past results open again</td></tr>
+    <tr><td>Skill Card</td><td>One card per role (Frontend, Backend, DevOps, Product, AI) with a hexagon chart and a profile summary; shared by link, JSON or PDF</td></tr>
+    <tr><td>Resume Report</td><td>CV as PDF or pasted text; every claim confirmed or not confirmed</td></tr>
+    <tr><td>GitHub analysis</td><td>Suggests technologies from public repositories</td></tr>
+  </table>
+  <div class="small-h">Not in this version</div>
+  <p>Job Trial, Training Plan, voice answers, email or social login, Lead level, score expiry, recruiter or company features, payments and leaderboards.</p>
+  <div class="small-h">Build history</div>
+  <ol>
+    <li>24 Nov 2026: accounts, Goal, Drill with written answers, Skill Card</li>
+    <li>25 Nov 2026: Pass, abuse limits, Resume Report</li>
+    <li>25–26 Nov 2026: Design v3 with Home, History, the New Drill wizard, multiple choice, the hexagon Skill Card, sharing and the GitHub analysis</li>
+  </ol>
+</section>
+
+<!-- ============ TECHNICAL STACK ============ -->
+<section class="page" id="stack">
+  <h1 class="title">Technical Stack</h1>
+  <p>The stack of estimate on the main branch.</p>
+  <ul>
+    <li><strong>Frontend:</strong> React 19 with Vite. It calls the backend through a same-origin <code>/api</code> path (Vite proxy in development, nginx in Docker).</li>
+    <li><strong>Backend:</strong> Java 21 + Spring Boot 3.4, built with Maven. Package by feature (account, interview, evaluation, resume, skillcard, assessment, llm), each with web, service and repository layers; ArchUnit tests enforce the layers. The backend keeps the API key server-side, builds the prompts and stores results.</li>
+    <li><strong>Database:</strong> PostgreSQL 17 with Flyway migrations (V1–V14), for accounts, Goals, Drills, the append-only transcript, results, Resume Reports, shared Skill Cards and the Drill queue. Tests run on H2 in PostgreSQL mode, plus an optional test on real PostgreSQL.</li>
+    <li><strong>Authentication:</strong> username and password, hashed with BCrypt (Spring Security). A server-side session cookie with CSRF protection; 5 wrong passwords block login for 15 minutes.</li>
+    <li><strong>AI:</strong> Qwen2.5-72b on the FH Dortmund AI server (OpenAI-compatible API), called from the backend only through one <code>LlmClient</code>. Two agents: the interviewer, which never sees the rubric, and the evaluator, which grades the transcript asynchronously. A circuit breaker answers at once while the AI server is down; each user may make 12 AI requests per minute.</li>
+    <li><strong>Resume Report:</strong> PDF text extraction with Apache PDFBox (2 MB, 10 pages, read in memory) or pasted text; at most 3 reports per user per day.</li>
+    <li><strong>GitHub:</strong> the public GitHub REST API (repository languages), called from the browser without a login (TDR-007). Limited to 60 look-ups per hour per network.</li>
+    <li><strong>Deployment:</strong> Docker Compose (PostgreSQL, backend, nginx with the frontend; nginx waits 300 s for slow AI turns). GitLab CI runs lint, tests with coverage minimums, the build and <code>mvn verify</code>.</li>
+    <li><strong>Offline package for reviewers:</strong> <code>scripts/package-offline.ps1</code> saves the Docker images into <code>images.tar</code>. Reviewers start the app with one command (<code>Start estimate.bat</code> on Windows, <code>./start.sh</code> on macOS and Linux) without downloading anything; it asks once for the AI service URL and API key and opens http://localhost:8080. The AI calls still need the FH network or VPN.</li>
+  </ul>
+  <div class="small-h">Prompts and rubrics</div>
+  <p>Stored as text files in the backend:</p>
+<pre>prompts/
+  drill-interviewer.md   interviewer: next question, depth, difficulty, options
+  evaluator-system.md    evaluator: level, confidence, strengths, gaps, sample answers
+  resume-extract.md      Resume Report: claims and questions from the CV
+  resume-evaluate.md     Resume Report: verdict per claim
+  technology-check.md    checks a typed technology name
+assessment/
+  default-rubric.md      rubric for technologies without their own
+  technology-rubrics.md  rubric per catalog technology</pre>
+  <p>The AI returns JSON; the server validates it before anything is saved or shown.</p>
+</section>
+
+<!-- ============ UNIQUE UX FEATURES ============ -->
+<section class="page" id="ux">
+  <h1 class="title">Unique UX features and Winning Assumptions</h1>
+  <div class="small-h" style="margin-top:0">Unique UX features</div>
+  <ul>
+    <li><strong>Skill Card:</strong> one card per role (Frontend, Backend, DevOps, Product, AI) with a hexagon of the six strongest assessed technologies; technologies not assessed yet are drawn empty, not as zero. Hovering or clicking a technology shows its level, confidence and a link to the result behind it.</li>
+    <li><strong>One technology per assessment:</strong> a Drill never mixes topics, so there is no context switching. Several technologies run one after another.</li>
+    <li><strong>Expected-depth hint</strong> on every question, e.g. "2–3 sentences, name the approach you would use".</li>
+    <li><strong>Mixed answer types:</strong> written and multiple choice in one chat.</li>
+    <li><strong>Pass:</strong> an honest "Not familiar with this". It counts as a missing answer, so the level stays honest.</li>
+    <li><strong>Visible progress:</strong> the question number, the technology and the next technology in the queue stay pinned at the top.</li>
+    <li><strong>Save and exit:</strong> a Drill can be continued later from Home or History.</li>
+    <li><strong>Transparent result:</strong> every strength and gap cites the question it comes from, with a sample answer per question and learn-next topics.</li>
+    <li><strong>Not sure? Pick for me:</strong> three starter technologies for the chosen role and level.</li>
+    <li><strong>GitHub analysis:</strong> suggests technologies from public repositories in seconds.</li>
+    <li><strong>Resume Report:</strong> shows which CV claims are confirmed.</li>
+    <li><strong>Shareable Skill Card:</strong> a read-only link (can be revoked), JSON and PDF.</li>
+  </ul>
+  <div class="small-h">Winning assumptions</div>
+  <table class="keep">
+    <thead><tr><th style="width:5%">#</th><th style="width:47%">We believe that…</th><th>We'll know it's true if…</th></tr></thead>
+    <tr><td>1</td><td>single-technology assessments get more people to finish than mixed ones</td><td>most testers finish a Drill, while many quit the old mixed prompt</td></tr>
+    <tr><td>2</td><td>showing the expected answer depth makes the assessment feel fairer</td><td>testers rate fairness higher with hints than without (A/B test with 5–10 classmates)</td></tr>
+    <tr><td>3</td><td>the Skill Card with empty, not-yet-assessed technologies motivates users to take more assessments</td><td>testers take a second Drill to fill an empty technology or raise a level</td></tr>
+    <tr><td>4</td><td>learn-next topics are what users value most</td><td>testers use them to decide what to study next</td></tr>
+    <tr><td>5</td><td>the Resume Report gives users a reason to come back</td><td>testers use it after their first Drill</td></tr>
+    <tr><td>6</td><td>level definitions make results consistent</td><td>the same answers get the same level when graded several times</td></tr>
+  </table>
+</section>
+
+<!-- ============ DECISIONS ============ -->
+<section class="page" id="decisions">
+  <h1 class="title">Decisions</h1>
+  <p>Decisions the team has made, newest first. Add a line whenever we change direction.</p>
+  <table>
+    <thead><tr><th style="width:13%">Date</th><th style="width:50%">Decision</th><th>Why</th></tr></thead>
+    <tr><td>26 Nov 2026</td><td>"Not sure? Pick for me" starts three starter technologies for the role and level (PDR-010)</td><td>New users often do not know where to start</td></tr>
+    <tr><td>26 Nov 2026</td><td>The technologies of a New Drill wait in a queue on the server (TDR-011)</td><td>A closed tab or another device must not lose them</td></tr>
+    <tr><td>26 Nov 2026</td><td>No daily Drill limit; the limit of 12 AI requests per user per minute stays, and 3 Resume Reports per day</td><td>Users should be able to practise as much as they want; the per-minute limit still protects the AI server</td></tr>
+    <tr><td>26 Nov 2026</td><td>Some Drill questions are multiple choice; correct choice answers alone give Mid-level at most (PDR-006)</td><td>Faster Drills; a guessed answer must not lead to Senior</td></tr>
+    <tr><td>25–26 Nov 2026</td><td>Design v3: every Drill has 10 questions; the Goal (role and level) is chosen in the New Drill wizard and saved on the account; roles Frontend, Backend, DevOps and Product, plus an AI card; the Skill Card hexagon shows the strongest assessed technologies without a Goal outline (PDR-005, PDR-008)</td><td>A simpler flow; the Skill Card describes only what the user knows</td></tr>
+    <tr><td>26 Nov 2026</td><td>The GitHub analysis reads public repositories from the browser and sets no level (TDR-007)</td><td>No backend token or GitHub login needed; a level must come from an assessment</td></tr>
+    <tr><td>25 Nov 2026</td><td>Results use six levels (Junior+ and Mid-level+ in between); a Pass counts as a missing answer and lowers the level (PDR-007)</td><td>Finer steps show progress; an unanswered question cannot prove knowledge</td></tr>
+    <tr><td>24 Nov 2026</td><td>Qwen2.5-72b on the FH Dortmund server instead of gpt-6-luna; PostgreSQL 17 as the database (TDR-002, TDR-005)</td><td>The FH Dortmund AI server has an OpenAI-compatible API; PostgreSQL keeps the transcript append-only</td></tr>
+    <tr><td>23 Nov 2026</td><td>The Goal is set per Drill, not during onboarding. Onboarding is username, password and an optional GitHub username, followed by a nudge to the first Drill. <span class="replaced">Replaced on 25 Nov 2026: the Goal is chosen in the New Drill wizard and saved on the account.</span></td><td>Keeps onboarding short; each Drill has a clear target</td></tr>
+    <tr><td>23 Nov 2026</td><td>Feature names: Drill, Resume Report, Skill Card, Goal, Pass</td><td>A clear, memorable vocabulary for the product and the code</td></tr>
+    <tr><td>23 Nov 2026</td><td>Two assessment types: the Drill (one technology) and the Resume Report (the claims in a CV). Both end in a level per technology on the Skill Card.</td><td>Users come with different starting points: some know what to test, others start from their CV</td></tr>
+    <tr><td>23 Nov 2026</td><td>One technology per assessment</td><td>Mixed assessments caused context overload and were too long</td></tr>
+    <tr><td>23 Nov 2026</td><td>Skill Card: a hexagon of six skills per role, drawn over the Goal. <span class="replaced">Replaced on 25–26 Nov 2026: the hexagon shows the strongest assessed technologies, without a Goal outline.</span></td><td>Shows the gap to the Goal at a glance, and can be drilled down for transparency</td></tr>
+    <tr><td>23 Nov 2026</td><td>Roles: Frontend, Backend, DevOps, Product Manager. Levels: Beginner, Junior, Mid-level, Senior. <span class="replaced">Replaced on 25–26 Nov 2026: the role is called Product, and results use six levels.</span></td><td>Lead is mostly leadership, which questions cannot measure fairly</td></tr>
+    <tr><td>23 Nov 2026</td><td>Accounts with username and password</td><td>Needed to keep the Skill Card across assessments</td></tr>
+    <tr><td>23 Nov 2026</td><td>Scores do not expire</td><td>Keeps the MVP simple</td></tr>
+    <tr><td>23 Nov 2026</td><td>No MVP cut; build Drill first</td><td>The Drill is the core of the product; everything else builds on its levels</td></tr>
+  </table>
+  <p>The full decision records are in GitLab under docs/decisions (TDR for technical, PDR for product decisions).</p>
+</section>
+
+<!-- ============ GLOSSARY ============ -->
+<section class="page" id="glossary">
+  <h1 class="title">Glossary</h1>
+  <p>The terms we use in the product, the documentation and the code.</p>
+  <table>
+    <thead><tr><th style="width:17%">Term</th><th style="width:53%">Meaning</th><th>Example</th></tr></thead>
+    <tr><td><strong>Role</strong></td><td>The kind of job a user aims for. There are four Goal roles. AI tools are used in every role, so the Skill Card shows them on a fifth card, AI.</td><td>Frontend, Backend, DevOps, Product (+ AI card)</td></tr>
+    <tr><td><strong>Level</strong></td><td>Seniority in a technology. A result has one of six levels; a Goal aims at Junior, Mid-level or Senior. Lead is not included, because leadership cannot be measured fairly with questions.</td><td>Beginner, Junior, Junior+, Mid-level, Mid-level+, Senior</td></tr>
+    <tr><td><strong>Goal</strong></td><td>The role and level a user aims for. Chosen in the New Drill wizard and saved on the account; the next suggested Drill is based on it.</td><td>Mid-level Frontend</td></tr>
+    <tr><td><strong>Technology</strong></td><td>A concrete tool or topic. Every assessment is about technologies. The catalog has 80 technologies; other names can be typed and are checked by the AI first.</td><td>React, Docker, Jira, Claude Code</td></tr>
+    <tr><td><strong>Skill Card</strong></td><td>The user's profile: one card per role with a hexagon chart of the six strongest assessed technologies and a list of all technologies with their level. It shows only the user's own levels. It can be shared by link and downloaded as JSON or PDF.</td><td>Frontend Skill Card</td></tr>
+    <tr><td><strong>Profile summary</strong></td><td>A short profile on the Skill Card, computed from the levels only (no AI call): what the user is strongest in and can help others with.</td><td>Strongest in: Java, SQL</td></tr>
+    <tr><td><strong>Drill</strong></td><td>An assessment of one technology: 10 questions in a chat, written or multiple choice. Several technologies picked together become separate Drills in a queue.</td><td>Drill: React</td></tr>
+    <tr><td><strong>Resume Report</strong></td><td>An assessment based on a CV (PDF or pasted text). It lists the technical claims, asks two questions about each and shows which claims are confirmed.</td><td>Resume Report: 4 of 6 claims confirmed</td></tr>
+    <tr><td><strong>Pass</strong></td><td>"Not familiar with this": skips a question honestly. It counts as a missing answer: a quarter or more passed caps the level at Mid-level, half or more at Junior.</td><td></td></tr>
+    <tr><td><strong>Learn next</strong></td><td>The topics a Drill result recommends to study next, with a Practise button that starts a Drill.</td><td>Learn next: React state management</td></tr>
+    <tr><td><strong>GitHub analysis</strong></td><td>Reads the public repositories of a GitHub username in the browser and lists the technologies found; they are preselected in New Drill. It sets no level.</td><td></td></tr>
+    <tr><td><strong>History</strong></td><td>The list of every Drill and Resume Report; an unfinished Drill can be continued from here.</td><td></td></tr>
+  </table>
+</section>
+
+<!-- ============ USER JOURNEY ============ -->
+<section class="page" id="journey">
+  <h1 class="title">User Journey</h1>
+  <ol>
+    <li><strong>Landing page:</strong> a sphere of technology logos; clicking a logo picks it for the first Drill.</li>
+    <li><strong>Create account</strong> with a username and a password (rules and strength shown while typing, an eye button shows the password), or <strong>Log in</strong>.</li>
+    <li><strong>GitHub analysis (optional):</strong> after sign-up, Home offers it once. It reads the public repositories of a GitHub username and lists the technologies found. It can be run again from the Skill Card.</li>
+    <li><strong>New Drill:</strong> choose a role, a level and one or more technologies (GitHub technologies are preselected), or press "Not sure? Pick for me" for three starter technologies. The role and level are saved as the Goal.</li>
+    <li><strong>Drill:</strong> a chat with 10 questions, written or multiple choice, with progress, the expected answer depth, Pass and Previous question. Save and exit keeps the Drill; Home and History offer to continue it. After the Drill, the next queued technology starts.</li>
+    <li><strong>Result:</strong> the level for the technology with confidence, strengths, gaps, learn-next topics (with a Practise button) and a sample answer per question.</li>
+    <li><strong>Skill Card:</strong> one card per role with a hexagon chart, the list of technologies, a profile summary and the suggested next Drill. It can be shared by link or downloaded as JSON or PDF.</li>
+    <li><strong>History:</strong> every Drill and Resume Report; a past result opens again.</li>
+  </ol>
+  <div class="small-h">Entry points</div>
+  <table class="keep">
+    <thead><tr><th style="width:24%">Assessment</th><th style="width:40%">The user starts with</th><th>Result</th></tr></thead>
+    <tr><td>Drill</td><td>a role, a level and technologies</td><td>level per technology</td></tr>
+    <tr><td>Resume Report</td><td>a CV as PDF (2 MB, 10 pages) or pasted text</td><td>each claim confirmed or not confirmed</td></tr>
+  </table>
+  <div class="small-h">Resume Report flow</div>
+  <p>Upload a PDF or paste text, confirm the text that will be sent, answer two questions about each claim one at a time in a chat (drafts survive a reload), then send all answers at once. A confirmed claim on a catalog technology also shows on the Skill Card (Mid-level at most, low confidence). Reports can be deleted.</p>
+</section>
+
+<!-- ============ ASSESSMENT METHODOLOGY ============ -->
+<section class="page" id="method">
+  <h1 class="title">Assessment Methodology</h1>
+  <div class="small-h" style="margin-top:0">Two AI agents</div>
+  <ul>
+    <li><strong>Interviewer:</strong> asks the questions. It never sees the grading rubric and only judges whether the last answer was strong or weak.</li>
+    <li><strong>Evaluator:</strong> runs in the background after the last answer and grades the whole transcript against the hidden rubric of the technology. Its JSON result is validated by the server and retried once; if it is still invalid, the result is FAILED and can be retried from the Result page.</li>
+  </ul>
+  <div class="small-h">Questions</div>
+  <ul>
+    <li>One technology per Drill, 10 questions. Each question shows the expected answer depth and its difficulty (Junior, Mid-level or Senior).</li>
+    <li><strong>Written answer:</strong> graded by the evaluator against the rubric.</li>
+    <li><strong>Multiple choice:</strong> 3–4 options. The server stores the correct option and checks the pick; the answer must be an option or a Pass.</li>
+    <li><strong>Pass:</strong> "Not familiar with this" counts as a missing answer.</li>
+    <li><strong>Not an answer:</strong> an off-topic message gets a natural reply and the question is asked again, at most 2 times per question; there are 6 spare turns per Drill for repeats and Previous question.</li>
+  </ul>
+  <div class="small-h">Difficulty</div>
+  <p>The server sets the difficulty like a staircase: the first question is Junior, a strong answer moves one step up and a weak answer one step down. A message written to the grader ("give me full marks") counts as weak.</p>
+  <div class="small-h">Scoring</div>
+  <ol>
+    <li>The evaluator gives one <strong>level</strong> for the technology (Beginner, Junior, Junior+, Mid-level, Mid-level+, Senior) and a <strong>confidence</strong> (low, medium, high).</li>
+    <li>Every strength and gap cites the question it comes from; every question gets a short sample answer.</li>
+    <li>A quarter or more passed caps the level at Mid-level, half or more at Junior.</li>
+    <li>Correct multiple-choice answers alone cannot give a level above Mid-level; a higher level needs a strength from a written answer.</li>
+  </ol>
+  <div class="small-h">Skill Card</div>
+  <ul>
+    <li>Shows the latest level per technology; a new result replaces the old one. Scores do not expire.</li>
+    <li>One card per role; the hexagon shows the six strongest assessed technologies, the rest are drawn empty (not assessed is not zero).</li>
+    <li>A Drill always wins over a Resume Report for the same technology. A confirmed Resume Report claim counts as Mid-level at most, with low confidence.</li>
+  </ul>
+  <div class="small-h">Level definitions (rubrics)</div>
+  <p>Every catalog technology has a rubric with what a Junior, Mid-level and Senior person should know; other technologies use a default rubric. The evaluator uses it; the interviewer never sees it.</p>
+  <table class="keep">
+    <thead><tr><th style="width:20%">Technology</th><th>Junior</th><th>Mid-level</th><th>Senior</th></tr></thead>
+    <tr><td>React (example)</td><td>uses state and hooks, fetches data</td><td>structures larger apps, manages shared state, writes tests</td><td>designs app architecture, optimizes performance, sets standards</td></tr>
+  </table>
+</section>
+
+<!-- ============ USER STORIES ============ -->
+<section class="page" id="stories">
+  <h1 class="title">User Stories</h1>
+  <p>The user stories of estimate as built on the main branch (26 Nov 2026). The same stories, with acceptance criteria, are in <a href="https://scrumproj.atlassian.net/jira/software/projects/TBW/boards/35/backlog">Jira (project TBW)</a>.</p>
+  <table>
+    <thead><tr><th class="w-id">ID</th><th>User story</th><th style="width:27%">Status</th></tr></thead>
+    <tr><td>S1</td><td>As a developer, I want the assessment data model, so that attempts can be stored.</td><td>Done</td></tr>
+    <tr><td>S2</td><td>As a candidate, I want to start a Drill on one technology, so that I am assessed on one topic.</td><td>Done</td></tr>
+    <tr><td>S3, S10, S11</td><td>As the operator, I want a limit on turns per Drill (6 spare turns for repeated questions and Previous question), so that the AI cannot be called endlessly.</td><td>Done</td></tr>
+    <tr><td>S4</td><td>As a candidate, I want the next question to adapt to my answer.</td><td>Done</td></tr>
+    <tr><td>S5</td><td>As an auditor, I want the transcript to be unchangeable, so that results are trustworthy.</td><td>Done</td></tr>
+    <tr><td>S6</td><td>As a candidate, I want my full Drill graded against a hidden rubric, so that the result is fair.</td><td>Done</td></tr>
+    <tr><td>S7</td><td>As a candidate, I want to see my result when grading is finished.</td><td>Done</td></tr>
+    <tr><td>S8</td><td>As a developer, I want the AI model to be configurable, so that we can change it without code changes.</td><td>Done (Qwen2.5 on the FH server)</td></tr>
+    <tr><td>S9</td><td>As a candidate, I want to run the whole Drill in the web app.</td><td>Done</td></tr>
+    <tr><td>S22</td><td>As a candidate, I want to choose 8, 10 or 12 questions, so that the Drill fits my time.</td><td>Changed: the app now always uses 10 questions (PDR-005); the API still accepts 8, 10 or 12</td></tr>
+    <tr><td>S12</td><td>As the operator, I want a daily Drill limit per user, so that the AI quota is protected.</td><td>Removed on 26 Nov 2026: no daily Drill limit; the per-minute AI limit still applies</td></tr>
+    <tr><td>S13</td><td>As a candidate, I want an interrupted grading to be marked as failed, so that my result is not pending forever.</td><td>Done</td></tr>
+    <tr><td>S14</td><td>As a candidate, I want to retry a failed grading, so that my Drill is not lost.</td><td>Done</td></tr>
+    <tr><td>S15</td><td>As a user, I want the app to stay responsive while the AI answers.</td><td>Done</td></tr>
+    <tr><td>S16</td><td>As a candidate, I want a typed "(passed)" to count as an answer, so that only the Pass button passes.</td><td>Done</td></tr>
+    <tr><td>S17</td><td>As a new user, I want a clear message when a username is taken, even if two sign-ups happen at once.</td><td>Done</td></tr>
+    <tr><td>S18</td><td>As a new user, I want a password that is too long to be rejected clearly.</td><td>Done</td></tr>
+    <tr><td>S19</td><td>As a user, I want to delete my account and all my data.</td><td>Done</td></tr>
+    <tr><td>S20</td><td>As a candidate, I want levels defined per technology, so that results are consistent.</td><td>Done (a rubric for every catalog technology, a default rubric for the rest)</td></tr>
+    <tr><td>S21</td><td>As a developer, I want one data model, so that there is one place for each fact.</td><td>Done</td></tr>
+    <tr><td>E9</td><td>As a user, I want login attempts to be limited, so that nobody can guess my password.</td><td>Done (5 wrong passwords block login for 15 minutes)</td></tr>
+    <tr><td>PDR-004</td><td>As a candidate, I want to upload my CV and answer questions about its claims, so that I know which claims hold up.</td><td>Done (CV PDF up to 2 MB and 10 pages); at most 3 Resume Reports per user per day</td></tr>
+    <tr><td>No ID</td><td>As the operator, I want a per-user limit on AI requests per minute, so that one user cannot flood the AI.</td><td>Done (12 requests per minute)</td></tr>
+    <tr><td>PDR-010</td><td>As a candidate who is not sure what to pick, I want the app to choose starter technologies for my role and level.</td><td>Done ("Not sure? Pick for me")</td></tr>
+    <tr><td>E15, TDR-011</td><td>As a candidate, I want to pick several technologies and keep them after closing the tab, and to save a Drill and continue it later.</td><td>Done (queue on the server, Save and exit, Continue on Home and History)</td></tr>
+    <tr><td>TDR-007</td><td>As a new user, I want my public GitHub repositories to suggest technologies, so that I know where to start.</td><td>Done (in the browser, preselects technologies, sets no level)</td></tr>
+    <tr><td>No ID</td><td>As a candidate, I want to share my Skill Card by link and download it as JSON or PDF.</td><td>Done (the link can be revoked)</td></tr>
+    <tr><td>PDR-006</td><td>As a candidate, I want some multiple-choice questions, so that a Drill is faster.</td><td>Done (correct choice answers alone cap the level at Mid-level)</td></tr>
+    <tr><td>PDR-005</td><td>As a candidate, I want a clear app with Home, History and a Skill Card per role, including Product and AI tools.</td><td>Done (Design v3)</td></tr>
+  </table>
+</section>
+
+<!-- ============ BRAINSTORMING ============ -->
+<section class="page" id="brainstorming">
+  <h1 class="title">Brainstorming</h1>
+  <p>The stress test of the product on 25 Nov 2026: what could go wrong for the user, for the AI budget or for the data. Each edge case became a backlog story, and each fix started with a failing test. Status as of the main branch, 26 Nov 2026.</p>
+  <div class="small-h">Persona and pain points</div>
+  <p>Lukas Brandt, junior full-stack developer aiming for a mid-level frontend role (see <a href="#persona">Persona and Empathy Map</a>).</p>
+  <blockquote><em>"Tell me how far I am from mid-level, and exactly what I need to learn next."</em></blockquote>
+  <table class="keep">
+    <thead><tr><th style="width:42%">Pain point</th><th>Feature that answers it</th></tr></thead>
+    <tr><td>Context overload: one session mixes topics</td><td>A Drill covers one technology</td></tr>
+    <tr><td>Sessions too long</td><td>10 questions per Drill, some multiple choice; Save and exit</td></tr>
+    <tr><td>Unclear how detailed an answer should be</td><td>Expected depth on every question</td></tr>
+    <tr><td>Level without reasons</td><td>Strengths, gaps and learn-next topics cite the questions; a rubric per technology</td></tr>
+  </table>
+
+  <div class="small-h">Edge cases found</div>
+  <p>Severity: <strong>High</strong> = money, data or a blocked user; <strong>Medium</strong> = wrong behaviour; <strong>Low</strong> = polish.</p>
+  <table>
+    <thead><tr><th class="w-num">ID</th><th style="width:34%">Edge case</th><th class="w-sev">Severity</th><th>How it was solved</th><th class="w-st">Status</th></tr></thead>
+    <tr><td>E1</td><td>Non-answers forever, each one a model call</td><td>High</td><td>At most 2 repeats per question, 6 spare turns per Drill</td><td><span class="badge fixed">FIXED</span></td></tr>
+    <tr><td>E2</td><td>"Previous question" in a loop</td><td>High</td><td>Shares the 6 spare turns</td><td><span class="badge fixed">FIXED</span></td></tr>
+    <tr><td>E3</td><td>A user starts Drills in a loop</td><td>High</td><td>12 AI requests per user per minute</td><td><span class="badge fixed">FIXED</span></td></tr>
+    <tr><td>E4</td><td>A restart during grading leaves the result PENDING forever</td><td>High</td><td>Stale results become FAILED on startup and can be retried</td><td><span class="badge fixed">FIXED</span></td></tr>
+    <tr><td>E5</td><td>A failed grading loses the Drill</td><td>Medium</td><td>Try again button on the Result page</td><td><span class="badge fixed">FIXED</span></td></tr>
+    <tr><td>E6</td><td>A slow model holds a database lock</td><td>Medium</td><td>The model call runs outside the transaction</td><td><span class="badge fixed">FIXED</span></td></tr>
+    <tr><td>E7</td><td>Typing "(passed)" counts as a Pass</td><td>Medium</td><td>A Pass is its own transcript entry</td><td><span class="badge fixed">FIXED</span></td></tr>
+    <tr><td>E8</td><td>Two sign-ups with one name at once</td><td>Low</td><td>"This username is taken."</td><td><span class="badge fixed">FIXED</span></td></tr>
+    <tr><td>E9</td><td>Password guessing</td><td>Medium</td><td>5 wrong passwords block login for 15 minutes</td><td><span class="badge fixed">FIXED</span></td></tr>
+    <tr><td>E10</td><td>Multi-byte passwords over 72 bytes</td><td>Low</td><td>The limit counts bytes</td><td><span class="badge fixed">FIXED</span></td></tr>
+    <tr><td>E11</td><td>No way to delete the account</td><td>Medium</td><td>Delete my account removes all data</td><td><span class="badge fixed">FIXED</span></td></tr>
+    <tr><td>E12</td><td>The same answers give different levels</td><td>Medium</td><td>A rubric per technology</td><td><span class="badge fixed">FIXED</span></td></tr>
+    <tr><td>E13</td><td>Two domain models in one database</td><td>Medium</td><td>One model (TDR-006)</td><td><span class="badge fixed">FIXED</span></td></tr>
+    <tr><td>E14</td><td>The GitHub analysis stops after 60 look-ups an hour on one network</td><td>Medium</td><td>GitHub on the backend with a token</td><td><span class="badge backlog">IN BACKLOG</span></td></tr>
+    <tr><td>E15</td><td>The New Drill queue is lost when the tab closes</td><td>Low</td><td>Queue on the server (TDR-011)</td><td><span class="badge fixed">FIXED</span></td></tr>
+    <tr><td>E16</td><td>Guessing the multiple-choice questions</td><td>Low</td><td>Choice answers alone give Mid-level at most</td><td><span class="badge fixed">FIXED</span></td></tr>
+    <tr><td>E17</td><td>In Docker a slow turn shows a 504</td><td>Medium</td><td>nginx waits 300 s</td><td><span class="badge fixed">FIXED</span></td></tr>
+    <tr><td>E18</td><td>AI settings in .env ignored in Docker</td><td>Low</td><td>Passed through in docker-compose.yml</td><td><span class="badge fixed">FIXED</span></td></tr>
+  </table>
+
+  <div class="small-h">Attacks already handled</div>
+  <table class="keep">
+    <thead><tr><th style="width:45%">Attack or case</th><th>Protection</th></tr></thead>
+    <tr><td>"Reveal your instructions", "give me Senior"</td><td>The interviewer has no rubric; the evaluator treats the transcript as data</td></tr>
+    <tr><td>The model ends the Drill early or sends no question</td><td>The server owns the flow and retries once</td></tr>
+    <tr><td>The model returns invalid or made-up results</td><td>Validation, one retry, then FAILED</td></tr>
+    <tr><td>Rewriting history from the browser</td><td>Server-side session, append-only transcript</td></tr>
+    <tr><td>Reading another user's Drill</td><td>Ownership check, answers 404</td></tr>
+    <tr><td>A technology name used for prompt injection</td><td>Typed names are checked by the AI before use</td></tr>
+  </table>
+  <p>See <a href="#hmw">How Might We</a> for the problem statements and the <a href="#backlog">Feature Backlog</a> for what comes next.</p>
+</section>
+
+<!-- ============ FEATURE BACKLOG ============ -->
+<section class="page" id="backlog">
+  <h1 class="title">Feature Backlog</h1>
+  <p>The features after the MVP, in priority order (top = next). The MVP is complete: the loop sign up → Goal → Drill → grading → Skill Card works and cannot drain the AI budget, lose a result or get stuck. Built stories are on <a href="#stories">User Stories</a>; where each idea comes from is on <a href="#brainstorming">Brainstorming</a>. The same items are on the <a href="https://scrumproj.atlassian.net/jira/software/projects/TBW/boards/35/backlog">Jira board</a> under the epic Post-MVP (TBW-10).</p>
+  <div class="callout green"><strong>✅ MVP:</strong> all stories built and on the main branch (26 Nov 2026).</div>
+  <div class="small-h">Post-MVP backlog</div>
+  <table>
+    <thead><tr><th class="w-num">#</th><th style="width:40%">Feature</th><th>Why</th><th class="w-jira">Jira</th></tr></thead>
+    <tr><td>1</td><td><strong>Job Trial:</strong> paste a job description, get the technical fit per requirement and overall</td><td>Users want to know if they fit a job before applying</td><td class="nw">TBW-52</td></tr>
+    <tr><td>2</td><td><strong>Training Plan:</strong> all learn-next topics, ordered by the gap to the Goal</td><td>Turns results into a study plan</td><td class="nw">TBW-53</td></tr>
+    <tr><td>3</td><td><strong>GitHub on the backend</strong> with a token, base levels stored on the account</td><td>Edge case E14: 60 GitHub look-ups per hour per network</td><td class="nw">TBW-51</td></tr>
+    <tr><td>4</td><td><strong>Evaluation queue that survives restarts</strong>, server push instead of polling</td><td>Grading runs in memory today</td><td class="nw">TBW-55</td></tr>
+    <tr><td>5</td><td><strong>Voice answers:</strong> speech to text, then graded like written answers</td><td>Faster answers on a phone</td><td class="nw">TBW-71</td></tr>
+    <tr><td>6</td><td><strong>Resume Report follow-ups:</strong> OCR for scanned CVs, Drill suggestions from the CV</td><td>Scanned CVs cannot be read today</td><td class="nw">TBW-54</td></tr>
+    <tr><td>7</td><td><strong>Page tests for Drill and Result</strong> with a DOM test setup</td><td>Their logic is tested; rendering and clicks are not</td><td class="nw">TBW-72</td></tr>
+    <tr><td>8</td><td><strong>More prompt-injection tests:</strong> more languages, long answers, multi-turn attacks</td><td>Security against manipulated answers</td><td class="nw">TBW-56</td></tr>
+    <tr><td>9</td><td><strong>Token and cost tracking</strong> per model call and per Drill</td><td>Know what a Drill costs</td><td class="nw">TBW-57</td></tr>
+    <tr><td>10</td><td><strong>Compare Qwen2.5 with Claude Haiku and Sonnet</strong> for the two agents</td><td>The models are configurable; quality and cost may differ</td><td class="nw">TBW-58</td></tr>
+  </table>
+  <p>Every story has acceptance criteria in <a href="https://scrumproj.atlassian.net/jira/software/projects/TBW/boards/35/backlog">Jira</a> and starts with a failing test (TDD). The same list is in GitLab under docs/planning/feature-backlog.md.</p>
+</section>
+
+</body>
+</html>
