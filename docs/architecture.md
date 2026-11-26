@@ -61,6 +61,18 @@ calls `api.github.com` from the browser (TDR-007). Browser-only state in `sessio
 queue of technologies still to drill, Resume Report draft answers, the GitHub pop-up flag, the
 technology picked on the landing page. The theme is in `localStorage`.
 
+## Deployment (TDR-008)
+```mermaid
+flowchart LR
+  B[Browser] -->|":PORT (8080)"| N["frontend: nginx 1.27<br/>static files + /api proxy, 120 s"]
+  N -->|"/api/"| BE["backend: Spring Boot, Java 21<br/>one instance (TDR-010)"]
+  BE --> DB[("db: PostgreSQL 17<br/>volume db-data, 127.0.0.1:DB_PORT")]
+  BE --> Q[FH Dortmund Qwen2.5 server]
+  B -.->|GitHub pop-up| GH[(api.github.com)]
+```
+`qwen-app/` (course mini-app, port 3100) is not part of Compose. CI (GitLab): frontend lint, test,
+build; backend `mvn verify` with a PostgreSQL service. No deploy stage.
+
 ## Dual-agent security model
 Agent 1 sees the dialogue only (no rubric). Agent 2 sees the full transcript and the hidden
 rubric and returns JSON that the server validates.
@@ -174,5 +186,6 @@ A claim that holds up on a catalog technology feeds the Skill Card (level capped
 - CV upload: PDF only (magic bytes), 2 MB, 10 pages, text 100-20,000 characters; 3 reports per user per day; the body limit is 3 MB for the upload and 128 KB for the other resume calls.
 - Burst: 12 model-calling requests per user per minute (`ModelCallLimiter`), 429 before the model is called.
 - Cost: 10 Drills per user per day, turn budget per Drill (`max_turns`), model calls only after the checks pass.
-- Choice answers must be one of the stored options or a Pass (400 otherwise); correct choice answers alone never lift the level above Mid-level.
+- Choice answers must be one of the stored options or a Pass (400 otherwise); the evaluator prompt says correct choice answers alone never lift the level above Mid-level (prompt rule, not validated).
+- In memory, one instance only: login sessions, login throttle, burst limit, running evaluations (TDR-010).
 - Accounts: passwords of 8 characters to 72 bytes with an uppercase letter, a number and a symbol; 5 wrong passwords block login for 15 minutes.

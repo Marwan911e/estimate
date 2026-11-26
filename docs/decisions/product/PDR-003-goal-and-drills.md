@@ -172,3 +172,6 @@ Built for the team to try before deciding. Choices made for the open questions (
 - **Question format:** some questions are multiple choice, answer depth "choose one"
   ([PDR-006](PDR-006-choice-questions.md)).
 - **Resume Report** (PDR-004) is built; Job Trial and Training Plan are still mock.
+- **Open questions answered in their own records:** the level rubric and confidence in
+  [PDR-007](PDR-007-levels-and-rubric.md); how the Skill Card picks a result in
+  [PDR-008](PDR-008-skill-card.md).

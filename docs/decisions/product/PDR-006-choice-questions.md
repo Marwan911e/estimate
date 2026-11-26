@@ -47,8 +47,9 @@ Option C.
    server asks it once more.
 4. **The answer must be one of the options, or a Pass.** Anything else gets 400.
 5. **Choice answers are weaker evidence.** The evaluator is told a correct pick shows recognition
-   only. **Correct choice answers alone never lift the level above Mid-level**; a higher level
-   needs written answers that show it.
+   only, and that **correct choice answers alone never lift the level above Mid-level**; a higher
+   level needs written answers that show it. This is a **prompt rule only**: `EvaluationValidator`
+   does not check it, unlike the Pass caps (see [PDR-007](PDR-007-levels-and-rubric.md)).
 6. **Clearer repeats (same release).** When the candidate asks what a question means, the
    interviewer asks it again in clearer words, without a hint. If the model repeats it word for
    word, the server asks once more.
@@ -56,7 +57,7 @@ Option C.
 ## Advantages
 
 - Shorter, less tiring Drills without fewer questions.
-- Guessing cannot reach Senior: the cap keeps the level honest.
+- Guessing should not reach Senior: the evaluator is told to cap it (not yet checked by the server).
 - The flow stays server-owned, which is easier to test than a prompt suggestion.
 
 ## Disadvantages
@@ -82,6 +83,8 @@ Option C.
 ## Open questions
 
 - Is the Mid-level cap right, or should choice answers count even less?
+- Enforce the cap in `EvaluationValidator`? The evaluation input already marks choice questions
+  (`options` in `InterviewFinishedEvent`).
 - Keep fixed positions, or let the server pick them at random?
 
 ## Revisit when
