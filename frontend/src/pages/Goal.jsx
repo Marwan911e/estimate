@@ -271,10 +271,17 @@ function TechRow({ names, techs, onToggle }) {
       {names.map((t) => {
         const on = techs.includes(t)
         return (
-          <button key={t} type="button" className="ndr__tech" aria-pressed={on} onClick={() => onToggle(t)}>
+          <button
+            key={t}
+            type="button"
+            className="ndr__tech"
+            aria-pressed={on}
+            aria-label={on ? `Remove ${t}` : undefined}
+            onClick={() => onToggle(t)}
+          >
             <TechLogo name={t} size={16} />
             {t}
-            {on && <CheckIcon />}
+            {on && <RemoveIcon />}
           </button>
         )
       })}
@@ -291,6 +298,11 @@ const ArrowLeft = () => (
 const ArrowRight = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" {...svg}>
     <path d="M5 12h14M12 5l7 7-7 7" />
+  </svg>
+)
+const RemoveIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" {...svg}>
+    <path d="M18 6 6 18M6 6l12 12" />
   </svg>
 )
 const CheckIcon = () => (

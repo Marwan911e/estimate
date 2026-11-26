@@ -252,6 +252,11 @@
 }
 .ndr__tech[aria-pressed='true'] svg:last-child {
   color: var(--accent-text);
+  margin-right: -4px;
+}
+/* A picked chip removes itself on click: the x gets stronger on hover. */
+.ndr__tech[aria-pressed='true']:hover svg:last-child {
+  color: var(--text);
 }
 .ndr__note {
   display: flex;
