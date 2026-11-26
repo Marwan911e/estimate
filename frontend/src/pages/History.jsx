@@ -29,7 +29,7 @@ const drillRow = (s) => ({
   date: s.lastDrill,
   result: s.level ?? 'Pending',
   pill: s.status === 'AT_GOAL' ? 'pill--ok' : s.level ? 'pill--goal' : 'pill--neutral',
-  to: '/skill-card',
+  to: s.lastSessionId ? `/result/${s.lastSessionId}` : '/skill-card',
 })
 
 const reportRow = (r) => {

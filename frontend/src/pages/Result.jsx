@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useRouter } from '../router.jsx'
-import { currentDrill, getEvaluation, retryEvaluation, startDrill } from '../api/client.js'
+import { currentDrill, getDrill, getEvaluation, retryEvaluation, startDrill } from '../api/client.js'
 import Confetti from '../components/Confetti.jsx'
 import LevelScale from '../components/LevelScale.jsx'
 import TechLogo from '../components/TechLogo.jsx'
@@ -22,7 +22,9 @@ function readQueue() {
 // The Drill result (PDR-003): level vs Goal, confidence, and 2–3 "learn next" items, each citing
 // the answer or Pass it comes from. The evaluator runs in the background, so this page polls.
 export default function Result() {
-  const { navigate } = useRouter()
+  const { path, navigate } = useRouter()
+  // #/result/<id> opens a past Drill (from History); #/result opens the Drill that just finished.
+  const sessionId = path.startsWith('/result/') ? path.slice('/result/'.length) : null
   const [drill, setDrill] = useState(null)
   const [evaluation, setEvaluation] = useState({ status: 'PENDING' })
   const [queue] = useState(readQueue)
@@ -55,7 +57,7 @@ export default function Result() {
 
   useEffect(() => {
     stopped.current = false
-    currentDrill()
+    ;(sessionId ? getDrill(sessionId) : currentDrill())
       .then((d) => {
         if (stopped.current) return
         if (!d || d.status !== 'FINISHED') {
@@ -70,8 +72,8 @@ export default function Result() {
       stopped.current = true
       clearTimeout(timer.current)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once per Drill
+  }, [sessionId])
 
   // A failed evaluation is graded again from the stored transcript; nothing the user typed is lost.
   const retry = async () => {
@@ -204,6 +206,7 @@ export default function Result() {
             {questions.map((q) => {
               const n = q.questionNumber
               const a = answerTo(n)
+              const sample = r.sampleAnswers?.find((x) => x.question === n)
               return (
                 <li key={n}>
                   <details id={`res-q${n}`} className="res__q">
@@ -221,6 +224,11 @@ export default function Result() {
                     <p className={a?.passed ? 'muted res__answer' : 'res__answer'}>
                       {a?.passed ? 'You passed this question.' : (a?.content ?? 'No answer.')}
                     </p>
+                    {sample && (
+                      <p className="muted small res__sample">
+                        <span className="res__sample-label">Sample answer</span> {sample.text}
+                      </p>
+                    )}
                   </details>
                 </li>
               )

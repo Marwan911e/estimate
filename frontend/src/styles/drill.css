@@ -701,3 +701,16 @@
     transition: none;
   }
 }
+
+.drl__text > p { margin: 0; }
+.drl__text > * + * { margin-top: 10px; }
+.drl__code {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-alt);
+  font: 13px/1.55 'JetBrains Mono', ui-monospace, monospace;
+  white-space: pre;
+}

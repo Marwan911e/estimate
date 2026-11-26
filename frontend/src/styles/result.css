@@ -256,3 +256,12 @@
     font-size: 16px;
   }
 }
+
+.res .res__sample {
+  margin: -4px 0 14px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+}
+.res .res__sample-label {
+  font-weight: 600;
+}

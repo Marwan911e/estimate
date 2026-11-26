@@ -270,7 +270,7 @@ function Question({ m, repeat, chosen, open, onPick }) {
         <span className="drl__avatar drl__avatar--ghost" aria-hidden="true" />
         <div className="drl__q">
           <span className="drl__label mono">Question {m.questionNumber}, again</span>
-          <p className="drl__text drl__text--again">{m.content}</p>
+          <QuestionText className="drl__text drl__text--again" text={m.content} />
           {options.length > 0 && <Choices options={options} chosen={chosen} open={open} onPick={onPick} />}
         </div>
       </div>
@@ -285,7 +285,7 @@ function Question({ m, repeat, chosen, open, onPick }) {
           {repeat === 'reworded' ? ' · Reworded' : ` · ${options.length ? 'Multiple choice' : 'Written'}`}
           {m.difficulty && !repeat ? ` · ${m.difficulty}` : ''}
         </span>
-        <p className="drl__text">{m.content}</p>
+        <QuestionText className="drl__text" text={m.content} />
         {options.length > 0 ? (
           <Choices options={options} chosen={chosen} open={open} onPick={onPick} />
         ) : (
@@ -372,3 +372,20 @@ const ArrowUpIcon = () => (
     <path d="M12 19V5M5 12l7-7 7 7" />
   </svg>
 )
+
+// Questions are plain text; a ``` fenced part (the model's code samples) shows as a code block, without the language tag.
+function QuestionText({ className, text }) {
+  return (
+    <div className={className}>
+      {text.split('```').map((part, i) => {
+        if (i % 2 === 0) return part.trim() && <p key={i}>{part.trim()}</p>
+        const code = part.replace(/^[\w+-]*\n/, '').replace(/\n$/, '')
+        return (
+          <pre key={i} className="drl__code">
+            <code>{code}</code>
+          </pre>
+        )
+      })}
+    </div>
+  )
+}

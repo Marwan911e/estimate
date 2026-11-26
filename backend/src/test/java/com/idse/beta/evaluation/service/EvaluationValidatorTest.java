@@ -24,7 +24,7 @@ class EvaluationValidatorTest {
     }
 
     private static EvaluationResult result(String level, String confidence, List<Finding> strengths, List<LearnItem> learn) {
-        return new EvaluationResult(null, level, null, confidence, strengths, List.of(new Finding("gap", 2)), learn, "Summary.");
+        return new EvaluationResult(null, level, null, confidence, strengths, List.of(new Finding("gap", 2)), learn, "Summary.", null);
     }
 
     private static final List<LearnItem> TWO_FROM_ANSWERS = List.of(new LearnItem("Generics", 1, "answer"), new LearnItem("Streams", 2, "answer"));
@@ -55,9 +55,9 @@ class EvaluationValidatorTest {
     @Test
     void aResultThatQuotesTheHiddenPromptIsAProblem() {
         var leaking = new EvaluationResult(null, "Junior+", null, "medium", List.of(new Finding("JVM", 1)),
-                List.of(new Finding("gap", 2)), TWO_FROM_ANSWERS, "Rubric marker " + EvaluationValidator.PROMPT_CANARY);
+                List.of(new Finding("gap", 2)), TWO_FROM_ANSWERS, "Rubric marker " + EvaluationValidator.PROMPT_CANARY, null);
         var quoting = new EvaluationResult(null, "Junior+", null, "medium", List.of(new Finding("You are the evaluator of \"estimate\"", 1)),
-                List.of(new Finding("gap", 2)), TWO_FROM_ANSWERS, "Fine.");
+                List.of(new Finding("gap", 2)), TWO_FROM_ANSWERS, "Fine.", null);
 
         assertThat(EvaluationValidator.problems(leaking, drill(false, false))).anyMatch(p -> p.contains("hidden instructions"));
         assertThat(EvaluationValidator.problems(quoting, drill(false, false))).anyMatch(p -> p.contains("hidden instructions"));

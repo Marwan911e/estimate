@@ -529,13 +529,28 @@ class InterviewFlowTest {
     @Test
     void aRepeatKeepsTheDifficultyOfTheOpenQuestion() {
         SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(interviewer("Why does a TreeMap keep its keys sorted?", "Mid-level", "strong"));
+        s = drills.answer(user, s.id(), "Answer 1", false);
+        String open = s.messages().get(s.messages().size() - 1).difficulty();
+        llm.interviewerReplies.add(interviewer("REPEAT", "Why does a TreeMap keep its keys sorted?"));
+
+        s = drills.answer(user, s.id(), "what?", false);
+        assertThat(s.answered()).isEqualTo(1);
+        assertThat(s.messages().get(s.messages().size() - 1).difficulty()).isEqualTo(open);
+    }
+
+    @Test
+    void aPickedOptionAlwaysCountsEvenWhenTheModelAsksForMore() {
+        SessionView s = drills.start(user, "Java", null);
         llm.interviewerReplies.add(choice("Which collection keeps keys sorted?", "Mid-level", "strong"));
         s = drills.answer(user, s.id(), "Answer 1", false);
-        llm.interviewerReplies.add(interviewer("REPEAT", "Which collection keeps its keys sorted?"));
+        String picked = s.messages().get(s.messages().size() - 1).options().get(0);
+        llm.interviewerReplies.add(interviewer("REPEAT", "Which collection keeps keys sorted, and why?"));
+        llm.interviewerReplies.add(interviewer("Next question?", "Mid-level", "weak"));
 
-        s = drills.answer(user, s.id(), "A", false);
-        assertThat(s.answered()).isEqualTo(1);
-        assertThat(s.messages().get(s.messages().size() - 1).difficulty()).isEqualTo("Mid-level");
+        s = drills.answer(user, s.id(), picked, false);
+        assertThat(s.answered()).isEqualTo(2);
+        assertThat(s.messages()).noneMatch(m -> m.content().contains("and why"));
     }
 
     private static java.util.List<String> questionDifficulties(SessionView s) {

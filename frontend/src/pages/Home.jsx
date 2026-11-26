@@ -229,7 +229,7 @@ function RecentActivity({ skills, reports }) {
   const rows = [
     ...skills
       .filter((s) => s.drills > 0 && s.lastDrill)
-      .map((s) => ({ key: 'd-' + s.technology, Icon: TargetIcon, name: `${s.technology} Drill`, date: s.lastDrill, result: s.level ?? 'Pending', to: '/skill-card' })),
+      .map((s) => ({ key: 'd-' + s.technology, Icon: TargetIcon, name: `${s.technology} Drill`, date: s.lastDrill, result: s.level ?? 'Pending', to: s.lastSessionId ? `/result/${s.lastSessionId}` : '/skill-card' })),
     ...reports.map((r) => ({
       key: 'r-' + r.id,
       Icon: DocIcon,

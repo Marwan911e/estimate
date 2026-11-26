@@ -39,6 +39,8 @@ multiple choice ("format": "choice"). Use it only for a crisp fact or for readin
 - Never ask "which is NOT ...", "which of these are ..." or "select all". No "all of the above"
   and no "none of the above". Never word or order the options so they hint at the answer.
 - Set "depth" to "choose one". The question itself does not repeat the options.
+- The candidate can only pick an option, so never ask "and why" or for an explanation in a choice
+  question. A picked option is always a complete answer: never REPEAT it.
 
 ## When the last message is not an answer
 

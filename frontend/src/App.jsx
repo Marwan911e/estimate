@@ -37,7 +37,7 @@ const routes = {
 function Screen() {
   const { path } = useRouter()
   const { account } = useAuth()
-  let route = routes[path] || (path.startsWith('/s/') ? routes['/s/'] : routes['/'])
+  let route = routes[path] || (path.startsWith('/s/') ? routes['/s/'] : path.startsWith('/result/') ? routes['/result'] : routes['/'])
 
   if (account === undefined) {
     return (

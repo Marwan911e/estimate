@@ -193,7 +193,9 @@ public class InterviewService {
         List<InterviewMessage> conversation = new ArrayList<>(state.conversation());
         conversation.add(InterviewMessage.answer(content));
         session.beginTurn(token, now());
-        return new Turn(null, token, drill(session, List.of(), openQuestion.getDifficulty()), conversation, state.mayRepeat(), open, seq, last,
+        // A picked option is always an answer: the candidate cannot say more on a multiple-choice question.
+        boolean choice = openQuestion.getOptions() != null && !openQuestion.getOptions().isEmpty();
+        return new Turn(null, token, drill(session, List.of(), openQuestion.getDifficulty()), conversation, state.mayRepeat() && !choice, open, seq, last,
                 openQuestion.getDepth(), openQuestion.getDifficulty(), openQuestion.getOptions(), state.openQuestionText(),
                 state.repeatWouldBeLast());
     }

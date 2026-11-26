@@ -75,6 +75,7 @@ export const getTopics = () => request('/api/topics')
 // questionCount is 8, 10 or 12; without it the backend uses its default.
 export const startDrill = (technology, questionCount) => send('POST', '/api/sessions', { technology, questionCount })
 export const currentDrill = () => request('/api/sessions/current') // null when there is none
+export const getDrill = (id) => request(`/api/sessions/${id}`)
 export const sendAnswer = (id, answer) => send('POST', `/api/sessions/${id}/turn`, { answer, pass: false })
 export const passQuestion = (id) => send('POST', `/api/sessions/${id}/turn`, { pass: true })
 export const previousQuestion = (id) => send('POST', `/api/sessions/${id}/back`)
