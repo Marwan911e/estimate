@@ -42,12 +42,21 @@ class AccountJourneyTest {
     }
 
     @Test
+    void aPasswordNeedsAnUppercaseLetterADigitAndASymbol() {
+        for (String weak : new String[] {"password123!", "Password!!", "Password123"}) {
+            assertThatThrownBy(() -> accounts.register(name(), weak, null))
+                    .isInstanceOf(AccountException.class).hasMessageContaining("uppercase letter, one number and one symbol");
+        }
+        assertThat(accounts.register(name(), "Password1!", null).id()).isNotNull();
+    }
+
+    @Test
     void aPasswordOver72BytesIsRejectedEvenWhenItHasFewCharacters() {
         String fortyTwoByteChars = "ä".repeat(40); // 40 characters, 80 bytes: BCrypt would silently cut it
         assertThatThrownBy(() -> accounts.register(name(), fortyTwoByteChars, null))
                 .isInstanceOf(AccountException.class).hasMessageContaining("72");
 
-        String exactly72Bytes = "ä".repeat(36);
+        String exactly72Bytes = "Ä1!" + "ä".repeat(34); // 72 bytes, meets the character rules
         assertThat(accounts.register(name(), exactly72Bytes, null).id()).isNotNull();
     }
 
@@ -63,7 +72,7 @@ class AccountJourneyTest {
                     attempts.add(pool.submit(() -> {
                         go.await();
                         try {
-                            return accounts.register(username, "password123", null);
+                            return accounts.register(username, "Password123!", null);
                         } catch (AccountException e) {
                             return e;
                         }
@@ -89,7 +98,7 @@ class AccountJourneyTest {
     @Test
     void deletingAnAccountNeedsThePasswordAndRemovesAllItsData() throws Exception {
         String username = name();
-        UUID user = accounts.register(username, "password123", null).id();
+        UUID user = accounts.register(username, "Password123!", null).id();
         accounts.setGoal(user, "Backend", "Mid-level");
         var drill = drills.start(user, "Java", null);
         for (int i = 0; i < InterviewRules.DEFAULT_QUESTIONS; i++) {
@@ -101,7 +110,7 @@ class AccountJourneyTest {
         assertThatThrownBy(() -> accounts.deleteAccount(user, "wrong-password")).isInstanceOf(AccountException.class);
         assertThat(drills.get(user, drillId)).isNotNull(); // nothing was removed
 
-        accounts.deleteAccount(user, "password123");
+        accounts.deleteAccount(user, "Password123!");
 
         assertThatThrownBy(() -> accounts.loadUserByUsername(username)).isInstanceOf(UsernameNotFoundException.class);
         assertThatThrownBy(() -> drills.get(user, drillId)).isInstanceOf(SessionNotFoundException.class);
@@ -109,7 +118,7 @@ class AccountJourneyTest {
         assertThat(evaluations.results(user)).isEmpty();
         assertThat(drills.current(user)).isEmpty();
         // The name is free again.
-        assertThat(accounts.register(username, "password123", null).id()).isNotEqualTo(user);
+        assertThat(accounts.register(username, "Password123!", null).id()).isNotEqualTo(user);
     }
 
     private void awaitEvaluation(UUID user, UUID drillId) throws InterruptedException {

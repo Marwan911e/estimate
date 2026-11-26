@@ -213,6 +213,12 @@ ol {
   padding: 40px 64px 64px;
   gap: 36px;
 }
+/* Tablets: the sidebar takes 232px, so the page keeps less side padding. */
+@media (max-width: 1100px) {
+  .page.shell__main {
+    padding: 32px 32px 56px;
+  }
+}
 
 /* Focus (Drill) header */
 .app-header {
@@ -858,6 +864,27 @@ ol {
   font-size: 14px;
   color: var(--text-3);
 }
+.level-scale__step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.level-scale__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.level-scale__step--marked .level-scale__name {
+  color: var(--text);
+  font-weight: 500;
+}
+.level-scale__tags {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  font-size: 12px;
+}
 .level-scale__you {
   color: var(--accent-text);
   font-weight: 600;
@@ -865,6 +892,18 @@ ol {
 .level-scale__goal {
   color: var(--goal-text);
   font-weight: 600;
+}
+/* Narrow containers (Skill Card side column, phones): only the marked steps keep a name. */
+.level-scale {
+  container-type: inline-size;
+}
+@container (max-width: 380px) {
+  .level-scale__labels {
+    font-size: 12px;
+  }
+  .level-scale__step:not(.level-scale__step--marked) .level-scale__name {
+    visibility: hidden;
+  }
 }
 
 .fit-bar {
@@ -1362,6 +1401,11 @@ ol {
   gap: 16px;
   margin: 0;
 }
+.home-stats:only-child {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+}
 .home-stats div {
   display: flex;
   flex-direction: column-reverse;
@@ -1421,6 +1465,16 @@ a.hist__row:hover {
   width: 16px;
   height: 16px;
   color: var(--text-3);
+}
+/* Tablets: the fixed columns leave the name no room next to the sidebar, so Type goes. */
+@media (max-width: 1100px) {
+  .hist__row {
+    grid-template-columns: minmax(0, 1fr) 110px auto 18px;
+  }
+  .hist__type,
+  .hist__head > :nth-child(2) {
+    display: none;
+  }
 }
 
 /* ---------- Phones ---------- */
@@ -1505,7 +1559,7 @@ a.hist__row:hover {
     color: var(--accent-text);
   }
   .page.shell__main {
-    padding: 20px 20px 110px;
+    padding: 20px 16px 110px;
     gap: 24px;
   }
   .type-grid {
@@ -1601,10 +1655,6 @@ a.hist__row:hover {
     grid-column: 1 / -1;
     font-size: 13px;
   }
-  .level-scale__labels {
-    font-size: 11px;
-  }
-
   .qrow {
     grid-template-columns: 22px minmax(0, 1fr) 44px;
     gap: 8px;

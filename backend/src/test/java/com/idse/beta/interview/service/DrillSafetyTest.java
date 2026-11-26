@@ -42,7 +42,7 @@ class DrillSafetyTest {
     @BeforeEach
     void setUp() {
         llm.reset();
-        user = accounts.register("u" + UUID.randomUUID().toString().substring(0, 8), "password123", null).id();
+        user = accounts.register("u" + UUID.randomUUID().toString().substring(0, 8), "Password123!", null).id();
         accounts.setGoal(user, "Backend", "Mid-level");
     }
 

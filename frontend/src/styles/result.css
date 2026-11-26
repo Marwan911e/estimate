@@ -1,0 +1,228 @@
+/* ---------- Drill result (Result.jsx) ---------- */
+
+.res,
+.res * {
+  min-width: 0;
+}
+.res__summary {
+  margin: 0;
+  color: var(--text-2);
+  line-height: 1.55;
+}
+
+/* Learn next: the hero block */
+.res__learn {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: 16px;
+  padding: 24px;
+}
+.res__learn-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.res__learn-head .h2 {
+  margin: 0;
+  color: var(--accent-soft-text);
+}
+.res__learn-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.res__learn-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.res__learn-num {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+.res__learn-title {
+  margin: 0;
+  flex: 1;
+  font-family: 'Space Grotesk', Inter, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* Q3-style chip that opens a question row */
+.res__qchip {
+  flex: none;
+  min-height: 28px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.res__qchip:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+/* Question accordion */
+.res__qa {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: block;
+}
+.res__qa > li {
+  display: block;
+}
+.res__qa > li + li {
+  border-top: 1px solid var(--line);
+}
+.res__q > summary {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  cursor: pointer;
+  list-style: none;
+  scroll-margin: 80px;
+}
+.res__q > summary::-webkit-details-marker {
+  display: none;
+}
+.res__q > summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--text-3);
+  border-bottom: 2px solid var(--text-3);
+  transform: rotate(45deg) translateY(-3px);
+  transition: transform 0.15s ease;
+}
+.res__q[open] > summary::after {
+  transform: rotate(-135deg) translateY(-3px);
+}
+.res__q-text {
+  font-weight: 500;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.res__q[open] .res__q-text {
+  display: block;
+}
+.res__marks {
+  display: flex;
+  gap: 6px;
+}
+.res__mark {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--tag-bg);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.res__mark--ok {
+  background: var(--ok-soft);
+  color: var(--ok-text);
+}
+.res__mark--gap {
+  background: var(--goal-soft);
+  color: var(--goal-soft-text);
+}
+.res .res__answer {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Strengths and gaps */
+.res__findings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.res__finding {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.res__more > summary {
+  cursor: pointer;
+  margin-bottom: 8px;
+  color: var(--accent-text);
+  font-weight: 500;
+}
+.res__more-open,
+.res__more[open] .res__more-closed {
+  display: none;
+}
+.res__more[open] .res__more-open {
+  display: inline;
+}
+
+@media (max-width: 720px) {
+  .res__learn {
+    padding: 16px;
+  }
+  .res__learn-head .btn {
+    width: 100%;
+  }
+  .res__q > summary {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      'num text chev'
+      '.   marks .';
+    row-gap: 6px;
+  }
+  .res__q-num {
+    grid-area: num;
+  }
+  .res__q-text {
+    grid-area: text;
+  }
+  .res__marks {
+    grid-area: marks;
+  }
+  .res__q > summary::after {
+    grid-area: chev;
+  }
+}

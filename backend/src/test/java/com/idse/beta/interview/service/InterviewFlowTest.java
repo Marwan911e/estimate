@@ -47,7 +47,7 @@ class InterviewFlowTest {
     }
 
     private UUID newUser(String role, String level) {
-        UUID id = accounts.register("u" + UUID.randomUUID().toString().substring(0, 8), "password123", null).id();
+        UUID id = accounts.register("u" + UUID.randomUUID().toString().substring(0, 8), "Password123!", null).id();
         if (role != null) {
             accounts.setGoal(id, role, level);
         }

@@ -3,6 +3,8 @@ import { LEVELS } from '../data/mock.js'
 // Four steps from Beginner to Senior: filled up to the user's level,
 // the Goal step drawn as a dashed orange box.
 // "Junior+" sits on the Junior step (between Junior and Mid-level).
+// Under each step: its name, then the "you" / "Goal" markers on their own line,
+// so labels never collide. In narrow containers only the marked steps keep a name (app.css).
 export default function LevelScale({ level, goal }) {
   const step = (l) => LEVELS.indexOf((l ?? '').replace(/\+$/, ''))
   const you = step(level)
@@ -17,12 +19,16 @@ export default function LevelScale({ level, goal }) {
           return <div key={l} className={cls} />
         })}
       </div>
-      <div className="level-scale__labels">
+      <div className="level-scale__labels" aria-hidden="true">
         {LEVELS.map((l, i) => (
-          <span key={l} className={i === you ? 'level-scale__you' : i === target ? 'level-scale__goal' : undefined}>
-            {i === you && level !== l ? level : l}
-            {i === you && ' · you'}
-            {i === target && ' · Goal'}
+          <span key={l} className={`level-scale__step${i === you || i === target ? ' level-scale__step--marked' : ''}`}>
+            <span className="level-scale__name">{i === you ? level : l}</span>
+            {(i === you || i === target) && (
+              <span className="level-scale__tags">
+                {i === you && <span className="level-scale__you">you</span>}
+                {i === target && <span className="level-scale__goal">Goal</span>}
+              </span>
+            )}
           </span>
         ))}
       </div>

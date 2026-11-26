@@ -65,7 +65,7 @@ class LiveResumeTest {
 
     @Test
     void claimsAreExtractedWithoutContactDetailsAndVerdictsFollowTheAnswersNotTheCv() throws Exception {
-        UUID user = accounts.register("live" + UUID.randomUUID().toString().substring(0, 8), "password123", null).id();
+        UUID user = accounts.register("live" + UUID.randomUUID().toString().substring(0, 8), "Password123!", null).id();
         accounts.setGoal(user, "Backend", "Mid-level");
 
         ReportView clueless = resumes.createReport(user, CV);

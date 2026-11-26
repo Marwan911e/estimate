@@ -55,7 +55,7 @@ class LiveJourneyTest {
 
     /** Runs a whole Drill with model-written answers; returns the level. */
     private String run(String technology, String persona) throws Exception {
-        UUID user = accounts.register("live" + UUID.randomUUID().toString().substring(0, 8), "password123", null).id();
+        UUID user = accounts.register("live" + UUID.randomUUID().toString().substring(0, 8), "Password123!", null).id();
         accounts.setGoal(user, "Frontend", "Mid-level");
         SessionView s = drills.start(user, technology, 8);
         System.out.println("=== " + technology + " (" + persona + ")");

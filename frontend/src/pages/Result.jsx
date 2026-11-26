@@ -85,14 +85,14 @@ export default function Result() {
     }
   }
 
-  // The next queued technology from New Drill gets its own session.
-  const startNext = async () => {
+  // Starts a Drill in `technology`; `rest` is what stays queued from New Drill.
+  const start = async (technology, rest) => {
     setStarting(true)
     setStartError(null)
     try {
-      await startDrill(queue[0], QUESTIONS_PER_DRILL)
+      await startDrill(technology, QUESTIONS_PER_DRILL)
       try {
-        sessionStorage.setItem(QUEUE_KEY, JSON.stringify(queue.slice(1)))
+        sessionStorage.setItem(QUEUE_KEY, JSON.stringify(rest))
       } catch {
         // no storage: nothing more is queued
       }
@@ -139,11 +139,16 @@ export default function Result() {
   }
 
   const r = evaluation.result
-  const questions = drill.messages.filter((m) => m.role === 'assistant' && m.counted)
+  // A REPEAT re-asks a question under the same number; the first ask is the one shown.
+  const questions = drill.messages.filter(
+    (m, i, all) =>
+      m.role === 'assistant' && m.counted && all.findIndex((o) => o.role === 'assistant' && o.questionNumber === m.questionNumber) === i,
+  )
   const answerTo = (n) => drill.messages.find((m) => m.role === 'user' && m.counted && m.questionNumber === n)
+  const cited = (items, n) => items?.some((f) => f.question === n)
 
   return (
-    <div className="row">
+    <div className="row res">
       <div className="col-main stack stack--lg">
         <section className="stack stack--sm">
           <p className="kicker mono">Drill result · {drill.questionCount} questions</p>
@@ -155,21 +160,64 @@ export default function Result() {
             Goal: <strong className="goal-text">{r.goalLevel}</strong> · Confidence: {r.confidence}
           </p>
           <LevelScale level={r.level} goal={r.goalLevel} />
-          <p>{r.summary}</p>
+          <p className="res__summary">{r.summary}</p>
         </section>
 
-        <section className="card stack">
+        <section className="res__learn stack" aria-labelledby="res-learn">
+          <div className="res__learn-head">
+            <h2 className="h2" id="res-learn">
+              Learn next
+            </h2>
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={starting}
+              onClick={() => start(r.technology, queue)}
+            >
+              <TechLogo name={r.technology} size={18} />
+              {starting ? 'Preparing…' : `Practise ${r.technology}`}
+            </button>
+          </div>
+          {startError && (
+            <p className="callout callout--goal" role="alert">
+              {startError}
+            </p>
+          )}
+          <ol className="res__learn-list">
+            {r.learnNext.map((item, i) => (
+              <li key={item.text} className="res__learn-card">
+                <span className="res__learn-num mono">{i + 1}</span>
+                <p className="res__learn-title">{item.text}</p>
+                <QuestionChip n={item.question} label={item.source === 'pass' ? `From your Pass on Q${item.question}` : `From Q${item.question}`} />
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="card stack stack--sm">
           <h2 className="h3">Question by question</h2>
           <ol className="res__qa">
             {questions.map((q) => {
-              const a = answerTo(q.questionNumber)
+              const n = q.questionNumber
+              const a = answerTo(n)
               return (
-                <li key={q.questionNumber}>
-                  <span className="mono small">Q{q.questionNumber}</span>
-                  <div className="stack stack--xs">
-                    <strong>{q.content}</strong>
-                    <p className={a?.passed ? 'muted' : 'res__answer'}>{a?.passed ? 'Passed' : a?.content}</p>
-                  </div>
+                <li key={n}>
+                  <details id={`res-q${n}`} className="res__q">
+                    <summary>
+                      <span className="mono small res__q-num">Q{n}</span>
+                      <span className="res__q-text">{q.content}</span>
+                      <span className="res__marks">
+                        {cited(r.strengths, n) && <span className="res__mark res__mark--ok">Strength</span>}
+                        {cited(r.gaps, n) && <span className="res__mark res__mark--gap">Gap</span>}
+                        {!cited(r.strengths, n) && !cited(r.gaps, n) && (
+                          <span className="res__mark">{a?.passed ? 'Passed' : 'Answered'}</span>
+                        )}
+                      </span>
+                    </summary>
+                    <p className={a?.passed ? 'muted res__answer' : 'res__answer'}>
+                      {a?.passed ? 'You passed this question.' : (a?.content ?? 'No answer.')}
+                    </p>
+                  </details>
                 </li>
               )
             })}
@@ -177,58 +225,76 @@ export default function Result() {
         </section>
       </div>
 
-      <aside className="card col-side stack">
-        <h2 className="h2">Learn next</h2>
-        <ol className="stack stack--sm" style={{ paddingLeft: 20 }}>
-          {r.learnNext.map((item) => (
-            <li key={item.text}>
-              <strong>{item.text}</strong>
-              <p className="small">
-                From your {item.source === 'pass' ? 'Pass on' : 'answer to'} question {item.question}
-              </p>
-            </li>
-          ))}
-        </ol>
-        <Findings title="Strengths" items={r.strengths} />
-        <Findings title="Gaps" items={r.gaps} />
-        {startError && (
-          <p className="callout callout--goal" role="alert">
-            {startError}
-          </p>
-        )}
-        {queue[0] ? (
-          <button type="button" className="btn btn--primary btn--block" disabled={starting} onClick={startNext}>
-            <TechLogo name={queue[0]} size={18} />
-            {starting ? 'Preparing…' : `Start ${queue[0]}`}
-          </button>
-        ) : (
-          <Link to="/goal" className="btn btn--primary btn--block">
-            Start new Drill
+      <aside className="col-side stack">
+        <section className="card stack">
+          <Findings title="Strengths" items={r.strengths} />
+          <Findings title="Gaps" items={r.gaps} />
+        </section>
+        <div className="stack stack--sm">
+          {queue[0] ? (
+            <button type="button" className="btn btn--secondary btn--block" disabled={starting} onClick={() => start(queue[0], queue.slice(1))}>
+              <TechLogo name={queue[0]} size={18} />
+              {`Next: ${queue[0]}`}
+            </button>
+          ) : (
+            <Link to="/goal" className="btn btn--secondary btn--block">
+              Start new Drill
+            </Link>
+          )}
+          <Link to="/skill-card" className="btn btn--secondary btn--block">
+            View Skill Card
           </Link>
-        )}
-        <Link to="/skill-card" className="btn btn--secondary btn--block">
-          View Skill Card
-        </Link>
-        <Link to="/home" className="btn btn--secondary btn--block">
-          Go to Home
-        </Link>
+          <Link to="/home" className="btn btn--secondary btn--block">
+            Go to Home
+          </Link>
+        </div>
       </aside>
     </div>
   )
 }
 
+// Opens the question's row in the list and scrolls to it.
+function openQuestion(n) {
+  const row = document.getElementById(`res-q${n}`)
+  if (!row) return
+  row.open = true
+  row.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  row.querySelector('summary').focus({ preventScroll: true })
+}
+
+function QuestionChip({ n, label = `Q${n}` }) {
+  return (
+    <button type="button" className="res__qchip mono" onClick={() => openQuestion(n)}>
+      {label}
+    </button>
+  )
+}
+
+const SHOWN = 3
+
 function Findings({ title, items }) {
   if (!items?.length) return null
+  const row = (f, i) => (
+    <li key={i} className="res__finding">
+      <span>{f.text}</span>
+      <QuestionChip n={f.question} />
+    </li>
+  )
   return (
     <div className="stack stack--xs">
-      <h3 className="label">{title}</h3>
-      <ul className="stack stack--xs" style={{ paddingLeft: 20 }}>
-        {items.map((f, i) => (
-          <li key={i}>
-            {f.text} <span className="small">(question {f.question})</span>
-          </li>
-        ))}
-      </ul>
+      <h3 className="label">
+        {title} <span className="small">{items.length}</span>
+      </h3>
+      <ul className="res__findings">{items.slice(0, SHOWN).map(row)}</ul>
+      {items.length > SHOWN && (
+        <details className="res__more">
+          <summary className="small">
+            <span className="res__more-closed">Show {items.length - SHOWN} more</span>
+            <span className="res__more-open">Show fewer</span>
+          </summary>
+          <ul className="res__findings">{items.slice(SHOWN).map((f, i) => row(f, i + SHOWN))}</ul>
+        </details>
+      )}
     </div>
   )
 }

@@ -38,7 +38,7 @@ class SessionControllerTest {
         MockHttpSession session = new MockHttpSession();
         String name = "u" + UUID.randomUUID().toString().substring(0, 8);
         mvc.perform(post("/api/auth/register").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + name + "\",\"password\":\"password123\"}"))
+                        .content("{\"username\":\"" + name + "\",\"password\":\"Password123!\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.username").value(name));
         mvc.perform(put("/api/account/goal").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
@@ -150,7 +150,7 @@ class SessionControllerTest {
         mvc.perform(get("/api/sessions/current").session(me)).andExpect(status().isOk());
 
         mvc.perform(post("/api/account/delete").session(me).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"password\":\"password123\"}"))
+                        .content("{\"password\":\"Password123!\"}"))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/auth/me").session(me)).andExpect(status().isUnauthorized());
     }
@@ -159,7 +159,7 @@ class SessionControllerTest {
     void afterFiveWrongPasswordsLoginIsBlockedEvenWithTheRightPassword() throws Exception {
         String name = "u" + UUID.randomUUID().toString().substring(0, 8);
         mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + name + "\",\"password\":\"password123\"}"))
+                        .content("{\"username\":\"" + name + "\",\"password\":\"Password123!\"}"))
                 .andExpect(status().isCreated());
 
         for (int i = 0; i < 5; i++) {
@@ -168,7 +168,7 @@ class SessionControllerTest {
                     .andExpect(status().isUnauthorized());
         }
         mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + name + "\",\"password\":\"password123\"}"))
+                        .content("{\"username\":\"" + name + "\",\"password\":\"Password123!\"}"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("Too many failed attempts")));
     }
@@ -186,7 +186,7 @@ class SessionControllerTest {
 
         MockHttpSession second = new MockHttpSession();
         mvc.perform(post("/api/auth/login").session(second).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + name + "\",\"password\":\"password123\"}"))
+                        .content("{\"username\":\"" + name + "\",\"password\":\"Password123!\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.goal.role").value("Backend"));
 
@@ -197,7 +197,7 @@ class SessionControllerTest {
     @Test
     void registrationRulesAndUnknownTopics() throws Exception {
         mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"ab\",\"password\":\"password123\"}"))
+                        .content("{\"username\":\"ab\",\"password\":\"Password123!\"}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"valid.name\",\"password\":\"short\"}"))

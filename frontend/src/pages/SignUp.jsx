@@ -6,6 +6,16 @@ import { ThemeToggle } from '../components/Layout.jsx'
 import { LogoMark } from '../components/Icons.jsx'
 import CodeRain from '../components/CodeRain.jsx'
 import { GITHUB_PROMPT_KEY } from '../components/GithubPrompt.jsx'
+import '../styles/password.css'
+
+// The same rules as the backend (AccountService.register).
+const RULES = [
+  { label: 'At least 8 characters', test: (p) => p.length >= 8 },
+  { label: 'An uppercase letter', test: (p) => /\p{Lu}/u.test(p) },
+  { label: 'A number', test: (p) => /\d/.test(p) },
+  { label: 'A symbol', test: (p) => /[^\p{L}\p{N}]/u.test(p) },
+]
+const STRENGTH = ['Too weak', 'Weak', 'Weak', 'Good', 'Strong']
 
 // Create account or log in (TDR-003). Opens on Log in, except on '/signup'. On a protected page the
 // login shows in place, and that page opens after login.
@@ -24,8 +34,13 @@ export default function SignUp() {
 
   const onSubmit = async (e) => {
     e.preventDefault()
-    setBusy(true)
     setError(null)
+    if (mode === 'signup' && !RULES.every((r) => r.test(form.password))) {
+      setError('Your password does not meet all the rules below the password field.')
+      document.getElementById('su-pass')?.focus()
+      return
+    }
+    setBusy(true)
     try {
       if (mode === 'signup') {
         const acc = await register(form)
@@ -51,6 +66,9 @@ export default function SignUp() {
   }
   const field = (name) => ({ value: form[name], onChange: (e) => setForm({ ...form, [name]: e.target.value }) })
   const signup = mode === 'signup'
+  const met = RULES.map((r) => r.test(form.password))
+  // Every rule met and 12 or more characters counts as strong; otherwise the number of rules met.
+  const score = met.every(Boolean) ? (form.password.length >= 12 ? 4 : 3) : Math.min(met.filter(Boolean).length, 2)
 
   return (
     <div className="landing landing--auth">
@@ -85,7 +103,7 @@ export default function SignUp() {
             </div>
             <div className="field">
               <label className="label" htmlFor="su-pass">
-                Password {signup && <span className="muted">(at least 8 characters)</span>}
+                Password
               </label>
               <input
                 className="input"
@@ -95,8 +113,25 @@ export default function SignUp() {
                 required
                 minLength={signup ? 8 : 1}
                 maxLength={72}
+                aria-describedby={signup ? 'su-pass-rules' : undefined}
                 {...field('password')}
               />
+              {signup && (
+                <div id="su-pass-rules">
+                  <div className="pw-meter" data-score={form.password ? score : 0} aria-hidden="true">
+                    <span /> <span /> <span /> <span />
+                  </div>
+                  {form.password && <p className="pw-strength">Strength: {STRENGTH[score]}</p>}
+                  <ul className="pw-rules">
+                    {RULES.map((r, i) => (
+                      <li key={r.label} data-ok={met[i]}>
+                        {r.label}
+                        <span className="sr-only">{met[i] ? ' (met)' : ' (not met)'}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
             {error && (
               <p className="callout callout--goal" role="alert">
