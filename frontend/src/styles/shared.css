@@ -1,0 +1,132 @@
+/* Shared components added in design v3: TechLogo and Thinking. */
+
+.tech-logo {
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+.tech-logo--mono {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--muted-bg);
+  color: var(--text-2);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-weight: 600;
+}
+
+.thinking {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 480px;
+  margin: 48px auto;
+  text-align: center;
+}
+.thinking__pulse {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--accent-text);
+  animation: thinking-pulse 1.6s ease-in-out infinite;
+}
+.thinking__pulse svg {
+  width: 34px;
+  height: 34px;
+}
+.thinking__dots {
+  display: flex;
+  gap: 6px;
+}
+.thinking__dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-text);
+  animation: thinking-dot 1.2s ease-in-out infinite;
+}
+.thinking__dots span:nth-child(2) { animation-delay: 0.15s; }
+.thinking__dots span:nth-child(3) { animation-delay: 0.3s; }
+.thinking__text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.thinking__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+.thinking__step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+.thinking__step.is-active {
+  background: var(--surface);
+  font-weight: 600;
+}
+.thinking__step.is-todo {
+  color: var(--text-3);
+}
+.thinking__marker {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  flex-shrink: 0;
+}
+.is-done .thinking__marker {
+  border: 0;
+  background: var(--ok-soft) center / 12px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238FD6A6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+.is-active .thinking__marker {
+  border: 2.5px solid var(--line);
+  border-top-color: var(--accent-text);
+  animation: thinking-spin 0.8s linear infinite;
+}
+.thinking__found {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  padding-left: 32px;
+}
+.thinking__found .chip:last-child {
+  animation: thinking-fade 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes thinking-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 35%, transparent); }
+  50% { box-shadow: 0 0 0 12px transparent; }
+}
+@keyframes thinking-dot {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+@keyframes thinking-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes thinking-fade {
+  from { opacity: 0.5; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thinking *, .thinking__pulse { animation: none !important; }
+}
