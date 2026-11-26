@@ -20,6 +20,8 @@ services:
 
   backend:
     build: ./backend
+    # Named image: the offline package (scripts/package-offline.ps1) saves it and runs it without building.
+    image: estimate-backend:latest
     restart: unless-stopped
     depends_on:
       db:
@@ -51,6 +53,7 @@ services:
 
   frontend:
     build: ./frontend
+    image: estimate-frontend:latest
     ports:
       - "${PORT:-8080}:80"
     depends_on:

@@ -47,3 +47,8 @@ Log of key prompts and resulting decisions, for the Friday defense. Prompts are 
 - **Prompt (summary):** "Fix them all and push to dev in atomic commits" for the open backlog list.
 - **Decision / outcome:** The AI fixed what needed no team decision (E17 nginx timeout, tested Drill/Result logic) and asked before the E15 backend feature; the developer chose a `drill_queue` table (TDR-011) and direct pushes to dev instead of an MR (CLAUDE.md prefers MRs; the developer decided). Rubric reviews, PDR-009, Job Trial backend and the other large items were left for the team. A direct DOM test setup (jsdom) was not added: that is a new dependency for TDR-009.
 - **Files touched:** frontend nginx.conf, drillLogic.js, api/client.js, pages; backend interview queue + V14; docs/*
+
+## 2026-11-26 – Offline package for the reviewer
+- **Prompt (summary):** "The reviewer needs us to zip the project and make it work offline with one command."
+- **Decision / outcome:** A source zip cannot build offline (Maven, npm and base images download), so the zip ships prebuilt images (`docker save`) plus start scripts. The AI pointed out that the LLM is the FH server; the developer kept it (no local Ollama model, no mock). A test showed the FH server returns 401 without a key, so the start script asks the reviewer for their own key instead of us shipping ours.
+- **Files touched:** docker-compose.yml (image names), offline/*, scripts/package-offline.ps1, .gitignore, README.md, docs/planning/feature-history.md
