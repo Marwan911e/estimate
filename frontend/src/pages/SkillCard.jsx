@@ -158,7 +158,8 @@ export default function SkillCard() {
         </p>
       )}
 
-      {/* Card under the chart, list on the right: a preview that changes the card's height never moves the row under the pointer. */}
+      {/* Chart and list side by side, the selected technology's card full width below them:
+          a preview that changes the card's height never moves the row under the pointer. */}
       <div className="sc__columns">
         <div className="sc__main">
           <section className="sc__chart stack stack--sm" aria-label={`${current.role} chart`} key={current.role}>
@@ -194,8 +195,6 @@ export default function SkillCard() {
               </div>
             )}
           </section>
-
-          {shown && <SkillDetail skill={shown} starting={starting} onDrill={drill} />}
         </div>
 
         <div className="sc__side">
@@ -237,6 +236,8 @@ export default function SkillCard() {
           )}
         </div>
       </div>
+
+      {shown && <SkillDetail skill={shown} starting={starting} onDrill={drill} />}
 
       <DeleteAccount />
     </div>
@@ -287,29 +288,37 @@ function SkillDetail({ skill: s, starting, onDrill }) {
 
   return (
     <section className="sc__detail" aria-live="polite" aria-label={`${s.technology} details`}>
-      <div className="sc__detail-head">
-        <span className="sc__detail-logo">
-          <TechLogo name={s.technology} size={28} />
-        </span>
-        <div className="sc__detail-title">
-          <h2 className="sc__detail-name">{s.technology}</h2>
-          <p className={`sc__detail-level${s.level ? '' : ' sc__muted'}`}>{s.level ?? 'Not assessed'}</p>
+      <div className="sc__detail-main">
+        <div className="sc__detail-head">
+          <span className="sc__detail-logo">
+            <TechLogo name={s.technology} size={28} />
+          </span>
+          <div className="sc__detail-title">
+            <h2 className="sc__detail-name">{s.technology}</h2>
+            <p className={`sc__detail-level${s.level ? '' : ' sc__muted'}`}>{s.level ?? 'Not assessed'}</p>
+          </div>
+          <LevelBar level={s.level} />
         </div>
-        <LevelBar level={s.level} />
-      </div>
 
-      {facts ? (
-        <dl className="sc__facts">
-          {facts.map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <p className="small sc__detail-hint">Take a Drill to see your level.</p>
-      )}
+        {facts ? (
+          <dl className="sc__facts">
+            {facts.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="small sc__detail-hint">Take a Drill to see your level.</p>
+        )}
+
+        <div className="sc__actions">
+          <button type="button" className="btn btn--primary" disabled={!!starting} onClick={() => onDrill(s.technology)}>
+            {starting === s.technology ? 'Preparing…' : s.level ? 'Drill again' : 'Start Drill'}
+          </button>
+        </div>
+      </div>
 
       {(finding?.strength || finding?.gap) && (
         <ul className="sc__findings">
@@ -327,12 +336,6 @@ function SkillDetail({ skill: s, starting, onDrill }) {
           )}
         </ul>
       )}
-
-      <div className="sc__actions">
-        <button type="button" className="btn btn--primary btn--sm" disabled={!!starting} onClick={() => onDrill(s.technology)}>
-          {starting === s.technology ? 'Preparing…' : s.level ? 'Drill again' : 'Start Drill'}
-        </button>
-      </div>
     </section>
   )
 }

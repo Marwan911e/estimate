@@ -91,16 +91,14 @@
 .sc__list {
   order: 2;
 }
-.sc__detail {
-  order: 3;
-}
 .sc__next {
   order: 4;
 }
 @container sc (min-width: 700px) {
   .sc__columns {
-    grid-template-columns: minmax(280px, 420px) minmax(320px, 1fr);
-    gap: 40px;
+    grid-template-columns: minmax(280px, 0.65fr) minmax(320px, 1fr);
+    gap: 24px;
+    align-items: stretch;
   }
   .sc__main,
   .sc__side {
@@ -111,6 +109,23 @@
   }
   .sc__chart {
     max-width: none;
+    flex: 1;
+    justify-content: center;
+  }
+  /* Wide: chart and list each sit in their own card, the selected technology's card below both. */
+  .sc__chart,
+  .sc__side {
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  }
+  .sc__side {
+    padding: 12px 12px 20px;
+  }
+  .sc__side .sc__next {
+    padding: 0 18px;
   }
 }
 .sc__chart .legend {
@@ -319,6 +334,12 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.sc__detail-main {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-width: 0;
+}
 @container detail (max-width: 300px) {
   .sc__facts {
     grid-template-columns: 1fr 1fr;
@@ -326,6 +347,60 @@
   .sc__finding {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
+  }
+}
+/* Full width: summary on the left, the latest strength and gap as cards on the right.
+   The card cannot query its own width, so the split follows the page container (sc). */
+@container sc (min-width: 700px) {
+  .sc__detail {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 36px;
+    padding: 28px 32px;
+    align-items: start;
+  }
+}
+@container detail (min-width: 640px) {
+  .sc__detail-logo {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+  }
+  .sc__detail-name {
+    font-size: 17px;
+  }
+  .sc__detail-level {
+    font-size: 36px;
+    letter-spacing: -0.02em;
+  }
+  .sc__detail-head {
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .sc__detail-head .sc__bar {
+    width: 200px;
+    align-self: flex-start;
+    margin-top: 10px;
+  }
+  .sc__detail-head .sc__bar i {
+    height: 10px;
+    border-radius: 5px;
+  }
+  .sc__facts {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .sc__facts dd {
+    font-size: 20px;
+  }
+  .sc__findings {
+    gap: 14px;
+  }
+  .sc__finding {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 16px;
+    padding: 18px 20px;
+    border-radius: 14px;
+    font-size: 15px;
   }
 }
 
