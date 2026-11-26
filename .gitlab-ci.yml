@@ -1,10 +1,43 @@
-# Runs on every push and merge request.
+# Quality gate: runs on every merge request and on every branch without an open merge request.
+# A merge request can only be merged when this pipeline succeeds. That needs one project setting that
+# only a maintainer can switch on (Settings > Merge requests > "Pipelines must succeed"), see
+# docs/process/QUALITY_GATE.md for the gates, their limits and how to run them locally.
 stages:
   - check
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # A branch with an open merge request already gets the merge request pipeline: no duplicate.
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
 
 default:
   tags:
     - docker
+  interruptible: true
+  timeout: 20m
+  retry:
+    max: 1
+    when: runner_system_failure   # only infrastructure hiccups are retried, never failing tests
+
+# Cheap deterministic checks on the repository itself.
+hygiene:
+  stage: check
+  image: alpine:3.20
+  script:
+    - echo "No .env file may be committed (it holds the AI key)"
+    - test ! -e .env
+    - echo "No unresolved merge conflict markers"
+    - |
+      if grep -rIlE '^(<<<<<<< |>>>>>>> )' --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=target --exclude-dir=dist .; then
+        echo "Merge conflict markers found in the files above"; exit 1
+      fi
+    - echo "No file over 5 MB"
+    - |
+      big=$(find . -type f -size +5M -not -path './.git/*' -not -path '*/node_modules/*' -not -path '*/target/*' -not -path '*/dist/*' -not -path './.m2/*' -not -path '*/.npm/*')
+      if [ -n "$big" ]; then echo "$big"; echo "Large files do not belong in the repository"; exit 1; fi
 
 frontend:
   stage: check
@@ -16,9 +49,27 @@ frontend:
   script:
     - cd frontend
     - npm ci --cache .npm
-    - npm run lint
-    - npm test
+    - npm run lint                 # eslint with zero warnings allowed
+    - npm run test:coverage        # unit tests; fails below the coverage minimums in vite.config.js
     - npm run build
+  coverage: '/Lines\s*:\s*(\d+\.?\d*)%/'
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: frontend/coverage/cobertura-coverage.xml
+
+# Known vulnerabilities in the dependencies that ship to users. It talks to the npm registry, so a registry
+# outage must not block a merge: the job is allowed to fail, but it shows up as a warning on the pipeline.
+frontend-dependency-audit:
+  stage: check
+  image: node:22-alpine
+  allow_failure: true
+  script:
+    - cd frontend
+    - npm audit --omit=dev --audit-level=high
 
 backend:
   stage: check
@@ -42,4 +93,15 @@ backend:
       - .m2/
   script:
     - cd backend
-    - mvn -B verify  # compiles, runs JUnit tests (H2 and the PostgreSQL service), builds the .jar
+    # Compiles, enforces the build rules (Java 21, Maven 3.9), runs the JUnit tests (H2, ArchUnit layering rules and
+    # the PostgreSQL service), fails below the JaCoCo coverage minimum in pom.xml, builds the .jar.
+    - mvn -B verify
+    - awk -F, 'NR>1{m+=$8;c+=$9} END{printf "Line coverage: %.1f%%\n", 100*c/(m+c)}' target/site/jacoco/jacoco.csv
+  coverage: '/Line coverage: (\d+\.\d+)%/'
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - backend/target/site/jacoco/
+    reports:
+      junit: backend/target/surefire-reports/TEST-*.xml

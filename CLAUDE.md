@@ -14,7 +14,8 @@ Team Beta project **estimate** (university IDSE course, 5 developers).
 - `frontend/` React 19 + Vite. `src/api/` (backend calls), `components/`, `pages/`, `hooks/`.
 - Frontend calls the backend through a same-origin `/api` path: the Vite dev proxy
   (`vite.config.js`) and nginx in Docker (`frontend/nginx.conf`) forward it to port 8080.
-- Docker Compose for the full app, GitLab CI (`.gitlab-ci.yml`) runs lint, tests, build, `mvn verify`.
+- Docker Compose for the full app, GitLab CI (`.gitlab-ci.yml`) is the quality gate: hygiene, zero-warning lint, tests with
+  coverage minimums, build, `mvn verify` (see `docs/process/QUALITY_GATE.md`).
 
 ## Commands
 
