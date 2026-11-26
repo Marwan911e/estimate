@@ -349,14 +349,17 @@
     gap: 6px;
   }
 }
-/* Full width: summary on the left, the latest strength and gap as cards on the right.
+/* Full width: summary on the left, the latest strength and gap as cards on the right. Without findings
+   (not assessed yet) the summary uses the whole width instead of leaving the right half empty.
    The card cannot query its own width, so the split follows the page container (sc). */
 @container sc (min-width: 700px) {
   .sc__detail {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 36px;
     padding: 28px 32px;
     align-items: start;
+  }
+  .sc__detail:has(> .sc__findings) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 @container detail (min-width: 640px) {
