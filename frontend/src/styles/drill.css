@@ -6,9 +6,10 @@
   display: flex;
   flex-direction: column;
   gap: 28px;
-  /* A narrow column, centered in the page (width: 100% keeps it from shrinking to its content). */
+  /* A column centered in the page (width: 100% keeps it from shrinking to its content). It is narrower than
+     the other pages (1080 px) because it is a form, but wide enough that its cards match theirs in size. */
   width: 100%;
-  max-width: 640px;
+  max-width: 880px;
   margin: 0 auto;
 }
 .ndr__back {
@@ -668,6 +669,30 @@
 .res__failed {
   max-width: 560px;
   margin: 48px auto;
+}
+
+/* Desktop: bigger option cards, in line with the cards of the other screens. Phones keep the compact size. */
+@media (min-width: 721px) {
+  .ndr__option {
+    padding: 22px;
+    gap: 4px;
+    border-radius: 14px;
+  }
+  .ndr__option-icon {
+    width: 46px;
+    height: 46px;
+    margin-bottom: 14px;
+  }
+  .ndr__option-title {
+    font-size: 17px;
+  }
+  .ndr__option .small {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .ndr__grid {
+    gap: 16px;
+  }
 }
 
 @media (max-width: 720px) {
