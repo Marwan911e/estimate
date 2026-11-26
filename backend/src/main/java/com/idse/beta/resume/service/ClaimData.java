@@ -8,7 +8,7 @@ final class ClaimData {
     private ClaimData() {
     }
 
-    /** A claim the model found, with its questions. {@code technology} is a catalog name or null. */
+    /** A claim the model found, with its questions. {@code technology} is a catalog name, another technology name, or null. */
     record ExtractedClaim(String technology, String label, String claimedLevel, List<String> questions) {
     }
 

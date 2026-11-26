@@ -46,12 +46,26 @@ public class SkillCardService {
     }
 
     /**
+     * One role's card: its featured technologies, then any other technology of that role the user was assessed in,
+     * then custom technologies drilled under that role.
+     */
+    public record RoleCard(String role, List<Skill> skills) {
+    }
+
+    /**
      * @param goal       null until the user sets one
      * @param skills     the Goal role's technologies first, then other drilled ones
      * @param suggestion the suggested next Drill, or null. A suggestion only: the user may pick any technology.
+     * @param roles      one card per entry of {@link #CARDS}, in that order
+     * @param profile    a short profile computed from the levels (see {@link ProfileSummary})
      */
-    public record SkillCard(Goal goal, List<Skill> skills, String suggestion) {
+    public record SkillCard(Goal goal, List<Skill> skills, String suggestion, List<RoleCard> roles, ProfileSummary profile) {
     }
+
+    /** AI tools are used in every role, so they get their own "AI" card after the Goal roles. */
+    static final String AI = "AI";
+    /** The cards shown, in order: one per Goal role, then AI. */
+    public static final List<String> CARDS = java.util.stream.Stream.concat(Goal.ROLES.stream(), java.util.stream.Stream.of(AI)).toList();
 
     private final AccountService accounts;
     private final EvaluationService evaluations;
@@ -66,16 +80,19 @@ public class SkillCardService {
     public SkillCard card(UUID userId) {
         Goal goal = accounts.goal(userId).orElse(null);
         if (goal == null) {
-            return new SkillCard(null, List.of(), null);
+            return new SkillCard(null, List.of(), null, List.of(), ProfileSummary.of(List.of()));
         }
         // Newest first, so the first result per technology is the current level.
         Map<String, List<DrillResult>> byTechnology = new LinkedHashMap<>();
         for (DrillResult r : evaluations.results(userId)) {
-            byTechnology.computeIfAbsent(r.technology(), t -> new ArrayList<>()).add(r);
+            // Catalog name, so a Drill typed as "claude code" before it was in the catalog lands on the right card.
+            byTechnology.computeIfAbsent(TopicCatalog.resolve(r.technology()).orElse(r.technology()), t -> new ArrayList<>()).add(r);
         }
 
         Map<String, VerifiedSkill> verified = new LinkedHashMap<>();
         resumes.verifiedSkills(userId).forEach(v -> verified.put(v.technology(), v));
+
+        List<RoleCard> roles = roleCards(goal, byTechnology, verified);
 
         List<Skill> skills = new ArrayList<>();
         List<String> roleTechnologies = TopicCatalog.byArea().getOrDefault(goal.role(), List.of()).stream()
@@ -89,7 +106,31 @@ public class SkillCardService {
         // Technologies that only the CV check covered (never drilled), after the drilled ones.
         verified.forEach((technology, v) -> skills.add(skill(technology, false, goal.level(), null, v)));
 
-        return new SkillCard(goal, skills, suggest(skills));
+        return new SkillCard(goal, skills, suggest(skills), roles, ProfileSummary.of(roles));
+    }
+
+    /** Built before {@link #card} consumes the maps; reads them only. */
+    private static List<RoleCard> roleCards(Goal goal, Map<String, List<DrillResult>> byTechnology, Map<String, VerifiedSkill> verified) {
+        Map<String, List<TopicCatalog.Topic>> areas = TopicCatalog.byArea();
+        List<RoleCard> roles = new ArrayList<>();
+        for (String role : CARDS) {
+            List<Skill> skills = new ArrayList<>();
+            for (TopicCatalog.Topic topic : areas.getOrDefault(role, List.of())) {
+                String t = topic.name();
+                boolean assessed = byTechnology.containsKey(t) || verified.containsKey(t);
+                if (topic.featured() || assessed) {
+                    skills.add(skill(t, role.equals(goal.role()), goal.level(), byTechnology.get(t), verified.get(t)));
+                }
+            }
+            // Custom technologies (not in the catalog) go on the card of the role their latest Drill was taken under.
+            byTechnology.forEach((t, results) -> {
+                if (TopicCatalog.resolve(t).isEmpty() && role.equals(results.get(0).goalRole())) {
+                    skills.add(skill(t, role.equals(goal.role()), goal.level(), results, null));
+                }
+            });
+            roles.add(new RoleCard(role, skills));
+        }
+        return roles;
     }
 
     private static Skill skill(String technology, boolean inRole, String goalLevel, List<DrillResult> results, VerifiedSkill fromResume) {

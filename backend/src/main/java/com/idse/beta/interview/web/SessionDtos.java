@@ -1,5 +1,6 @@
 package com.idse.beta.interview.web;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,22 +31,27 @@ final class SessionDtos {
             int questionNumber,
             int answered,
             List<Message> messages,
-            String draft) {
+            String draft,
+            OffsetDateTime startedAt) {
 
         static SessionResponse from(SessionView v) {
             return new SessionResponse(v.id(), v.technology(), v.goalRole(), v.goalLevel(), v.questionCount(),
                     v.status().name(), v.questionNumber(), v.answered(), v.messages().stream().map(Message::from).toList(),
-                    v.draft());
+                    v.draft(), v.startedAt());
         }
     }
 
-    /** Role is "assistant" (interviewer) or "user". Depth and difficulty are set on questions. */
+    /**
+     * Role is "assistant" (interviewer) or "user". Depth and difficulty are set on questions; options only
+     * on choice questions (null for written ones); note only on a repeated question, if the interviewer gave one;
+     * forced on an answer that counted only because no retries were left.
+     */
     record Message(String role, int questionNumber, String content, String depth, String difficulty, boolean counted,
-            boolean passed) {
+            boolean passed, List<String> options, String note, boolean forced) {
 
         static Message from(SessionView.ShownMessage m) {
             return new Message(m.role() == SessionView.Role.INTERVIEWER ? "assistant" : "user", m.questionNumber(),
-                    m.content(), m.depth(), m.difficulty(), m.counted(), m.passed());
+                    m.content(), m.depth(), m.difficulty(), m.counted(), m.passed(), m.options(), m.note(), m.forced());
         }
     }
 }

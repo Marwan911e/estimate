@@ -10,5 +10,8 @@ RUN mvn -q package -DskipTests
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
+# Run as a non-root user (SECURITY finding 6): a compromised process cannot change the image.
+RUN groupadd --system app && useradd --system --gid app app
+USER app
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

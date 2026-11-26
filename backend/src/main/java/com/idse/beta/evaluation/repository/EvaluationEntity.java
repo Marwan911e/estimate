@@ -50,14 +50,19 @@ public class EvaluationEntity {
     @Column(length = 40)
     private String technology;
 
+    @Column(name = "goal_role", length = 20)
+    private String goalRole;
+
     protected EvaluationEntity() {
         // for JPA
     }
 
-    public EvaluationEntity(UUID sessionId, String ownerId, String technology, String model, OffsetDateTime requestedAt) {
+    public EvaluationEntity(UUID sessionId, String ownerId, String technology, String goalRole, String model,
+            OffsetDateTime requestedAt) {
         this.sessionId = sessionId;
         this.ownerId = ownerId;
         this.technology = technology;
+        this.goalRole = goalRole;
         this.model = model;
         this.status = Status.PENDING;
         this.requestedAt = requestedAt;
@@ -85,6 +90,10 @@ public class EvaluationEntity {
 
     public String getTechnology() {
         return technology;
+    }
+
+    public String getGoalRole() {
+        return goalRole;
     }
 
     public OffsetDateTime getCompletedAt() {

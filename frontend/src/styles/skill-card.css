@@ -1,0 +1,1028 @@
+/* Skill Card: the user's level per technology, one card per role. Chart and list are linked. */
+
+.sc__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.sc__lede {
+  font-size: 14px;
+  color: var(--text-3);
+}
+.sc__lede strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Role switcher: a segmented control, 2 x 2 on phones. */
+.sc__roles {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--muted-bg);
+}
+.sc__role {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.sc__role:hover {
+  color: var(--text);
+}
+.sc__role[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px var(--line);
+}
+.sc__role:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sc__role-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* Columns follow the page's own width (container query), not the viewport,
+   so the sidebar can never squeeze the right column. */
+.sc {
+  container: sc / inline-size;
+}
+/* Wide: chart with the details card under it, list on the right.
+   Narrow: one column, chart, list, card, next Drill (the wrappers dissolve). */
+.sc__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.sc__main,
+.sc__side {
+  display: contents;
+}
+.sc__chart {
+  order: 1;
+  width: 100%;
+  max-width: 440px;
+  justify-self: center;
+  animation: sc-fade 0.24s ease-out;
+}
+.sc__list {
+  order: 2;
+}
+.sc__next {
+  order: 4;
+}
+@container sc (min-width: 700px) {
+  .sc__columns {
+    grid-template-columns: minmax(280px, 0.65fr) minmax(320px, 1fr);
+    gap: 24px;
+    align-items: stretch;
+  }
+  .sc__main,
+  .sc__side {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+  }
+  .sc__chart {
+    max-width: none;
+    flex: 1;
+    justify-content: center;
+  }
+  /* Wide: chart and list each sit in their own card, the selected technology's card below both. */
+  .sc__chart,
+  .sc__side {
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  }
+  .sc__side {
+    padding: 12px 12px 20px;
+  }
+  .sc__side .sc__next {
+    padding: 0 18px;
+  }
+}
+.sc__chart .legend {
+  justify-content: center;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.sc__empty {
+  text-align: center;
+  align-items: center;
+}
+
+/* Chart points (HexChart with onSelect). The pointed-at axis (mouse or keyboard) grows: dot, label, sector. */
+.hex-chart--interactive .hex-chart__hit {
+  cursor: pointer;
+  outline: none;
+}
+.hex-chart__area {
+  fill: var(--accent);
+  fill-opacity: 0;
+  transition: fill-opacity 0.18s ease;
+}
+.hex-chart__hit.is-hot .hex-chart__area {
+  fill-opacity: 0.1;
+}
+.hex-chart__dot,
+.hex-chart__label {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.18s ease, fill 0.18s ease, stroke 0.18s ease;
+}
+.hex-chart__dot {
+  fill: var(--surface);
+  stroke: var(--chart-empty-line);
+  stroke-width: 1.5;
+}
+.hex-chart__hit.is-hot .hex-chart__dot {
+  stroke: var(--accent-border);
+  stroke-width: 2.5;
+  transform: scale(1.3);
+}
+.hex-chart__hit.is-selected .hex-chart__dot {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.hex-chart__hit:focus-visible .hex-chart__dot {
+  stroke: var(--accent-border);
+  stroke-width: 3;
+}
+.hex-chart__label[data-anchor='end'] {
+  transform-origin: right center; /* grow away from the chart, never over the point */
+}
+.hex-chart__label[data-anchor='start'] {
+  transform-origin: left center;
+}
+.hex-chart__label[data-anchor='top'] {
+  transform-origin: center bottom;
+}
+.hex-chart__label[data-anchor='bottom'] {
+  transform-origin: center top;
+}
+.hex-chart__label.is-hot {
+  transform: scale(1.15);
+  font-weight: 600;
+}
+.hex-chart__label.is-selected {
+  font-weight: 600;
+}
+.hex-chart--interactive polygon {
+  transition: fill-opacity 0.18s ease, stroke 0.18s ease;
+}
+/* The previewed technology's level shape grows from the chart centre (150,150 in the chart's own units). */
+.hex-chart .hex-chart__sector {
+  transform-origin: 150px 150px;
+  transition: transform 0.18s ease, fill-opacity 0.18s ease, stroke 0.18s ease;
+}
+.hex-chart .hex-chart__sector.is-hot {
+  transform: scale(1.08);
+}
+
+/* Selected technology: a summary card with the level as the hero. */
+.sc__detail {
+  container: detail / inline-size;
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  animation: sc-fade 0.2s ease-out;
+}
+.sc__detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+}
+.sc__detail-logo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-alt);
+}
+.sc__detail-title {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.sc__detail-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.sc__detail-level {
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--accent-text);
+}
+.sc__detail-level.sc__muted {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28.8px; /* the assessed level's line box (24px x 1.2): the card keeps its height */
+}
+.sc__detail-head .sc__bar {
+  width: 112px;
+}
+.sc__detail-head .sc__bar i {
+  height: 8px;
+  border-radius: 4px;
+}
+.sc__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.sc__facts dt {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.sc__facts dd {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.sc__finding {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.sc__finding-tag::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.sc__finding--gap .sc__finding-tag {
+  background: var(--goal-soft);
+  color: var(--goal-soft-text);
+}
+.sc__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sc__detail-main {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-width: 0;
+}
+@container detail (max-width: 300px) {
+  .sc__facts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* Full width: more room around the summary. */
+@container sc (min-width: 700px) {
+  .sc__detail {
+    gap: 36px;
+    padding: 28px 32px;
+    align-items: start;
+  }
+}
+@container detail (min-width: 640px) {
+  .sc__detail-logo {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+  }
+  .sc__detail-name {
+    font-size: 17px;
+  }
+  .sc__detail-level {
+    font-size: 36px;
+    letter-spacing: -0.02em;
+  }
+  .sc__detail-level.sc__muted {
+    line-height: 43.2px; /* 36px x 1.2 */
+  }
+  .sc__detail-head {
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .sc__detail-head .sc__bar {
+    width: 200px;
+    align-self: flex-start;
+    margin-top: 10px;
+  }
+  .sc__detail-head .sc__bar i {
+    height: 10px;
+    border-radius: 5px;
+  }
+  .sc__facts {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .sc__facts dd {
+    font-size: 20px;
+  }
+  .sc__finding {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 16px;
+    padding: 18px 20px;
+    border-radius: 14px;
+    font-size: 15px;
+  }
+}
+
+/* Technology list. The name column never shrinks below its longest word, so names never break per letter. */
+.sc__list {
+  container: list / inline-size;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sc__list li {
+  border-bottom: 1px solid var(--line);
+}
+.sc__row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+.sc__row:hover,
+.sc__row.is-hot,
+.sc__row:focus-visible {
+  background: var(--surface-alt);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.06), 0 0 0 1px var(--line);
+  transform: translateY(-1px) scale(1.01);
+}
+.sc__row[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+.sc__row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sc__name {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+}
+.sc__bar {
+  display: flex;
+  gap: 4px;
+  width: 72px;
+}
+.sc__bar i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--chart-empty);
+}
+.sc__bar i.is-on {
+  background: var(--accent);
+}
+.sc__level {
+  text-align: right;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text);
+}
+.sc__muted {
+  font-weight: 500;
+  color: var(--text-3);
+}
+/* Narrow list: the level bar moves under the name. */
+@container list (max-width: 340px) {
+  .sc__row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'logo name level'
+      '. bar bar';
+    row-gap: 8px;
+  }
+  .sc__row .tech-logo {
+    grid-area: logo;
+  }
+  .sc__name {
+    grid-area: name;
+  }
+  .sc__level {
+    grid-area: level;
+  }
+  .sc__bar {
+    grid-area: bar;
+  }
+}
+
+/* Next Drill */
+.sc__kicker {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.sc__next-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.sc__next-text {
+  flex: 1;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.sc__danger {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.sc__danger summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.sc__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes sc-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* Phones: role switcher 2 x 2. */
+@container sc (max-width: 520px) {
+  .sc__roles {
+    display: grid;
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc__chart,
+  .sc__detail {
+    animation: none;
+  }
+  .sc__role,
+  .sc__row,
+  .hex-chart__dot,
+  .hex-chart__label,
+  .hex-chart__area,
+  .hex-chart .hex-chart__sector,
+  .hex-chart--interactive polygon {
+    transition: none;
+  }
+  .sc__row:hover,
+  .sc__row.is-hot,
+  .sc__row:focus-visible,
+  .hex-chart__hit.is-hot .hex-chart__dot,
+  .hex-chart__label.is-hot,
+  .hex-chart .hex-chart__sector.is-hot {
+    transform: none;
+  }
+}
+
+/* Title row with the Share button */
+.sc__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sc__title .h1 {
+  margin-right: 4px;
+}
+
+/* Profile summary (owner's card and shared page) */
+.profile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.profile__role {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+.profile__summary {
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+.profile__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px 24px;
+  margin: 8px 0 0;
+}
+.profile__facts dt {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.profile__facts dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Share dialog */
+.share-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.share-switch__track {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: var(--line-strong);
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+.share-switch__track[aria-checked='true'] {
+  background: var(--accent);
+}
+.share-switch__track:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.share-switch__track:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.share-switch__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  transition: transform 0.18s ease;
+}
+.share-switch__track[aria-checked='true'] .share-switch__thumb {
+  transform: translateX(18px);
+}
+.share-link {
+  display: flex;
+  gap: 8px;
+}
+.share-link .input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  font-size: 13px;
+}
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.share-dialog .share-actions__off {
+  margin-left: auto;
+}
+
+/* Shared page (#/s/<token>): read by someone outside the app, usually a lecturer, in a few seconds. */
+.shared__hero {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.shared__hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.shared__id {
+  min-width: 0;
+}
+.shared__name {
+  font-family: 'Space Grotesk', Inter, sans-serif;
+  font-size: clamp(34px, 6vw, 52px);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.shared__archetype {
+  margin-top: 6px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.shared__summary {
+  max-width: 62ch;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+.shared__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  margin: 0;
+}
+.shared__facts div {
+  padding: 0 16px;
+  border-left: 1px solid var(--line);
+}
+.shared__facts div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.shared__facts dt {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.shared__facts dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+/* Disclosures: the summary is the visible row, a chevron turns down when open. */
+.shared summary {
+  cursor: pointer;
+  list-style: none;
+}
+.shared summary::-webkit-details-marker {
+  display: none;
+}
+.shared__chevron {
+  display: flex;
+  flex: none;
+  color: var(--text-3);
+  transition: transform 0.15s ease;
+}
+.shared details[open] > summary .shared__chevron {
+  transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .shared__chevron {
+    transition: none;
+  }
+}
+
+/* Level meter: four segments, Beginner to Senior; --fill is how much of one segment is reached. */
+.shared__meter {
+  display: inline-grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  width: 96px;
+  flex: none;
+}
+.shared__meter i {
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent) var(--fill), var(--muted-bg) var(--fill));
+}
+.shared__scale {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.shared__scale > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.shared__scale-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 10px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.shared__scale-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.shared__scale-steps .shared__meter {
+  width: 44px;
+  gap: 2px;
+}
+.shared__scale-steps .shared__meter i {
+  height: 5px;
+}
+
+/* One section per role: chart on the left, technologies strongest first on the right. */
+.shared__role {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 8px;
+}
+.shared__role-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+.shared__count {
+  font-size: 14px;
+  color: var(--text-3);
+}
+.shared__role-body {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.shared__chart {
+  width: 100%;
+  max-width: 360px;
+  justify-self: center;
+}
+@media (min-width: 760px) {
+  .shared__role-body {
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 36px;
+  }
+  .shared__chart {
+    position: sticky;
+    top: 24px;
+  }
+}
+.shared__skills {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.shared__skill {
+  border-bottom: 1px solid var(--line);
+  break-inside: avoid;
+}
+.shared__skill-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+}
+.shared__skill-more {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 0 16px 54px; /* under the name, past the logo */
+}
+.shared__skill-logo {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.shared__skill-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+.shared__skill-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.shared__skill-level {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.shared__level {
+  font-family: 'Space Grotesk', Inter, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text);
+}
+.shared__notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.shared__notes li {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+}
+.shared__tag {
+  justify-self: start;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.shared__tag--ok {
+  background: var(--ok-soft);
+  color: var(--ok-text);
+}
+.shared__tag--gap {
+  background: var(--goal-soft);
+  color: var(--goal-soft-text);
+}
+.shared__foot {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+/* Phones: facts stack, the level moves under the name, details use the full width. */
+@media (max-width: 560px) {
+  .shared__facts div,
+  .shared__facts div:first-child {
+    padding: 8px 0 0;
+    border-left: 0;
+  }
+  .shared__skill-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+  .shared__skill-level {
+    grid-column: 2;
+    grid-row: 2;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+  }
+  .shared__chevron {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .shared__skill-more {
+    padding-left: 0;
+  }
+  .shared__notes li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+
+/* Download PDF = the browser's print dialog. White paper, black text, no buttons or app chrome. */
+@media print {
+  .no-print,
+  .sidebar,
+  .mobile-top,
+  .theme-toggle {
+    display: none !important;
+  }
+  html,
+  body,
+  .app,
+  .page,
+  .profile {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .shared {
+    --text: #000;
+    --text-2: #222;
+    --text-3: #444;
+    --line: #bbb;
+    --surface: #fff;
+    --bg: #fff;
+    --chart-bg: #fff;
+    --chart-grid: #999;
+    --chart-ring: #ccc;
+    --muted-bg: #f2f2f2;
+    --accent: #333;
+  }
+  .shared .page {
+    max-width: none;
+    padding: 0;
+    gap: 16px;
+  }
+  .shared__role-body {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 20px;
+  }
+  .shared__meter i {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .shared__chart {
+    max-width: 220px;
+  }
+  .profile {
+    border-color: #bbb;
+    break-inside: avoid;
+  }
+  .shared__skill,
+  .shared__facts div {
+    break-inside: avoid;
+  }
+  .shared__chevron {
+    display: none;
+  }
+  .shared__chart {
+    position: static;
+  }
+  .shared__foot a {
+    color: #000;
+    text-decoration: none;
+  }
+  @page {
+    margin: 16mm;
+  }
+}
+.shared .plain-header {
+  max-width: 820px;
+}

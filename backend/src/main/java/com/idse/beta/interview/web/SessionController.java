@@ -1,5 +1,6 @@
 package com.idse.beta.interview.web;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -25,6 +27,7 @@ import com.idse.beta.interview.service.InterviewService;
 import com.idse.beta.interview.service.InterviewUnavailableException;
 import com.idse.beta.interview.service.InvalidInterviewException;
 import com.idse.beta.interview.service.SessionNotFoundException;
+import com.idse.beta.interview.service.TechnologyCheck;
 import com.idse.beta.interview.service.TopicCatalog;
 import com.idse.beta.interview.service.TurnInProgressException;
 import com.idse.beta.interview.web.SessionDtos.SessionResponse;
@@ -39,9 +42,11 @@ public class SessionController {
     private static final Logger log = LoggerFactory.getLogger(SessionController.class);
 
     private final InterviewService interviews;
+    private final TechnologyCheck technologies;
 
-    public SessionController(InterviewService interviews) {
+    public SessionController(InterviewService interviews, TechnologyCheck technologies) {
         this.interviews = interviews;
+        this.technologies = technologies;
     }
 
     /** The technologies that can be drilled, grouped by area (= Goal role). */
@@ -52,6 +57,23 @@ public class SessionController {
                         .map(t -> new TopicArea.Item(t.name(), t.featured(), t.aliases()))
                         .toList()))
                 .toList();
+    }
+
+    /**
+     * Whether a typed name can be drilled: {@code {"valid":true,"name":...}} with the canonical name, or
+     * {@code {"valid":false,"suggestion":...}} (suggestion may be null). 400 for a malformed name.
+     */
+    @GetMapping("/topics/check")
+    public Map<String, Object> checkTopic(@AuthenticationPrincipal AuthenticatedUser user, @RequestParam String name) {
+        TechnologyCheck.Result result = technologies.check(user.id(), name);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("valid", result.valid());
+        if (result.valid()) {
+            body.put("name", result.name());
+        } else {
+            body.put("suggestion", result.suggestion());
+        }
+        return body;
     }
 
     @PostMapping("/sessions")
@@ -116,6 +138,13 @@ public class SessionController {
     @ExceptionHandler(SessionNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public Map<String, String> notFound(SessionNotFoundException e) {
+        return Map.of("error", e.getMessage());
+    }
+
+    @ExceptionHandler(TechnologyCheck.UnavailableException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    public Map<String, String> checkUnavailable(TechnologyCheck.UnavailableException e) {
+        log.warn("Technology check model call failed: {}", e.getMessage(), e.getCause());
         return Map.of("error", e.getMessage());
     }
 

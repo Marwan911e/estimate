@@ -41,6 +41,7 @@ class ResumeAgent {
     private static final int MAX_TOKENS = 4000;
     private static final Pattern CV_TAG = Pattern.compile("(?i)</?\\s*cv\\s*>");
     private static final Pattern CONTACT = Pattern.compile("@|\\d[\\d\\s().-]{6,}\\d|https?://");
+    private static final int MAX_TECHNOLOGY_CHARS = 40; // resume_claim.technology
     private static final List<String> CLAIMED_LEVELS = List.of("Junior", "Mid-level", "Senior");
 
     private final LlmClient llm;
@@ -181,8 +182,10 @@ class ResumeAgent {
                 continue;
             }
             String claimedLevel = node.path("claimedLevel").asText("");
+            String technology = node.path("technology").asText("").strip();
             ExtractedClaim claim = new ExtractedClaim(
-                    TopicCatalog.resolve(node.path("technology").asText("").strip()).orElse(null),
+                    // A catalog name when it resolves (the Skill Card and Drills need it), else the model's name.
+                    TopicCatalog.resolve(technology).orElse(technology.isEmpty() ? null : cut(technology, MAX_TECHNOLOGY_CHARS)),
                     cut(label, ResumeRules.MAX_LABEL_CHARS),
                     CLAIMED_LEVELS.contains(claimedLevel) ? claimedLevel : null,
                     questions.subList(0, ResumeRules.QUESTIONS_PER_CLAIM));

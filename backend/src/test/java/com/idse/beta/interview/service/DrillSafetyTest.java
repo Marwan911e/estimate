@@ -42,7 +42,7 @@ class DrillSafetyTest {
     @BeforeEach
     void setUp() {
         llm.reset();
-        user = accounts.register("u" + UUID.randomUUID().toString().substring(0, 8), "password123", null).id();
+        user = accounts.register("u" + UUID.randomUUID().toString().substring(0, 8), "Password123!", null).id();
         accounts.setGoal(user, "Backend", "Mid-level");
     }
 
@@ -109,6 +109,59 @@ class DrillSafetyTest {
         assertThat(drills.get(user, id).answered()).isZero(); // nothing was stored
     }
 
+    // ---------- questions that point at code ----------
+
+    @Test
+    void aQuestionThatPointsAtCodeItDoesNotContainIsRetriedAndNeverShown() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(interviewer("ASK", "What does this code return, and why?"));
+        int calls = llm.interviewerRequests().size();
+
+        s = drills.answer(user, s.id(), "The JVM runs bytecode", false);
+
+        assertThat(s.messages().get(2).content()).isEqualTo("Question 2 of the drill");
+        assertThat(llm.interviewerRequests()).hasSize(calls + 2); // the bad reply and the corrected one
+        String correction = llm.interviewerRequests().get(calls + 1).messages().stream()
+                .map(m -> m.content()).filter(c -> c.contains("contains none")).findFirst().orElseThrow();
+        assertThat(correction).contains("```");
+    }
+
+    @Test
+    void aModelThatKeepsForgettingTheCodeFailsTheTurnInsteadOfShowingAnUnanswerableQuestion() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(interviewer("ASK", "What does this code return?"));
+        llm.interviewerReplies.add(interviewer("ASK", "What does the following snippet print?"));
+        UUID id = s.id();
+
+        assertThatThrownBy(() -> drills.answer(user, id, "The JVM runs bytecode", false))
+                .isInstanceOf(InterviewUnavailableException.class);
+        assertThat(drills.get(user, id).answered()).isZero(); // nothing stored, no broken question in the transcript
+    }
+
+    @Test
+    void aQuestionWithItsCodeInAFencedBlockIsAcceptedAtOnce() {
+        SessionView s = drills.start(user, "Java", null);
+        // Question 2 of this Drill is multiple choice, like the one in the bug report.
+        llm.interviewerReplies.add(com.idse.beta.FakeLlm.choice(
+                "What does this code print?\\n```java\\nSystem.out.println(1 + 1);\\n```", "Junior", ""));
+        int calls = llm.interviewerRequests().size();
+
+        s = drills.answer(user, s.id(), "The JVM runs bytecode", false);
+
+        assertThat(s.messages().get(2).content()).contains("System.out.println(1 + 1);").contains("```");
+        assertThat(llm.interviewerRequests()).hasSize(calls + 1); // no retry
+    }
+
+    @Test
+    void aChoiceQuestionThatAsksForAnExplanationIsRetried() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(com.idse.beta.FakeLlm.choice("What does `1 + 1` return, and why?", "Junior", ""));
+
+        s = drills.answer(user, s.id(), "The JVM runs bytecode", false);
+
+        assertThat(s.messages().get(2).content()).isEqualTo("Question 2 of the drill");
+    }
+
     @Test
     void theHiddenPromptsAreNotInAnyViewOfTheDrill() {
         SessionView s = drills.start(user, "Java", null);
@@ -172,14 +225,67 @@ class DrillSafetyTest {
     }
 
     @Test
-    void theInterviewerIsToldTheDifficultyOfThePreviousQuestionAndWhereToGoNext() {
+    void theInterviewerIsToldTheExactDifficultyOfTheNextQuestion() {
         SessionView s = drills.start(user, "Java", null);
-        drills.answer(user, s.id(), "The JVM runs bytecode", false); // the fake asks every question at Junior level
+        s = drills.answer(user, s.id(), "The JVM runs bytecode", false); // the fake asks every question at Junior level
+        drills.answer(user, s.id(), null, true);
 
+        assertThat(llm.interviewerRequests().get(0).messages().get(0).content()).contains("Ask question 1 at Junior difficulty.");
         String prompt = llm.interviewerRequests().get(1).messages().get(0).content();
-        assertThat(prompt).contains("The previous question was Junior")
-                .contains("After a good answer ask the next question at Mid-level difficulty");
-        assertThat(llm.interviewerRequests().get(0).messages().get(0).content()).doesNotContain("The previous question was");
+        assertThat(prompt).contains("Question 1 was at Junior difficulty")
+                .contains("ask question 2 at Mid-level difficulty").contains("ask it at Junior difficulty");
+        assertThat(llm.interviewerRequests().get(llm.interviewerRequests().size() - 1).messages().get(0).content())
+                .contains("Ask question 3 at Junior difficulty (set \"lastAnswer\" to \"pass\")");
+    }
+
+    @Test
+    void theInterviewerSeesTheGoalRoleButNeverTheGoalLevel() {
+        accounts.setGoal(user, "Product", "Senior"); // "Senior" is also a difficulty name, so check the role line
+        SessionView s = drills.start(user, "Jira", null);
+        drills.answer(user, s.id(), "I would split the epic", false);
+
+        assertThat(llm.interviewerRequests()).allSatisfy(r -> {
+            String prompt = r.messages().get(0).content();
+            String roleLine = prompt.lines().filter(l -> l.contains("Product")).findFirst().orElseThrow();
+            assertThat(roleLine).isEqualTo("The candidate works in Product. Use that job as context only where it fits Jira naturally.");
+            assertThat(prompt).doesNotContain("{{").doesNotContainIgnoringCase("goal");
+        });
+    }
+
+    @Test
+    void withoutARoleTheInterviewerGetsANeutralFraming() {
+        var agent = new InterviewerAgent(null, null, "m");
+        String prompt = agent.systemPrompt(new InterviewerAgent.Drill("Java", null, 12, java.util.List.of(), null));
+        assertThat(prompt).contains("No job role is given: ask about Java itself.").doesNotContain("works in").doesNotContain("{{");
+    }
+
+    @Test
+    void theInterviewerAsksClearCheckableQuestionsAndFewWorkSituations() {
+        drills.start(user, "TypeScript", null);
+        String prompt = llm.interviewerRequests().get(0).messages().get(0).content();
+        assertThat(prompt).contains("Each question tests ONE specific concept and has one clear expected answer")
+                .contains("About a third of the questions (more at Senior) may be a work situation")
+                .contains("Never mix in another technology to fit the role")
+                .contains("Junior: core behaviour").contains("Mid-level: debugging").contains("Senior: design and trade-offs")
+                .contains("Exactly ONE option is correct").contains("check every wrong option")
+                .doesNotContain("situations from that job");
+    }
+
+    @Test
+    void aChoiceQuestionWithSeveralPossibleAnswersIsRetried() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(FakeLlm.choice("Which of the following is NOT a valid declaration?", "Mid-level", "strong"));
+        llm.interviewerReplies.add(FakeLlm.choice("Which fix would you apply to this NPE?", "Mid-level", "strong"));
+
+        s = drills.answer(user, s.id(), "Answer 1", false);
+
+        assertThat(llm.interviewerRequests()).hasSize(3);
+        assertThat(s.messages().get(s.messages().size() - 1).content()).isEqualTo("Which fix would you apply to this NPE?");
+        assertThat(InterviewerAgent.ambiguousChoice(new InterviewerAgent.Reply(InterviewerAgent.Action.ASK,
+                "Which query keeps rows WHERE x IS NOT NULL?", "", "", java.util.List.of("A", "B", "C"), ""))).isFalse();
+        assertThat(InterviewerAgent.ambiguousChoice(new InterviewerAgent.Reply(InterviewerAgent.Action.ASK,
+                "How would you filter a list of dicts for users over 18? Which approach would you use?", "", "",
+                java.util.List.of("A", "B", "C"), ""))).isTrue();
     }
 
     // ---------- input limits ----------
@@ -191,8 +297,8 @@ class DrillSafetyTest {
 
         assertThatThrownBy(() -> drills.answer(user, s.id(), "x".repeat(InterviewRules.MAX_ANSWER_CHARS + 1), false))
                 .isInstanceOf(InvalidInterviewException.class).hasMessageContaining("at most");
+        assertThat(llm.interviewerRequests()).hasSize(calls);
         assertThat(drills.answer(user, s.id(), "x".repeat(InterviewRules.MAX_ANSWER_CHARS), false).answered()).isEqualTo(1);
-        assertThat(llm.interviewerRequests()).hasSize(calls + 1);
     }
 
     @Test

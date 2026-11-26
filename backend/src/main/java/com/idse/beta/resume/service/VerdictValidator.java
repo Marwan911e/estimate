@@ -15,12 +15,12 @@ import com.idse.beta.resume.service.ClaimData.ClaimVerdict;
 
 /**
  * Checks the evaluator's verdicts against PDR-004 and TDR-005, so a verdict the answers do not support
- * never reaches the user: one verdict per claim, allowed values only, "holds up" and "partly" cite an
+ * never reaches the user: one verdict per claim, allowed values only, "holds up" cites an
  * answered question, and a claim whose questions were all skipped cannot hold up.
  */
 final class VerdictValidator {
 
-    static final List<String> VERDICTS = List.of("HOLDS_UP", "PARTLY", "NOT_SHOWN");
+    static final List<String> VERDICTS = List.of("HOLDS_UP", "NOT_SHOWN");
 
     private VerdictValidator() {
     }
@@ -79,7 +79,7 @@ final class VerdictValidator {
             problems.add(at + "every question was skipped, so the verdict must be NOT_SHOWN");
         }
         if (!notShown && cites.isEmpty()) {
-            problems.add(at + "HOLDS_UP and PARTLY must cite at least one answered question");
+            problems.add(at + "HOLDS_UP must cite at least one answered question");
         }
         if (notShown && Goal.rank(v.assessedLevel()) > Goal.rank("Junior")) {
             problems.add(at + "for NOT_SHOWN the assessedLevel is at most Junior");
