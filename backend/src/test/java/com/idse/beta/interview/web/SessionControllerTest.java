@@ -205,8 +205,9 @@ class SessionControllerTest {
 
         MockHttpSession me = registerWithGoal();
         mvc.perform(post("/api/sessions").session(me).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"technology\":\"banana\"}"))
+                        .content("{\"technology\":\"ban{ana}\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("\"banana\" is not a topic we can assess. Choose one from the list."));
+                .andExpect(jsonPath("$.error").value(
+                        "A technology name needs 2 to 40 characters, at least one letter, and only letters, digits, spaces and . + # - /"));
     }
 }

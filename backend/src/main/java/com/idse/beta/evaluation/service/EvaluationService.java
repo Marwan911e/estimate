@@ -52,7 +52,7 @@ public class EvaluationService {
     @EventListener
     public void register(InterviewFinishedEvent interview) {
         evaluations.save(new EvaluationEntity(interview.sessionId(), interview.ownerId(), interview.technology(),
-                evaluator.model(), now()));
+                interview.goalRole(), evaluator.model(), now()));
     }
 
     /** Runs after the interview is committed, on a background thread. */
@@ -129,8 +129,8 @@ public class EvaluationService {
         return evaluations.findByOwnerIdAndStatusOrderByCompletedAtDesc(userId.toString(), EvaluationEntity.Status.DONE)
                 .stream()
                 .flatMap(e -> Optional.ofNullable(view(e).result()).stream()
-                        .map(r -> new DrillResult(e.getSessionId(), e.getTechnology(), r.level(), r.goalLevel(),
-                                r.confidence(), e.getCompletedAt())))
+                        .map(r -> new DrillResult(e.getSessionId(), e.getTechnology(), e.getGoalRole(), r.level(),
+                                r.goalLevel(), r.confidence(), e.getCompletedAt())))
                 .toList();
     }
 

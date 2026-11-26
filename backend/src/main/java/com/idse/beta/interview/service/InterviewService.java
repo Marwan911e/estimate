@@ -147,7 +147,8 @@ public class InterviewService {
 
     /** What the first transaction of a turn hands to the model call (or the finished Drill, when no call is needed). */
     private record Turn(SessionView done, UUID token, Drill drill, List<InterviewMessage> conversation, boolean mayRepeat,
-            int open, int seq, boolean last, String openDepth, String openDifficulty, List<String> openOptions) {
+            int open, int seq, boolean last, String openDepth, String openDifficulty, List<String> openOptions,
+            String shownQuestion, boolean lastRepeat) {
     }
 
     /** Answers (or passes) the open question and returns the Drill with the next question. */
@@ -187,13 +188,16 @@ public class InterviewService {
         if (pass && last) {
             // No model call is needed: the Drill ends here.
             append(session, seq, Kind.PASS, open, content, null, null, null);
-            return new Turn(finish(session), token, null, null, false, open, seq, true, null, null, null);
+            return new Turn(finish(session), token, null, null, false, open, seq, true, null, null, null, null, false);
         }
         List<InterviewMessage> conversation = new ArrayList<>(state.conversation());
         conversation.add(InterviewMessage.answer(content));
         session.beginTurn(token, now());
-        return new Turn(null, token, drill(session, List.of(), openQuestion.getDifficulty()), conversation, state.mayRepeat(), open, seq, last,
-                openQuestion.getDepth(), openQuestion.getDifficulty(), openQuestion.getOptions());
+        // A picked option is always an answer: the candidate cannot say more on a multiple-choice question.
+        boolean choice = openQuestion.getOptions() != null && !openQuestion.getOptions().isEmpty();
+        return new Turn(null, token, drill(session, List.of(), openQuestion.getDifficulty()), conversation, state.mayRepeat() && !choice, open, seq, last,
+                openQuestion.getDepth(), openQuestion.getDifficulty(), openQuestion.getOptions(), state.openQuestionText(),
+                state.repeatWouldBeLast());
     }
 
     private void releaseTurn(UUID sessionId, UUID token) {
@@ -208,10 +212,13 @@ public class InterviewService {
         }
         session.endTurn();
         if (reply.action() == Action.REPEAT) {
-            // Not an answer: kept in the ledger, but it does not count. Same question, same depth and options.
+            // Not an answer: kept in the ledger, but it does not count. Same question, same depth and options; only a
+            // request for clarification gets it reworded, otherwise the words the candidate saw last are kept exactly.
+            String question = reply.reason() == InterviewerAgent.Reason.CLARIFICATION ? reply.question() : turn.shownQuestion();
+            String note = turn.lastRepeat() ? InterviewerAgent.withLastTry(reply.note()) : reply.note();
             append(session, turn.seq(), Kind.NOT_COUNTED, turn.open(), content, null, null, null);
-            append(session, turn.seq() + 1, Kind.REPEAT, turn.open(), reply.question(), turn.openDepth(), turn.openDifficulty(),
-                    turn.openOptions());
+            transcript.save(new TranscriptEntryEntity(session.getId(), turn.seq() + 1, Kind.REPEAT, turn.open(), question,
+                    turn.openDepth(), turn.openDifficulty(), turn.openOptions(), note, now()));
             return view(session);
         }
         append(session, turn.seq(), pass ? Kind.PASS : Kind.ANSWER, turn.open(), content, null, null, null);
@@ -287,7 +294,7 @@ public class InterviewService {
     }
 
     private static Drill drill(InterviewSessionEntity s, List<String> scenarios, String lastDifficulty) {
-        return new Drill(s.getTechnology(), s.getQuestionCount(), scenarios, lastDifficulty);
+        return new Drill(s.getTechnology(), s.getGoalRole(), s.getQuestionCount(), scenarios, lastDifficulty);
     }
 
     private InterviewSessionEntity active(UUID userId, UUID sessionId) {

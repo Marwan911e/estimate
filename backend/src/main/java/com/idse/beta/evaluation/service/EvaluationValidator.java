@@ -100,6 +100,7 @@ final class EvaluationValidator {
         nonNull(r.strengths()).forEach(f -> texts.add(f == null ? null : f.text()));
         nonNull(r.gaps()).forEach(f -> texts.add(f == null ? null : f.text()));
         nonNull(r.learnNext()).forEach(i -> texts.add(i == null ? null : i.text()));
+        nonNull(r.sampleAnswers()).forEach(a -> texts.add(a == null ? null : a.text()));
         return texts.stream().filter(t -> t != null).map(String::toLowerCase)
                 .anyMatch(t -> t.contains(PROMPT_CANARY) || t.contains("you are the evaluator of"));
     }

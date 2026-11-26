@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useRouter } from '../router.jsx'
 import { closeDrill, currentDrill, passQuestion, previousQuestion, sendAnswer } from '../api/client.js'
 import TechLogo from '../components/TechLogo.jsx'
@@ -122,53 +122,58 @@ export default function Drill() {
 
   return (
     <div className="drl">
-      <header className="drl__bar">
-        <button type="button" className="drl__exit" onClick={() => navigate('/home')}>
-          <XIcon /> <span className="drl__exit-text">Save and exit</span>
-        </button>
-        <div className="drl__context">
-          <span className="drl__tech">
-            <TechLogo name={drill.technology} size={16} /> {drill.technology}
-          </span>
-          {queue[0] && (
-            <span className="drl__next hide-mobile">
-              <ChevronIcon /> <TechLogo name={queue[0]} size={16} /> {queue[0]}
+      <div className="drl__top">
+        <header className="drl__bar">
+          <button type="button" className="drl__exit" onClick={() => navigate('/home')}>
+            <XIcon /> <span className="drl__exit-text">Save and exit</span>
+          </button>
+          <div className="drl__context">
+            <span className="drl__tech">
+              <TechLogo name={drill.technology} size={16} /> {drill.technology}
             </span>
-          )}
+            {queue[0] && (
+              <span className="drl__next hide-mobile">
+                <ChevronIcon /> <TechLogo name={queue[0]} size={16} /> {queue[0]}
+              </span>
+            )}
+          </div>
+          <div className="drl__meta">
+            <span className="mono">
+              Q {drill.questionNumber} of ~{total}
+            </span>
+            <span className="drl__time">
+              <TimerIcon /> <span className="hide-mobile">About </span>
+              {minutesLeft} min<span className="hide-mobile"> left</span>
+            </span>
+          </div>
+        </header>
+        <div
+          className="drl__progress"
+          role="progressbar"
+          aria-label={`${drill.answered} of ${total} questions answered`}
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={drill.answered}
+        >
+          <span style={{ width: `${(drill.answered / total) * 100}%` }} />
         </div>
-        <div className="drl__meta">
-          <span className="mono">
-            Q {drill.questionNumber} of ~{total}
-          </span>
-          <span className="drl__time">
-            <TimerIcon /> <span className="hide-mobile">About </span>
-            {minutesLeft} min<span className="hide-mobile"> left</span>
-          </span>
-        </div>
-      </header>
-      <div
-        className="drl__progress"
-        role="progressbar"
-        aria-label={`${drill.answered} of ${total} questions answered`}
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={drill.answered}
-      >
-        <span style={{ width: `${(drill.answered / total) * 100}%` }} />
       </div>
 
       <div className="drl__thread" aria-live="polite">
         {drill.messages.map((m, i) =>
           m.role === 'assistant' ? (
-            <Question
-              key={i}
-              m={m}
-              chosen={drill.messages[i + 1]?.content}
-              open={m === open && !busy}
-              onPick={send}
-            />
+            <Fragment key={i}>
+              {m.note && <Note text={m.note} />}
+              <Question
+                m={m}
+                repeat={repeatOf(drill.messages, i)}
+                chosen={drill.messages[i + 1]?.content}
+                open={m === open && !busy}
+                onPick={send}
+              />
+            </Fragment>
           ) : (
-            <Answer key={i} m={m} />
+            <Answer key={i} m={m} explained={Boolean(drill.messages[i + 1]?.note)} />
           ),
         )}
         {busy && pending.text && <div className="drl__you">{pending.text}</div>}
@@ -255,32 +260,55 @@ export default function Drill() {
   )
 }
 
-function Question({ m, chosen, open, onPick }) {
+// A question asked again after a message that did not count: 'same' (identical words), 'reworded' or null.
+function repeatOf(messages, i) {
+  const m = messages[i]
+  const earlier = messages.slice(0, i).findLast((e) => e.role === 'assistant' && e.questionNumber === m.questionNumber)
+  if (!earlier) return null
+  return earlier.content.trim() === m.content.trim() ? 'same' : 'reworded'
+}
+
+// The interviewer's remark on a message that was not an answer: context, not a question.
+function Note({ text }) {
+  return (
+    <div className="drl__ai drl__ai--note">
+      <span className="drl__avatar drl__avatar--note" aria-hidden="true">
+        <ChatIcon />
+      </span>
+      <p className="drl__note">
+        <span className="drl__note-label">Note</span>
+        {text}
+      </p>
+    </div>
+  )
+}
+
+function Question({ m, repeat, chosen, open, onPick }) {
   const options = m.options ?? []
+  if (repeat === 'same') {
+    return (
+      <div className="drl__ai drl__ai--again">
+        <span className="drl__avatar drl__avatar--ghost" aria-hidden="true" />
+        <div className="drl__q">
+          <span className="drl__label mono">Question {m.questionNumber}, again</span>
+          <QuestionText className="drl__text drl__text--again" text={m.content} />
+          {options.length > 0 && <Choices options={options} chosen={chosen} open={open} onPick={onPick} />}
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="drl__ai">
       <Avatar />
       <div className="drl__q">
         <span className="drl__label mono">
-          Question {m.questionNumber} · {options.length ? 'Multiple choice' : 'Written'}
-          {m.difficulty ? ` · ${m.difficulty}` : ''}
+          Question {m.questionNumber}
+          {repeat === 'reworded' ? ' · Reworded' : ` · ${options.length ? 'Multiple choice' : 'Written'}`}
+          {m.difficulty && !repeat ? ` · ${m.difficulty}` : ''}
         </span>
-        <p className="drl__text">{m.content}</p>
+        <QuestionText className="drl__text" text={m.content} />
         {options.length > 0 ? (
-          <div className="drl__choices" role="group" aria-label="Options">
-            {options.map((o, i) => (
-              <button
-                key={o}
-                type="button"
-                className="drl__choice"
-                aria-pressed={o === chosen}
-                disabled={!open}
-                onClick={() => onPick(o)}
-              >
-                <span className="mono">{LETTERS[i]}</span> {o}
-              </button>
-            ))}
-          </div>
+          <Choices options={options} chosen={chosen} open={open} onPick={onPick} />
         ) : (
           m.depth && <span className="drl__depth">Expected depth: {m.depth}</span>
         )}
@@ -290,12 +318,38 @@ function Question({ m, chosen, open, onPick }) {
   )
 }
 
-function Answer({ m }) {
+function Choices({ options, chosen, open, onPick }) {
+  return (
+    <div className="drl__choices" role="group" aria-label="Options">
+      {options.map((o, i) => (
+        <button
+          key={o}
+          type="button"
+          className="drl__choice"
+          aria-pressed={o === chosen}
+          disabled={!open}
+          onClick={() => onPick(o)}
+        >
+          <span className="mono">{LETTERS[i]}</span> {o}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// `explained`: the interviewer's note right after says why the message did not count.
+function Answer({ m, explained }) {
   if (m.passed) return <div className="drl__you drl__you--muted">Passed</div>
   return (
     <div className="drl__you-wrap">
       <div className="drl__you">{m.content}</div>
-      {m.counted === false && <span className="small">Not counted as an answer. Answer the question, or pass.</span>}
+      {m.counted === false &&
+        (explained ? (
+          <span className="drl__tag">Not counted</span>
+        ) : (
+          <span className="small">Not counted as an answer. Answer the question, or pass.</span>
+        ))}
+      {m.forced && <span className="drl__tag">Counted (no retries left)</span>}
     </div>
   )
 }
@@ -329,8 +383,30 @@ const HelpIcon = () => (
     <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01" />
   </svg>
 )
+const ChatIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" {...svg}>
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
+  </svg>
+)
 const ArrowUpIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" {...svg}>
     <path d="M12 19V5M5 12l7-7 7 7" />
   </svg>
 )
+
+// Questions are plain text; a ``` fenced part (the model's code samples) shows as a code block, without the language tag.
+function QuestionText({ className, text }) {
+  return (
+    <div className={className}>
+      {text.split('```').map((part, i) => {
+        if (i % 2 === 0) return part.trim() && <p key={i}>{part.trim()}</p>
+        const code = part.replace(/^[\w+-]*\n/, '').replace(/\n$/, '')
+        return (
+          <pre key={i} className="drl__code">
+            <code>{code}</code>
+          </pre>
+        )
+      })}
+    </div>
+  )
+}

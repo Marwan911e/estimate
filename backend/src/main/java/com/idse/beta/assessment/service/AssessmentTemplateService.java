@@ -47,7 +47,16 @@ public class AssessmentTemplateService {
     /** The template of a technology (catalog name); created with the built-in rubric on first use. */
     @Transactional
     public TemplateView forTechnology(String technology) {
+        if (!technologyRubrics.containsKey(technology) && templates.findByTopic(technology).isEmpty()) {
+            // A custom technology (not in the catalog): the generic rubric, and no row per typed name.
+            return new TemplateView(technology, customRubric(technology), DEFAULT_MAX_TURNS, List.of());
+        }
         return view(templateOf(technology));
+    }
+
+    private String customRubric(String technology) {
+        return defaultRubric + "\n\nThere is no specific rubric for " + technology
+                + ": judge the answers against common practice for it at work.";
     }
 
     /** Creates or replaces the rubric and budget of a technology. Scenarios are kept. */

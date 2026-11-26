@@ -283,6 +283,15 @@
   margin: 0 auto;
   width: 100%;
 }
+/* Technology, progress and time stay visible while the thread scrolls, just under the app header. */
+.drl__top {
+  position: sticky;
+  top: 59px; /* .app-header: 58px min-height + 1px border */
+  z-index: 5;
+  margin-top: -12px;
+  padding-top: 12px;
+  background: var(--bg);
+}
 .drl__bar {
   display: flex;
   align-items: center;
@@ -395,6 +404,56 @@
   background: var(--surface);
   color: var(--text-3);
   font-size: 12px;
+}
+/* The interviewer's note after a message that did not count: a remark, not a question. */
+.drl__avatar--note {
+  background: var(--surface);
+  color: var(--text-3);
+}
+.drl__note {
+  margin: 0;
+  max-width: min(520px, 100%);
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px 14px 14px 14px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.drl__note-label {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+/* The same question asked again: compact, the full text is just above. */
+.drl__avatar--ghost {
+  background: none;
+}
+.drl__ai--again .drl__q {
+  gap: 4px;
+}
+.drl__text--again {
+  font-size: 14px;
+  color: var(--text-2);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.drl__tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-3);
+  font-size: 11px;
+  letter-spacing: 0.02em;
 }
 .drl__choices {
   display: flex;
@@ -641,4 +700,17 @@
     animation: none;
     transition: none;
   }
+}
+
+.drl__text > p { margin: 0; }
+.drl__text > * + * { margin-top: 10px; }
+.drl__code {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-alt);
+  font: 13px/1.55 'JetBrains Mono', ui-monospace, monospace;
+  white-space: pre;
 }

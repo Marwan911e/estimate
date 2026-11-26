@@ -186,13 +186,53 @@ class DrillSafetyTest {
     }
 
     @Test
-    void theInterviewerNeverSeesTheGoal() {
-        accounts.setGoal(user, "Product Manager", "Senior"); // "Senior" is also a difficulty name, so check the role
-        SessionView s = drills.start(user, "Java", null);
-        drills.answer(user, s.id(), "The JVM runs bytecode", false);
+    void theInterviewerSeesTheGoalRoleButNeverTheGoalLevel() {
+        accounts.setGoal(user, "Product Manager", "Senior"); // "Senior" is also a difficulty name, so check the role line
+        SessionView s = drills.start(user, "Jira", null);
+        drills.answer(user, s.id(), "I would split the epic", false);
 
-        assertThat(llm.interviewerRequests()).allSatisfy(r -> assertThat(r.messages().get(0).content())
-                .doesNotContain("Product Manager").doesNotContain("{{GOAL").doesNotContainIgnoringCase("goal"));
+        assertThat(llm.interviewerRequests()).allSatisfy(r -> {
+            String prompt = r.messages().get(0).content();
+            String roleLine = prompt.lines().filter(l -> l.contains("Product Manager")).findFirst().orElseThrow();
+            assertThat(roleLine).isEqualTo("The candidate works as a Product Manager. Use that job as context only where it fits Jira naturally.");
+            assertThat(prompt).doesNotContain("{{").doesNotContainIgnoringCase("goal");
+        });
+    }
+
+    @Test
+    void withoutARoleTheInterviewerGetsANeutralFraming() {
+        var agent = new InterviewerAgent(null, null, "m");
+        String prompt = agent.systemPrompt(new InterviewerAgent.Drill("Java", null, 12, java.util.List.of(), null));
+        assertThat(prompt).contains("No job role is given: ask about Java itself.").doesNotContain("works as").doesNotContain("{{");
+    }
+
+    @Test
+    void theInterviewerAsksClearCheckableQuestionsAndFewWorkSituations() {
+        drills.start(user, "TypeScript", null);
+        String prompt = llm.interviewerRequests().get(0).messages().get(0).content();
+        assertThat(prompt).contains("Each question tests ONE specific concept and has one clear expected answer")
+                .contains("About a third of the questions (more at Senior) may be a work situation")
+                .contains("Never mix in another technology to fit the role")
+                .contains("Junior: core behaviour").contains("Mid-level: debugging").contains("Senior: design and trade-offs")
+                .contains("Exactly ONE option is correct").contains("check every wrong option")
+                .doesNotContain("situations from that job");
+    }
+
+    @Test
+    void aChoiceQuestionWithSeveralPossibleAnswersIsRetried() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(FakeLlm.choice("Which of the following is NOT a valid declaration?", "Mid-level", "strong"));
+        llm.interviewerReplies.add(FakeLlm.choice("Which fix would you apply to this NPE?", "Mid-level", "strong"));
+
+        s = drills.answer(user, s.id(), "Answer 1", false);
+
+        assertThat(llm.interviewerRequests()).hasSize(3);
+        assertThat(s.messages().get(s.messages().size() - 1).content()).isEqualTo("Which fix would you apply to this NPE?");
+        assertThat(InterviewerAgent.ambiguousChoice(new InterviewerAgent.Reply(InterviewerAgent.Action.ASK,
+                "Which query keeps rows WHERE x IS NOT NULL?", "", "", java.util.List.of("A", "B", "C"), ""))).isFalse();
+        assertThat(InterviewerAgent.ambiguousChoice(new InterviewerAgent.Reply(InterviewerAgent.Action.ASK,
+                "How would you filter a list of dicts for users over 18? Which approach would you use?", "", "",
+                java.util.List.of("A", "B", "C"), ""))).isTrue();
     }
 
     // ---------- time budget of one request ----------

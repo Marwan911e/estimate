@@ -4,6 +4,7 @@ import { createReport, deleteReport, extractCv, getReport, listReports, retryRep
 import { ChevronRightIcon, ClockIcon, DocIcon, LogoMark } from '../components/Icons.jsx'
 import Confetti from '../components/Confetti.jsx'
 import Thinking from '../components/Thinking.jsx'
+import { maySkip } from '../resumeSkip.js'
 
 const POLL_MS = 2000
 // A dropped connection while polling is not a failed evaluation: it keeps running on the server. Retry a few times.
@@ -597,7 +598,12 @@ function Answer({ report, answers, setAnswers, step, setStep, busy, onSend }) {
         <div className="drl__composer">
           <div className="drl__actions">
             {current && (
-              <button type="button" className="drl__pill" disabled={busy} onClick={() => next('')}>
+              <button
+                type="button"
+                className="drl__pill"
+                disabled={busy}
+                onClick={() => maySkip(draft, window.confirm) && next('')}
+              >
                 <HelpIcon /> Not familiar with this
               </button>
             )}

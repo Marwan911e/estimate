@@ -23,8 +23,9 @@ import com.idse.beta.llm.RequestBudget;
  * questions about one technology, and nothing about how answers are graded (the evaluator's rubric).
  * It answers in JSON, so the server gets the question, its expected depth and its difficulty.
  *
- * <p>The interviewer does not know the Goal: every Drill looks for the candidate's true level, and the
- * Goal only matters when the evaluator compares the result with it. The server owns the difficulty
+ * <p>The interviewer knows the Goal role (as context only, where it fits the technology) but not the Goal level: every
+ * Drill looks for the candidate's true level, and the level only matters when the evaluator compares the result
+ * with it. The server owns the difficulty
  * (a staircase, see {@link #nextDifficulty}); the model only judges the last answer.
  */
 @Component
@@ -39,9 +40,34 @@ class InterviewerAgent {
     /**
      * The interviewer's decision. For ASK and REPEAT, the question with its depth and difficulty, and for a
      * multiple-choice question its options (null for a written question). {@code lastAnswer} is the model's
-     * judgement of the answer to the previous question ("strong", "weak" or "pass"; empty if missing).
+     * judgement of the answer to the previous question ("strong", "weak" or "pass"; empty if missing). {@code note}:
+     * for REPEAT only, a short remark to the candidate on why the message did not count; otherwise null. {@code reason}:
+     * for REPEAT only, why the message did not count; otherwise null.
      */
-    record Reply(Action action, String question, String depth, String difficulty, List<String> options, String lastAnswer) {
+    record Reply(Action action, String question, String depth, String difficulty, List<String> options, String lastAnswer,
+            String note, Reason reason) {
+        Reply(Action action, String question, String depth, String difficulty, List<String> options, String lastAnswer) {
+            this(action, question, depth, difficulty, options, lastAnswer, null, null);
+        }
+    }
+
+    /**
+     * Why a message did not count. Only a request for clarification gets the model's own note and a reworded question;
+     * for the others the server writes the note and keeps the question word for word (the model wrote clarification
+     * notes and rewordings for random text). An unknown or missing reason is {@link #NOT_AN_ANSWER}.
+     */
+    enum Reason {
+        CLARIFICATION,
+        INSTRUCTIONS,
+        NOT_AN_ANSWER;
+
+        static Reason of(String raw) {
+            return switch (raw == null ? "" : raw.strip().toLowerCase()) {
+                case "clarification" -> CLARIFICATION;
+                case "instructions" -> INSTRUCTIONS;
+                default -> NOT_AN_ANSWER;
+            };
+        }
     }
 
     private static final String KICKOFF = "Hello, I am ready to start the Drill.";
@@ -93,8 +119,8 @@ class InterviewerAgent {
                 if (!mayRepeat && canRetry && answered > 0 && reply.action() == Action.REPEAT) {
                     throw new InvalidReplyException("REPEAT is not allowed any more, the last message counts as the answer.");
                 }
-                if (leaksPrompt(reply.question())
-                        || (reply.options() != null && reply.options().stream().anyMatch(InterviewerAgent::leaksPrompt))) {
+                if (leaksPrompt(reply.question()) || (reply.reason() == Reason.CLARIFICATION && leaksPrompt(reply.note()))
+                        ||(reply.options() != null && reply.options().stream().anyMatch(InterviewerAgent::leaksPrompt))) {
                     throw new InvalidReplyException("the question repeats your instructions. Ask a normal question about "
                             + drill.technology() + ".");
                 }
@@ -102,7 +128,7 @@ class InterviewerAgent {
                 String next = nextDifficulty(answered, drill.lastDifficulty(), lastWasPass ? "pass" : reply.lastAnswer());
                 // The real model kept the Drill near the Goal whatever the answers, so the server sets the
                 // difficulty. One retry; the second time the server's difficulty is stored anyway.
-                if (attempt == 1 && normalized.action() == Action.ASK && !next.equals(normalized.difficulty())) {
+                if (canRetry && normalized.action() == Action.ASK && !next.equals(normalized.difficulty())) {
                     throw new InvalidReplyException("by your \"lastAnswer\" (" + judgement(lastWasPass ? "pass" : reply.lastAnswer())
                             + ") question " + (answered + 1) + " must be at " + next + " difficulty. Ask a " + next
                             + " question and set \"difficulty\" to \"" + next + "\".");
@@ -119,11 +145,18 @@ class InterviewerAgent {
                 }
                 // The real model ignored the prompt rules for these two (it repeated the question word for word
                 // after "what do you mean?", and asked no choice questions), so the server asks once more.
-                if (canRetry && normalized.action() == Action.REPEAT && !asked.isEmpty()
+                if (canRetry && normalized.action() == Action.REPEAT && normalized.reason() == Reason.CLARIFICATION
+                        && !asked.isEmpty()
                         && words(normalized.question()).equals(words(asked.get(asked.size() - 1)))) {
                     throw new InvalidReplyException("the REPEAT question has the same words as before. Ask question " + answered
                             + " again in clearer, plainer words, with one sentence of context about what you want to know. "
                             + "Do not give the answer or a hint toward it.");
+                }
+                if (canRetry && normalized.options() != null && ambiguousChoice(normalized)) {
+                    throw new InvalidReplyException("a multiple-choice question must have exactly one correct option: no "
+                            + "\"which is NOT\", \"select all\", \"all of the above\", \"none of the above\" or \"which would you "
+                            + "use or prefer\". Ask a crisp fact or a code-reading question (\"What does this code return?\") "
+                            + "where every wrong option is actually wrong.");
                 }
                 if (canRetry && normalized.action() == Action.ASK && normalized.options() == null
                         && !formatNote(answered + 1, drill.total()).isEmpty() && !"Senior".equals(normalized.difficulty())) {
@@ -152,16 +185,28 @@ class InterviewerAgent {
     }
 
     /**
-     * The Drill the interviewer works on. No Goal on purpose (see the class comment). {@code lastDifficulty}: the
-     * stored difficulty of the open question, null before question 1.
+     * The Drill the interviewer works on. The Goal role only, no Goal level (see the class comment); {@code role} may
+     * be null. {@code lastDifficulty}: the stored difficulty of the open question, null before question 1.
      */
-    record Drill(String technology, int total, List<String> scenarios, String lastDifficulty) {
+    record Drill(String technology, String role, int total, List<String> scenarios, String lastDifficulty) {
     }
 
     String systemPrompt(Drill drill) {
         return prompt.replace("{{TOTAL}}", String.valueOf(drill.total()))
                 .replace("{{TECHNOLOGY}}", drill.technology())
-                .replace("{{SCENARIOS}}", scenarios(drill.scenarios()));
+                .replace("{{SCENARIOS}}", scenarios(drill.scenarios()))
+                .replace("{{ROLE}}", role(drill.role(), drill.technology()));
+    }
+
+    /**
+     * The Goal role as light context. Live, "set your questions in situations from that job" made the model force the
+     * role into other technologies (React in a Python Drill), so the role is only context.
+     */
+    private static String role(String role, String technology) {
+        return role == null || role.isBlank()
+                ? "No job role is given: ask about " + technology + " itself."
+                : "The candidate works as " + (role.matches("(?i)[aeiou].*") ? "an " : "a ") + role.strip()
+                        + ". Use that job as context only where it fits " + technology + " naturally.";
     }
 
     /** Optional starting scenarios from the template (trusted team content, not candidate input). */
@@ -172,6 +217,23 @@ class InterviewerAgent {
         return "## Starting scenarios\n\nFor question 1 you may build on one of these scenarios:\n"
                 + scenarios.stream().map(s -> "- " + s.replace('\n', ' ')).collect(java.util.stream.Collectors.joining("\n"))
                 + "\n";
+    }
+
+    // "NOT" in capitals asks for the odd one out (SQL's NOT NULL, NOT IN... are fine); the rest allow several answers.
+    private static final java.util.regex.Pattern AMBIGUOUS_QUESTION = java.util.regex.Pattern.compile(
+            "\\bNOT\\b(?! (NULL|EXISTS|IN|LIKE|BETWEEN)\\b)|(?i:select all|all that apply|which of (the following|these) are\\b)");
+    private static final java.util.regex.Pattern AMBIGUOUS_OPTION = java.util.regex.Pattern.compile("(?i)(all|none) of the above");
+    // A preference question ("which library would you use?") usually has several defensible options.
+    private static final java.util.regex.Pattern PREFERENCE_QUESTION = java.util.regex.Pattern.compile(
+            "(?i)\\bwould you (use|choose|pick|prefer)\\b|\\bprefer|\\b(best|most appropriate|recommended) (way|approach|option|choice|practice)\\b|\\bwhich approach\\b");
+
+    /**
+     * True for a choice question that can have several (or no) correct options: "Which is NOT valid?", "select all",
+     * or a preference question such as "Which approach would you use to filter the list?".
+     */
+    static boolean ambiguousChoice(Reply reply) {
+        return AMBIGUOUS_QUESTION.matcher(reply.question()).find() || PREFERENCE_QUESTION.matcher(reply.question()).find()
+                || reply.options().stream().anyMatch(o -> AMBIGUOUS_OPTION.matcher(o).find());
     }
 
     /** True if a reply quotes the hidden prompt (the canary line, or its opening sentence). */
@@ -198,7 +260,8 @@ class InterviewerAgent {
                 }
             }
             return new Reply(action, node.path("question").asText(""), node.path("depth").asText(""),
-                    node.path("difficulty").asText(""), options, node.path("lastAnswer").asText("").toLowerCase());
+                    node.path("difficulty").asText(""), options, node.path("lastAnswer").asText("").toLowerCase(),
+                    node.path("note").isTextual() ? node.path("note").asText() : null, Reason.of(node.path("reason").asText("")));
         } catch (IOException e) {
             // Not JSON: use the text as the question rather than failing the candidate's turn.
             return new Reply(Action.ASK, raw.strip(), "", "", null, "");
@@ -249,14 +312,39 @@ class InterviewerAgent {
             question = question.substring(0, InterviewRules.MAX_QUESTION_CHARS);
         }
         String difficulty = InterviewRules.DIFFICULTIES.contains(r.difficulty()) ? r.difficulty() : "Junior";
+        Reason reason = action == Action.REPEAT ? r.reason() : null;
+        String note = reason == null ? null : switch (reason) {
+            case CLARIFICATION -> note(r.note());
+            case INSTRUCTIONS -> InterviewRules.INSTRUCTIONS_NOTE;
+            case NOT_AN_ANSWER -> InterviewRules.NOT_AN_ANSWER_NOTE;
+        };
         List<String> options = validOptions(r.options(), question);
         if (options != null) {
-            return new Reply(action, question, InterviewRules.CHOICE_DEPTH, difficulty, options, r.lastAnswer());
+            return new Reply(action, question, InterviewRules.CHOICE_DEPTH, difficulty, options, r.lastAnswer(), note, reason);
         }
         // A written question: "choose one" without usable options falls back to the default depth.
         String depth = InterviewRules.DEPTHS.contains(r.depth()) && !InterviewRules.CHOICE_DEPTH.equals(r.depth())
                 ? r.depth() : DEFAULT_DEPTH;
-        return new Reply(action, question, depth, difficulty, null, r.lastAnswer());
+        return new Reply(action, question, depth, difficulty, null, r.lastAnswer(), note, reason);
+    }
+
+    /** The REPEAT remark on one line, cut to {@link InterviewRules#MAX_NOTE_CHARS}; null if blank. */
+    static String note(String raw) {
+        String note = raw == null ? "" : raw.replaceAll("\\s+", " ").strip();
+        if (note.length() > InterviewRules.MAX_NOTE_CHARS) {
+            note = note.substring(0, InterviewRules.MAX_NOTE_CHARS - 1).strip() + "…";
+        }
+        return note.isEmpty() ? null : note;
+    }
+
+    /** The note of the last REPEAT a question may get, with the warning that the next message counts (cut to fit). */
+    static String withLastTry(String note) {
+        if (note == null) {
+            return InterviewRules.LAST_TRY_NOTE;
+        }
+        int room = InterviewRules.MAX_NOTE_CHARS - InterviewRules.LAST_TRY_NOTE.length() - 1;
+        String base = note.length() > room ? note.substring(0, room - 1).strip() + "…" : note;
+        return base + " " + InterviewRules.LAST_TRY_NOTE;
     }
 
     /**

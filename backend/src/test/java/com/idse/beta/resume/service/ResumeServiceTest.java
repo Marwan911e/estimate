@@ -144,7 +144,7 @@ class ResumeServiceTest {
     @Test
     void aTechnologyOutsideTheCatalogKeepsItsNameButIsNoCatalogTechnology() {
         llm.resumeReplies.add("""
-                {"claims":[{"technology":"Django","claim":"Managed and deployed projects using Django","claimedLevel":"Junior",
+                {"claims":[{"technology":"Phoenix","claim":"Managed and deployed projects using Phoenix","claimedLevel":"Junior",
                  "questions":["What is a view?","What is a migration?"]},
                  {"technology":"docker","claim":"Docker based CI pipelines","claimedLevel":"Junior",
                  "questions":["What is an image?","What is a layer?"]}]}""");
@@ -152,7 +152,7 @@ class ResumeServiceTest {
         ReportView report = resumes.createReport(user, CV);
 
         assertThat(report.claims().get(0).technology()).isNull();
-        assertThat(report.claims().get(0).skill()).isEqualTo("Django");
+        assertThat(report.claims().get(0).skill()).isEqualTo("Phoenix");
         assertThat(report.claims().get(1).technology()).isEqualTo("Docker");
         assertThat(report.claims().get(1).skill()).isEqualTo("Docker");
     }
