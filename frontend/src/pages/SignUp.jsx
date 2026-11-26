@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useRouter } from '../router.jsx'
 import { useAuth } from '../auth.jsx'
 import { login, register } from '../api/client.js'
+import { USERNAME_RULE, cleanUsername } from '../username.js'
 import { ThemeToggle } from '../components/Layout.jsx'
 import { LogoMark } from '../components/Icons.jsx'
 import CodeRain from '../components/CodeRain.jsx'
@@ -21,6 +22,7 @@ export default function SignUp() {
   const [form, setForm] = useState({ username: '', password: '' })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [nameHint, setNameHint] = useState(null) // why characters were removed from the username
 
   useEffect(() => {
     if (account && (path === '/signup' || path === '/login')) navigate('/home')
@@ -58,6 +60,12 @@ export default function SignUp() {
   const switchTo = (m) => {
     setMode(m)
     setError(null)
+    setNameHint(null)
+  }
+  const onUsername = (e) => {
+    const { value, hint } = cleanUsername(e.target.value)
+    setForm({ ...form, username: value })
+    setNameHint(hint)
   }
   const field = (name) => ({ value: form[name], onChange: (e) => setForm({ ...form, [name]: e.target.value }) })
   const signup = mode === 'signup'
@@ -96,7 +104,23 @@ export default function SignUp() {
               <label className="label" htmlFor="su-user">
                 Username
               </label>
-              <input className="input" id="su-user" autoComplete="username" required minLength={3} maxLength={40} autoFocus {...field('username')} />
+              <input
+                className="input"
+                id="su-user"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                minLength={3}
+                maxLength={40}
+                autoFocus
+                aria-describedby="su-user-hint"
+                value={form.username}
+                onChange={onUsername}
+              />
+              <p id="su-user-hint" className={nameHint ? 'small callout callout--goal' : 'small muted'} role={nameHint ? 'status' : undefined}>
+                {nameHint ?? (signup ? `Use ${USERNAME_RULE}. Not an email address.` : 'The username you signed up with, not your email.')}
+              </p>
             </div>
             <div className="field">
               <label className="label" htmlFor="su-pass">

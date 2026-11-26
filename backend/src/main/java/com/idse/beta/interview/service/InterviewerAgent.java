@@ -18,6 +18,7 @@ import com.idse.beta.llm.LlmClient;
 import com.idse.beta.llm.LlmClient.LlmRequest;
 import com.idse.beta.llm.LlmMessage;
 import com.idse.beta.llm.LlmUnavailableException;
+import com.idse.beta.llm.RequestBudget;
 
 /**
  * Agent 1 of the dual-agent model: the interviewer of a Drill. It sees the dialogue and how to ask
@@ -118,7 +119,9 @@ class InterviewerAgent {
                     : LlmMessage.user(InterviewRules.untrusted(message.content())));
         }
 
-        // One retry with a correction when the reply breaks the flow (e.g. DONE too early, no question).
+        // One retry with a correction when the reply breaks the flow (e.g. DONE too early, no question), but only if
+        // that retry could still finish inside the time budget of this HTTP request (see RequestBudget).
+        RequestBudget budget = RequestBudget.start();
         for (int attempt = 1; ; attempt++) {
             String raw;
             try {
@@ -126,9 +129,10 @@ class InterviewerAgent {
             } catch (LlmUnavailableException e) {
                 throw new InterviewUnavailableException(e.getMessage(), e);
             }
+            boolean canRetry = attempt == 1 && budget.allowsAnother(llmClient.timeoutFor(LlmRequest.json(model, messages)));
             try {
                 Reply reply = parse(raw);
-                if (!mayRepeat && attempt == 1 && answered > 0 && reply.action() == Action.REPEAT) {
+                if (!mayRepeat && canRetry && answered > 0 && reply.action() == Action.REPEAT) {
                     throw new InvalidReplyException("REPEAT is not allowed any more, the last message counts as the answer.");
                 }
                 if (leaksPrompt(reply.question()) || (reply.reason() == Reason.CLARIFICATION && leaksPrompt(reply.note()))
@@ -147,7 +151,7 @@ class InterviewerAgent {
                 String next = nextDifficulty(answered, drill.lastDifficulty(), judged);
                 // The real model kept the Drill near the Goal whatever the answers, so the server sets the
                 // difficulty. One retry; the second time the server's difficulty is stored anyway.
-                if (attempt == 1 && normalized.action() == Action.ASK && !next.equals(normalized.difficulty())) {
+                if (canRetry && normalized.action() == Action.ASK && !next.equals(normalized.difficulty())) {
                     throw new InvalidReplyException("the last answer was " + judgement(judged)
                             + ", so question " + (answered + 1) + " must be at " + next + " difficulty. Ask a " + next
                             + " question and set \"difficulty\" to \"" + next + "\".");
@@ -158,40 +162,42 @@ class InterviewerAgent {
                 }
                 // The real model sometimes asks the same question again after a weak answer. One retry; the
                 // second time the question is accepted, so a stubborn model cannot fail the candidate's turn.
-                if (attempt == 1 && normalized.action() == Action.ASK && repeatsAskedQuestion(normalized.question(), asked)) {
+                if (canRetry && normalized.action() == Action.ASK && repeatsAskedQuestion(normalized.question(), asked)) {
                     throw new InvalidReplyException("that question was already asked. Ask about a different concept of "
                             + drill.technology() + " at " + next + " difficulty.");
                 }
                 // The real model ignored the prompt rules for these two (it repeated the question word for word
                 // after "what do you mean?", and asked no choice questions), so the server asks once more.
-                if (attempt == 1 && normalized.action() == Action.REPEAT && normalized.reason() == Reason.CLARIFICATION
+                if (canRetry && normalized.action() == Action.REPEAT && normalized.reason() == Reason.CLARIFICATION
                         && !asked.isEmpty()
                         && words(normalized.question()).equals(words(asked.get(asked.size() - 1)))) {
                     throw new InvalidReplyException("the REPEAT question has the same words as before. Ask question " + answered
                             + " again in clearer, plainer words, with one sentence of context about what you want to know. "
                             + "Do not give the answer or a hint toward it.");
                 }
-                if (attempt == 1 && normalized.options() != null && ambiguousChoice(normalized)) {
+                if (canRetry && normalized.options() != null && ambiguousChoice(normalized)) {
                     throw new InvalidReplyException("a multiple-choice question must have exactly one correct option: no "
                             + "\"which is NOT\", \"select all\", \"all of the above\", \"none of the above\" or \"which would you "
                             + "use or prefer\". Ask a crisp fact or a code-reading question (\"What does this code return?\") "
                             + "where every wrong option is actually wrong.");
                 }
                 // The candidate can only pick an option, so "and why" or "explain" cannot be answered. One retry.
-                if (attempt == 1 && normalized.options() != null && asksForExplanation(normalized.question())) {
+                if (canRetry && normalized.options() != null && asksForExplanation(normalized.question())) {
                     throw new InvalidReplyException("a multiple-choice question cannot ask \"and why\" or ask for an explanation: "
                             + "the candidate can only pick an option. Ask only what the code or situation gives, for example "
                             + "\"What does this code return?\".");
                 }
-                if (attempt == 1 && normalized.action() == Action.ASK && normalized.options() == null
+                if (canRetry && normalized.action() == Action.ASK && normalized.options() == null
                         && !formatNote(answered + 1, drill.total()).isEmpty() && !"Senior".equals(normalized.difficulty())) {
                     throw new InvalidReplyException("question " + (answered + 1) + " must be multiple choice: \"format\": "
                             + "\"choice\", 3 or 4 short options in \"options\" (exactly one correct), depth \"choose one\".");
                 }
                 return normalized;
             } catch (InvalidReplyException e) {
-                if (attempt == 2) {
-                    throw new InterviewUnavailableException("The interviewer gave an invalid reply. Please try again.", e);
+                if (!canRetry) {
+                    throw new InterviewUnavailableException(attempt == 1
+                            ? "The interviewer is taking too long. Please try again."
+                            : "The interviewer gave an invalid reply. Please try again.", e);
                 }
                 messages.add(LlmMessage.assistant(raw));
                 messages.add(LlmMessage.system("Your last reply was invalid: " + e.getMessage()

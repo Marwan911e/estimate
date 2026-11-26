@@ -49,13 +49,21 @@ public class FakeLlm implements LlmClient {
     public final Deque<String> technologyReplies = new ArrayDeque<>();
     /** Replies of the resume agent (claim extraction and verdicts), in call order. */
     public final Deque<String> resumeReplies = new ArrayDeque<>();
+    /** How long the fake model says one call may take (see LlmClient.timeoutFor); tests raise it to test the request budget. */
+    public volatile java.time.Duration timeout = java.time.Duration.ofSeconds(5);
 
     public synchronized void reset() {
         requests.clear();
         interviewerReplies.clear();
         evaluatorReplies.clear();
         resumeReplies.clear();
+        timeout = java.time.Duration.ofSeconds(5);
         technologyReplies.clear();
+    }
+
+    @Override
+    public java.time.Duration timeoutFor(LlmRequest request) {
+        return timeout;
     }
 
     /** A JSON reply of the interviewer agent. */

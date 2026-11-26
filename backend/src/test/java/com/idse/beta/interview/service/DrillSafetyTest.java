@@ -288,6 +288,25 @@ class DrillSafetyTest {
                 java.util.List.of("A", "B", "C"), ""))).isTrue();
     }
 
+    // ---------- time budget of one request ----------
+
+    @Test
+    void aRetryThatCouldNotFinishInsideTheRequestBudgetIsSkipped() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.timeout = java.time.Duration.ofSeconds(200); // one attempt could take longer than the whole budget
+        llm.interviewerReplies.add(interviewer("ASK", "")); // an invalid reply, normally retried once
+        int calls = llm.interviewerRequests().size();
+        UUID id = s.id();
+
+        assertThatThrownBy(() -> drills.answer(user, id, "The JVM runs bytecode", false))
+                .isInstanceOf(InterviewUnavailableException.class).hasMessageContaining("too long");
+
+        assertThat(llm.interviewerRequests()).hasSize(calls + 1); // no second call
+        assertThat(drills.get(user, id).answered()).isZero(); // nothing stored, the Drill is fine
+        llm.timeout = java.time.Duration.ofSeconds(5);
+        assertThat(drills.answer(user, id, "The JVM runs bytecode", false).answered()).isEqualTo(1);
+    }
+
     // ---------- input limits ----------
 
     @Test
