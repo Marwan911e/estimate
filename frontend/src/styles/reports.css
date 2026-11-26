@@ -1,0 +1,478 @@
+/* Design v3: Resume Report and Job Trial pages (prefix rp-). */
+
+.rp {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+  max-width: 1080px;
+}
+.rp--narrow {
+  max-width: 640px;
+}
+/* The questions: the Drill's column (760px), in the middle of the space next to the sidebar. */
+.rp--chat {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.rp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-3);
+  text-decoration: none;
+  cursor: pointer;
+}
+.rp-back:hover {
+  color: var(--text);
+}
+.rp-back svg {
+  transform: rotate(180deg);
+}
+
+.rp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.rp-title {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rp-title .h1 {
+  font-size: 30px;
+}
+.rp-sub {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-3);
+}
+.rp-kicker {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.rp-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font-family: 'Space Grotesk', Inter, sans-serif;
+  font-size: 30px;
+  font-weight: 600;
+}
+.rp-big {
+  font-size: 44px;
+  line-height: 1;
+}
+.rp-big.is-ok {
+  color: var(--ok-text);
+}
+.rp-big.is-goal {
+  color: var(--goal);
+}
+.rp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.rp-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.rp-footer > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Table: a list of grid rows. Each table sets its columns with --cols. */
+.rp-table {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--cols);
+  gap: 16px;
+  align-items: center;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+.rp-row--head {
+  padding: 0 0 10px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.rp-row--link:hover {
+  background: var(--surface-alt);
+}
+/* The open button covers the whole row; other buttons in the row sit above it. */
+.rp-open {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.rp-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.rp-row .btn {
+  position: relative;
+  z-index: 1;
+}
+.rp-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rp-name strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.rp-name span,
+.rp-muted {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.rp-mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.rp-mono.is-goal {
+  color: var(--goal);
+}
+.rp-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--muted-bg);
+  color: var(--text-2);
+}
+.rp-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.rp-chevron {
+  display: flex;
+  color: var(--text-3);
+}
+.rp-empty {
+  padding: 32px 0;
+  color: var(--text-3);
+}
+
+.rp-verdict {
+  font-size: 13px;
+  font-weight: 600;
+}
+.rp-verdict.is-ok {
+  color: var(--ok-text);
+}
+.rp-verdict.is-goal {
+  color: var(--goal);
+}
+
+/* Stepper: Upload, Assessment, Report. */
+.rp-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+.rp-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rp-steps li + li::before {
+  content: '';
+  width: 32px;
+  height: 1px;
+  margin-right: 2px;
+  background: var(--line-strong);
+}
+.rp-steps__badge {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+}
+.rp-steps .is-done .rp-steps__badge {
+  border-color: transparent;
+  background: var(--ok-soft);
+  color: var(--ok-text);
+}
+.rp-steps .is-active {
+  font-weight: 600;
+  color: var(--text);
+}
+.rp-steps .is-active .rp-steps__badge {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.rp-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.rp-file .rp-name {
+  flex: 1;
+}
+.rp-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+/* Upload or paste. */
+.rp-tabs {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.rp-tabs button {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.rp-tabs button[aria-pressed='true'] {
+  background: var(--muted-bg);
+  color: var(--text);
+  font-weight: 600;
+}
+.rp-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 40px 24px;
+  border: 1.5px dashed var(--dashed);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: center;
+  color: var(--text-3);
+  font-size: 13px;
+}
+.rp-drop:focus-within {
+  border-color: var(--accent-border);
+}
+.rp-drop.is-over {
+  border-style: solid;
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* Assessment: the Drill chat (drill.css) with the claim each question checks. */
+.rp-chat {
+  min-height: calc(100dvh - 240px);
+}
+.rp-chat .drl__bar {
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+}
+.rp-chat__turn {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.rp-chat__claim {
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.rp-chat__claim strong {
+  color: var(--text-2);
+  font-weight: 600;
+}
+.rp-chat .drl__composer > .btn {
+  align-self: flex-start;
+}
+
+/* Report: a details row per claim, with the question and feedback inside. */
+.rp-claim {
+  border-bottom: 1px solid var(--line);
+}
+.rp-claim > summary {
+  border-bottom: 0;
+  cursor: pointer;
+  list-style: none;
+}
+.rp-claim > summary::-webkit-details-marker {
+  display: none;
+}
+.rp-why {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 14px;
+}
+.rp-why p {
+  margin: 0;
+}
+
+.rp-bar {
+  display: flex;
+  gap: 4px;
+}
+.rp-bar span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--goal-soft-line);
+}
+.rp-bar .is-ok {
+  background: var(--ok-text);
+}
+.rp-bar .is-goal {
+  background: var(--goal);
+}
+
+/* Level: four segments, the needed level outlined in the Goal color. */
+.rp-level {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rp-level__bar {
+  display: flex;
+  gap: 4px;
+}
+.rp-level__bar span {
+  width: 22px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--chart-empty);
+}
+.rp-level__bar .is-on {
+  background: var(--accent);
+}
+.rp-level__bar .is-need {
+  box-shadow: 0 0 0 1px var(--goal);
+}
+
+.rp-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--accent-border);
+  border-radius: 12px;
+  background: var(--accent-soft);
+}
+.rp-offer .rp-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.rp-offer .rp-name {
+  flex: 1 1 240px;
+}
+.rp-offer .rp-name strong {
+  font-size: 15px;
+}
+
+@media (max-width: 720px) {
+  .rp {
+    gap: 24px;
+  }
+  .rp-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .rp-hide-sm {
+    display: none;
+  }
+  .rp-big {
+    font-size: 36px;
+  }
+  .rp-headline {
+    font-size: 24px;
+  }
+}

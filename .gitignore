@@ -1,0 +1,25 @@
+# Java / Maven
+target/
+*.jar
+*.class
+
+# React / Node
+node_modules/
+dist/
+.env
+# CI caches
+.m2/
+.npm/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Claude Code personal settings (contains API key)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Test coverage and logs
+coverage/
+*.log
