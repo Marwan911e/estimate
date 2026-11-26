@@ -1,6 +1,6 @@
 # Feature Backlog (Queue)
 
-Prioritized, top = next. Built work is in `features_history.md`; the reasons behind each story
+Prioritized, top = next. Built work is in [`feature-history.md`](feature-history.md); the reasons behind each story
 (E1-E13) are in [`brainstorming.md`](brainstorming.md).
 
 Each story is TDD-sized: write the named failing JUnit 5 test first, then the code. Controllers
@@ -18,8 +18,9 @@ cannot drain the AI budget, lose a result or get stuck. **All MVP stories are bu
 - [ ] Store the technology queue of a New Drill on the server (E15).
 - [ ] Job Trial backend, Training Plan (screens show mock data).
 - [ ] Raise the nginx `proxy_read_timeout` above the longest model wait (E17, TDR-008).
-- [ ] Pass `LLM_INTERVIEWER_MODEL`, `LLM_EVALUATOR_MODEL`, `LLM_TIMEOUT_SECONDS`, `MODEL_CALLS_PER_MINUTE` through `docker-compose.yml` (E18).
-- [ ] Enforce the choice-answer Mid-level cap in `EvaluationValidator` (E16, PDR-006).
+- [x] Pass `LLM_INTERVIEWER_MODEL`, `LLM_EVALUATOR_MODEL`, `LLM_TIMEOUT_SECONDS`, `MODEL_CALLS_PER_MINUTE` through `docker-compose.yml` (E18).
+- [x] Enforce the choice-answer Mid-level cap in `EvaluationValidator` (E16, PDR-006).
+- [ ] Team decision on an Author entry point for assessments and rubrics (PDR-009, Proposed).
 - [ ] Page tests for Drill and Result (TDR-009: only the app shell and API client are tested).
 - [ ] Resume Report follow-ups: untick claims or hide contact details before sending (not wanted for now), OCR for scanned CVs, CV-based Drill suggestions on the Skill Card.
 - [ ] Evaluation queue that survives restarts; server push instead of polling.

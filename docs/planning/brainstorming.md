@@ -3,7 +3,7 @@
 Date: 2026-11-25. No code was changed for this step; E1 and E2 were fixed afterwards, test-first.
 
 **Sources.** Persona and pain points are taken from
-[PDR-003](decisions/product/PDR-003-goal-and-drills.md); the raw Day 1 Design Thinking notes are
+[PDR-003](../decisions/product/PDR-003-goal-and-drills.md); the raw Day 1 Design Thinking notes are
 not in the repository. Edge cases come from reading the code on this date. They have **not** been
 reproduced with tests yet: each backlog story starts with that failing test.
 
@@ -40,9 +40,9 @@ Severity: **High** = money, data or a blocked user; **Medium** = wrong behaviour
 | E13 | Two domain models in one database; the slide model is never used at runtime, its transcript table can be updated | S1 and the Drill work were built in parallel | Medium | S21 |
 | E14 | *(2026-11-26)* In a classroom demo on one network, the GitHub pop-up stops working after 60 look-ups in an hour | the browser calls GitHub without a token; the limit is per IP address (TDR-007) | Medium | Post-MVP: GitHub on the backend |
 | E15 | *(2026-11-26)* The other technologies of a New Drill are lost when the tab closes or the user switches device | the queue is in `sessionStorage` (PDR-005) | Low | Post-MVP: queue on the server |
-| E16 | *(2026-11-26)* A candidate guesses the choice questions | 3-4 options, 25-33 % chance each | Low | partly handled: the evaluator prompt caps choice-only evidence at Mid-level, the validator does not check it (PDR-006) |
+| E16 | *(2026-11-26)* A candidate guesses the choice questions | 3-4 options, 25-33 % chance each | Low | **Fixed** 2026-11-26: `EvaluationValidator` rejects a level above Mid-level without a strength from a written answer (PDR-006) |
 | E17 | *(2026-11-26)* In Docker a slow turn shows an error (504) although the backend saves it a moment later | nginx waits 120 s; one model call may take 90 s and can be retried (TDR-008) | Medium | Post-MVP: raise the nginx timeout |
-| E18 | *(2026-11-26)* `LLM_INTERVIEWER_MODEL`, `LLM_EVALUATOR_MODEL`, `LLM_TIMEOUT_SECONDS`, `MODEL_CALLS_PER_MINUTE` set in `.env` are ignored in Docker | `docker-compose.yml` passes only `LLM_MODEL` (TDR-008) | Low | Post-MVP: pass them in Compose |
+| E18 | *(2026-11-26)* `LLM_INTERVIEWER_MODEL`, `LLM_EVALUATOR_MODEL`, `LLM_TIMEOUT_SECONDS`, `MODEL_CALLS_PER_MINUTE` set in `.env` are ignored in Docker | `docker-compose.yml` passes only `LLM_MODEL` (TDR-008) | Low | **Fixed** 2026-11-26: passed through in `docker-compose.yml`, each falling back to `LLM_MODEL` or its default |
 
 ## Handled already
 
@@ -58,9 +58,9 @@ Severity: **High** = money, data or a blocked user; **Medium** = wrong behaviour
 ## Open questions for the team
 
 1. ~~How many Drills per day? (S12)~~ 10 per user per UTC day (built). Spare turns stay at 6 (developer decision, 2026-11-25); revisit after user tests.
-2. ~~Which domain model do we keep?~~ Option C of [TDR-006](decisions/technical/TDR-006-domain-model.md) (built).
+2. ~~Which domain model do we keep?~~ Option C of [TDR-006](../decisions/technical/TDR-006-domain-model.md) (built).
 3. Who reviews the AI-written draft rubrics, and which technologies first? (S20; drafts exist for every catalog technology, including Product Manager and AI tools.)
 4. The course slide names Claude Haiku and Sonnet; we run Qwen2.5 for both agents. The models are
    configurable (`LLM_INTERVIEWER_MODEL`, `LLM_EVALUATOR_MODEL`). Is Qwen enough for the demo?
-5. *(2026-11-26)* Keep the Drill at a fixed 10 questions, or show the length choice again? ([PDR-005](decisions/product/PDR-005-design-v3.md))
-6. *(2026-11-26)* Is a Mid-level cap for correct choice answers right? ([PDR-006](decisions/product/PDR-006-choice-questions.md))
+5. *(2026-11-26)* Keep the Drill at a fixed 10 questions, or show the length choice again? ([PDR-005](../decisions/product/PDR-005-design-v3.md))
+6. *(2026-11-26)* Is a Mid-level cap for correct choice answers right? ([PDR-006](../decisions/product/PDR-006-choice-questions.md))

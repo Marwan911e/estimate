@@ -11,7 +11,7 @@ Log of key prompts and resulting decisions, for the Friday defense. Prompts are 
 ## 2026-11-24 – Backlog + architecture from course slides
 - **Prompt (summary):** Asked the AI to determine the required work from photos of the course slides (ER model, JPA entity table, dual-agent security model, Steps 1-3, Qwen mini-app task) and carry it out.
 - **Decision / outcome:** Adopted the 5-entity ER model and dual-agent split (Interviewer never sees rubric; Evaluator gets transcript + rubric, outputs JSON). MVP backlog S1-S9 ordered entities → session → turn limit → agents → result → frontend. Qwen prototype in `qwen-app/` stays as reference; not part of the Spring backend.
-- **Files touched:** docs/feature-backlog.md, docs/architecture.md, docs/ai_logs/architecture_handover.md
+- **Files touched:** docs/feature-backlog.md, docs/architecture.md, docs/ai_logs/architecture_handover.md (now docs/planning/feature-backlog.md and docs/process/ai-prompt-log.md)
 
 ## 2026-11-24 – S1 domain entities
 - **Prompt (summary):** Approved starting S1 after the backlog sync.
@@ -32,3 +32,13 @@ Log of key prompts and resulting decisions, for the Friday defense. Prompts are 
 - **Prompt (summary):** Raised that 6 questions felt too few and asked to let the user choose between 8 and 12 (original prompt in Persian). Clarified: number of questions; options 8, 10, 12.
 - **Decision / outcome:** Optional `questionCount` on session start, validated on the server, default 8. No schema change (`question_count` existed). Spare turns stay at 6. Noted the conflict with the persona's "sessions too long" for team review.
 - **Files touched:** interview backend and tests, Goal and SignUp pages, API client and test, docs/*
+
+## 2026-11-26 – Peer audit, then fixing its findings
+- **Prompt (summary):** Ran a structured peer-audit prompt against the repo (Docker, dual-agent isolation, live prompt injection, tests, docs), then asked to pull the latest remote changes and fix the findings without further questions.
+- **Decision / outcome:** The AI proposed fixing only the code defects and recording the Author entry point as a Proposed PDR instead of building it, because CLAUDE.md requires a decision gate for significant features; the developer chose that scope. The staircase now trusts the server's own judgement (correct option stored server-side; grader-directed text and forced answers are weak) over the model's label; the E16 cap moved from the prompt into `EvaluationValidator`. Rejected: retrying the model when it leaves out `correct` (more model calls; a choice pick cannot carry injected text, so the model's label stays as the fallback). Another Claude session was fixing security findings in the same working tree at the same time, so this work went into a separate worktree, and shared files were edited only after that session confirmed it was done with them.
+- **Files touched:** interview (InterviewerAgent, InterviewRules, InterviewService, TranscriptEntryEntity, V13), evaluation (EvaluationValidator), drill-interviewer prompt, tests, docker-compose.yml, frontend eslint.config.js, docs/*
+
+## 2026-11-26 – "Not sure? Pick for me" on New Drill
+- **Prompt (summary):** The developer did not know which DevOps tools to pick and asked whether choosing manually is needed; chose a "not sure" option that skips straight to the Drill.
+- **Decision / outcome:** The AI pointed out that a mixed multi-technology Drill would change the rubric, evaluator and Skill Card; the developer chose the auto-queue variant instead (PDR-010): a role×level starter set of three technologies, the first Drill starts immediately and the rest are queued. Frontend only.
+- **Files touched:** frontend constants/starterSets.js (+ test), pages/Goal.jsx, styles/drill.css, docs/*

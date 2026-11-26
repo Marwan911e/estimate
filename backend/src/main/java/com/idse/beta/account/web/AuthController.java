@@ -1,7 +1,9 @@
 package com.idse.beta.account.web;
 
+import java.time.Clock;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -26,6 +28,8 @@ import com.idse.beta.account.service.AccountService.AccountView;
 import com.idse.beta.account.service.LoginThrottle;
 import com.idse.beta.account.service.TooManyLoginAttemptsException;
 import com.idse.beta.config.AuthenticatedUser;
+import com.idse.beta.config.ModelCallLimiter;
+import com.idse.beta.config.RateLimitExceededException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -51,13 +55,18 @@ public class AuthController {
     private final AuthenticationManager authentication;
     private final SecurityContextRepository contexts;
     private final LoginThrottle throttle;
+    private final ModelCallLimiter registrations;
 
     public AuthController(AccountService accounts, AuthenticationManager authentication, SecurityContextRepository contexts,
-            LoginThrottle throttle) {
+            LoginThrottle throttle, Clock clock,
+            @Value("${limits.registrations-per-minute:20}") int registrationsPerMinute) {
         this.accounts = accounts;
         this.authentication = authentication;
         this.contexts = contexts;
         this.throttle = throttle;
+        // Sign-ups per client address per minute. The username check tells whether a name exists, so a script
+        // must not be able to try names without limit. A campus network shares one address, so the default is generous.
+        this.registrations = new ModelCallLimiter(clock, registrationsPerMinute);
     }
 
     /** Sets the XSRF-TOKEN cookie, so the app can send its first POST. */
@@ -70,6 +79,7 @@ public class AuthController {
     @PostMapping("/api/auth/register")
     @ResponseStatus(HttpStatus.CREATED)
     public AccountView register(@RequestBody RegisterRequest body, HttpServletRequest req, HttpServletResponse res) {
+        registrations.checkKey(req.getRemoteAddr());
         accounts.register(body.username(), body.password(), body.github());
         return logIn(body.username(), body.password(), req, res);
     }
@@ -136,6 +146,12 @@ public class AuthController {
     @ExceptionHandler(AccountException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String, String> badRequest(AccountException e) {
+        return Map.of("error", e.getMessage());
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+    public Map<String, String> tooManyRequests(RateLimitExceededException e) {
         return Map.of("error", e.getMessage());
     }
 

@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### 2026-11-26
+- Security review fixes: the login throttle and the share view limit count the real client address (nginx forwards `X-Forwarded-For`, trusted from private addresses only); sign-up is limited to 20 per minute per address; nginx sends a Content-Security-Policy and other browser security headers; the theme script moved out of `index.html`; the backend container runs as a non-root user; Compose requires `DB_PASSWORD`; `COOKIE_SECURE` sets the Secure flag on session and CSRF cookies; Spring Boot 3.4.4 to 3.5.16.
+- Reorganized `docs/`: backlog, brainstorming and feature history moved to `docs/planning/` (`features_history.md` is now `feature-history.md`), the AI prompt log moved to `docs/process/ai-prompt-log.md`, and `docs/README.md` indexes the folder.
+- Removed `qwen-app/` (course hands-on task 1 mini-app, unused by the app) and its `/api/drill` dev proxy rule.
+- Folder cleanup: level names moved from `data/mock.js` to `src/constants/levels.js` (real screens no longer import mock data); removed empty `hooks/` and `assets/`; replaced the Vite template `frontend/README.md`; `.gitignore` covers `coverage/` and `*.log`.
 - Design v3 (PDR-005, proposed): landing page with a logo sphere, separate sign-up and log-in screens, sidebar / tab bar shell, Home with the three assessment types, History, step-by-step New Drill with several technologies (one Drill each, 10 questions), redesigned Result.
 - Product Manager role and an AI tools group for every role, each technology with a draft rubric.
 - GitHub base assessment pop-up after sign-up, read from the browser (TDR-007, proposed).
