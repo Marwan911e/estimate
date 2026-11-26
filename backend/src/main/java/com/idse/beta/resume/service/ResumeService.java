@@ -24,6 +24,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.idse.beta.account.service.AccountDeletedEvent;
 import com.idse.beta.account.service.Goal;
 import com.idse.beta.config.ModelCallLimiter;
+import com.idse.beta.interview.service.TopicCatalog;
 import com.idse.beta.resume.repository.ResumeClaimEntity;
 import com.idse.beta.resume.repository.ResumeClaimEntity.Verdict;
 import com.idse.beta.resume.repository.ResumeQuestionEntity;
@@ -60,8 +61,12 @@ public class ResumeService {
     public record QuestionView(UUID id, int number, String text, String answer) {
     }
 
-    /** One claim. {@code verdict}, {@code assessedLevel}, {@code feedback} and {@code cited} are null until evaluated. */
-    public record ClaimView(UUID id, int number, String technology, String label, String claimedLevel,
+    /**
+     * One claim. {@code technology} is a catalog name or null; {@code skill} is the name to show, which may be
+     * a technology outside the catalog (null on reports from before it was stored). {@code verdict},
+     * {@code assessedLevel}, {@code feedback} and {@code cited} are null until evaluated.
+     */
+    public record ClaimView(UUID id, int number, String technology, String skill, String label, String claimedLevel,
             List<QuestionView> questions, String verdict, String assessedLevel, String feedback, List<Integer> cited) {
     }
 
@@ -202,11 +207,12 @@ public class ResumeService {
                 continue;
             }
             for (ResumeClaimEntity claim : report.getClaims()) {
-                if (claim.getVerdict() == Verdict.HOLDS_UP && claim.getTechnology() != null && !claim.getTechnology().isBlank()) {
+                String technology = TopicCatalog.resolve(claim.getTechnology()).orElse(null); // catalog technologies only
+                if (claim.getVerdict() == Verdict.HOLDS_UP && technology != null) {
                     String level = Goal.rank(claim.getAssessedLevel()) > Goal.rank(ResumeRules.SKILL_CARD_LEVEL_CAP)
                             ? ResumeRules.SKILL_CARD_LEVEL_CAP : claim.getAssessedLevel();
-                    VerifiedSkill skill = new VerifiedSkill(claim.getTechnology(), level, "low", report.getId(), report.getCompletedAt());
-                    byTechnology.putIfAbsent(claim.getTechnology(), skill); // reports are newest first: the newest wins
+                    VerifiedSkill skill = new VerifiedSkill(technology, level, "low", report.getId(), report.getCompletedAt());
+                    byTechnology.putIfAbsent(technology, skill); // reports are newest first: the newest wins
                 }
             }
         }
@@ -252,7 +258,8 @@ public class ResumeService {
     }
 
     private ReportView view(ResumeReportEntity r) {
-        List<ClaimView> claims = r.getClaims().stream().map(c -> new ClaimView(c.getId(), c.getSeq(), c.getTechnology(), c.getLabel(),
+        List<ClaimView> claims = r.getClaims().stream().map(c -> new ClaimView(c.getId(), c.getSeq(),
+                TopicCatalog.resolve(c.getTechnology()).orElse(null), c.getTechnology(), c.getLabel(),
                 c.getClaimedLevel(),
                 c.getQuestions().stream().map(q -> new QuestionView(q.getId(), q.getSeq(), q.getQuestionText(), q.getAnswer())).toList(),
                 c.getVerdict() == null ? null : c.getVerdict().name(), c.getAssessedLevel(), c.getFeedback(), cited(c))).toList();

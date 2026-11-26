@@ -57,7 +57,7 @@ class ResumeServiceTest {
     }
 
     private UUID newUser() {
-        UUID id = accounts.register("u" + UUID.randomUUID().toString().substring(0, 8), "password123", null).id();
+        UUID id = accounts.register("u" + UUID.randomUUID().toString().substring(0, 8), "Password123!", null).id();
         accounts.setGoal(id, "DevOps", "Mid-level");
         return id;
     }
@@ -139,6 +139,22 @@ class ResumeServiceTest {
 
         assertThatThrownBy(() -> resumes.createReport(user, CV)).isInstanceOf(ResumeUnavailableException.class);
         assertThat(resumes.list(user)).isEmpty();
+    }
+
+    @Test
+    void aTechnologyOutsideTheCatalogKeepsItsNameButIsNoCatalogTechnology() {
+        llm.resumeReplies.add("""
+                {"claims":[{"technology":"Django","claim":"Managed and deployed projects using Django","claimedLevel":"Junior",
+                 "questions":["What is a view?","What is a migration?"]},
+                 {"technology":"docker","claim":"Docker based CI pipelines","claimedLevel":"Junior",
+                 "questions":["What is an image?","What is a layer?"]}]}""");
+
+        ReportView report = resumes.createReport(user, CV);
+
+        assertThat(report.claims().get(0).technology()).isNull();
+        assertThat(report.claims().get(0).skill()).isEqualTo("Django");
+        assertThat(report.claims().get(1).technology()).isEqualTo("Docker");
+        assertThat(report.claims().get(1).skill()).isEqualTo("Docker");
     }
 
     @Test
@@ -269,10 +285,10 @@ class ResumeServiceTest {
     @Test
     void deletingTheAccountRemovesTheReportsWithTheCvText() {
         String name = "gone" + UUID.randomUUID().toString().substring(0, 6);
-        UUID leaving = accounts.register(name, "password123", null).id();
+        UUID leaving = accounts.register(name, "Password123!", null).id();
         ReportView report = resumes.createReport(leaving, CV);
 
-        accounts.deleteAccount(leaving, "password123");
+        accounts.deleteAccount(leaving, "Password123!");
 
         assertThat(reportRepository.findById(report.id())).isEmpty();
         assertThat(reportRepository.findByOwnerIdOrderByCreatedAtDesc(leaving.toString())).isEmpty();

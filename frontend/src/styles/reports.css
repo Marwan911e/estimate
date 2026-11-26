@@ -329,6 +329,43 @@
 .rp-drop:focus-within {
   border-color: var(--accent-border);
 }
+.rp-drop.is-over {
+  border-style: solid;
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* Assessment: the Drill chat (drill.css) with the claim each question checks. */
+.rp-chat {
+  min-height: calc(100dvh - 240px);
+}
+.rp-chat .drl__bar {
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+}
+.rp-chat__turn {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.rp-chat__claim {
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.rp-chat__claim strong {
+  color: var(--text-2);
+  font-weight: 600;
+}
+.rp-chat .drl__composer > .btn {
+  align-self: flex-start;
+}
 
 /* Report: a details row per claim, with the question and feedback inside. */
 .rp-claim {

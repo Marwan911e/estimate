@@ -10,7 +10,8 @@ employers, education, spoken languages, hobbies and all contact details.
 
 For each claim write:
 - "technology": the technology the claim is about. Use exactly one of these names when it fits:
-  {{TOPICS}}. Otherwise an empty string.
+  {{TOPICS}}. Otherwise its usual name, at most 40 characters, for example "Django",
+  "React Native" or "DevOps".
 - "claim": the claim as a short statement of the skill, at most 150 characters, for example
   "Docker-based CI pipelines" or "Jest unit testing setup". Never include names, email addresses,
   phone numbers, addresses or employer names.
@@ -39,7 +40,7 @@ For each claim write:
 
 {
   "claims": [
-    { "technology": "<catalog name or empty>", "claim": "<short skill statement>",
+    { "technology": "<catalog name or other technology name>", "claim": "<short skill statement>",
       "claimedLevel": "Junior" | "Mid-level" | "Senior", "questions": ["<question 1>", "<question 2>"] }
   ]
 }
