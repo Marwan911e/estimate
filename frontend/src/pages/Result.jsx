@@ -60,7 +60,8 @@ export default function Result() {
     ;(sessionId ? getDrill(sessionId) : currentDrill())
       .then((d) => {
         if (stopped.current) return
-        if (!d || d.status !== 'FINISHED') {
+        // Starting a new Drill closes the earlier ones, finished or not; History only links Drills that have a result.
+        if (!d || (d.status !== 'FINISHED' && !(sessionId && d.status === 'CLOSED'))) {
           navigate(d ? '/drill' : '/home')
           return
         }
