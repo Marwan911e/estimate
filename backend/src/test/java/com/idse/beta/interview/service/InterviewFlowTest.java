@@ -8,6 +8,8 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -267,6 +269,84 @@ class InterviewFlowTest {
         assertThat(s.answered()).isEqualTo(1);
         assertThat(s.questionNumber()).isEqualTo(2);
         assertThat(llm.interviewerRequests().get(before).messages().get(0).content()).contains("counts as the answer");
+    }
+
+    // ---------- multiple-choice questions ----------
+
+    private static final String CHOICE = """
+            {"action":"ASK","question":"Which keyword prevents a field from being reassigned?","format":"choice",
+             "options":["final","static","volatile","transient"],"depth":"choose one","difficulty":"Junior"}""";
+
+    @Test
+    void aChoiceQuestionIsStoredAndShownWithItsOptions() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(CHOICE);
+
+        s = drills.answer(user, s.id(), "Answer 1", false);
+
+        var question = s.messages().get(2);
+        assertThat(question.options()).containsExactly("final", "static", "volatile", "transient");
+        assertThat(question.depth()).isEqualTo("choose one");
+        assertThat(s.messages().get(0).options()).isNull(); // written questions have no options
+        assertThat(drills.get(user, s.id()).messages().get(2).options()).isEqualTo(question.options()); // read back from the ledger
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "[\"final\",\"static\"]",
+        "[\"final\",\"static\",\"FINAL\"]",
+        "[\"final\",\"static\",\" \"]",
+        "[\"final\",\"static\",\"volatile\",\"transient\",\"native\"]",
+        "[\"final\",\"static\",\"Which keyword prevents a field from being reassigned?\"]",
+        "[\"final\",\"static\",\"x121\"]" })
+    void unusableOptionsTurnTheQuestionIntoAWrittenOne(String options) {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(CHOICE.replaceFirst("\\[.*?]", options.replace("x121", "x".repeat(121))));
+
+        s = drills.answer(user, s.id(), "Answer 1", false);
+
+        var question = s.messages().get(2);
+        assertThat(question.content()).isEqualTo("Which keyword prevents a field from being reassigned?");
+        assertThat(question.options()).isNull();
+        assertThat(question.depth()).isEqualTo("a short explanation");
+    }
+
+    @Test
+    void aChoiceQuestionOnlyAcceptsOneOfItsOptionsOrAPass() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(CHOICE);
+        UUID id = drills.answer(user, s.id(), "Answer 1", false).id();
+        int calls = llm.interviewerRequests().size();
+
+        assertThatThrownBy(() -> drills.answer(user, id, "const", false)).isInstanceOf(InvalidInterviewException.class)
+                .hasMessageContaining("Choose one of the options");
+        assertThat(llm.interviewerRequests()).hasSize(calls);
+
+        s = drills.answer(user, id, "  final ", false);
+        assertThat(s.answered()).isEqualTo(2);
+        assertThat(s.messages().get(3).content()).isEqualTo("final");
+
+        llm.interviewerReplies.add(CHOICE.replace("Which keyword prevents a field from being reassigned?", "Which collection keeps keys sorted?"));
+        s = drills.answer(user, id, "Answer 3", false);
+        assertThat(s.messages().get(s.messages().size() - 1).options()).isNotNull();
+        assertThat(drills.answer(user, id, null, true).answered()).isEqualTo(4); // a Pass is always allowed
+    }
+
+    @Test
+    void theEvaluatorSeesTheOptionsAndTheChosenOption() throws Exception {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(CHOICE);
+        s = drills.answer(user, s.id(), "Answer 1", false);
+        s = drills.answer(user, s.id(), "volatile", false);
+        for (int i = 3; i <= InterviewRules.DEFAULT_QUESTIONS; i++) {
+            s = drills.answer(user, s.id(), "Answer " + i, false);
+        }
+
+        awaitEvaluation(s.id());
+        String transcript = llm.evaluatorRequests().get(0).messages().get(1).content();
+        assertThat(transcript).contains("\"options\":[\"final\",\"static\",\"volatile\",\"transient\"]");
+        assertThat(transcript).contains("\"answer\":\"volatile\"").contains("\"depth\":\"choose one\"");
+        assertThat(llm.evaluatorRequests().get(0).messages().get(0).content()).contains("recognition only");
     }
 
     private SessionView finishDrill(String technology, boolean passAll) {

@@ -127,7 +127,7 @@ public class InterviewService {
         // Only one open Drill per user: the previous one is closed once the new one really exists.
         sessions.findByOwnerIdAndStatusInOrderByCreatedAtDesc(userId.toString(), List.of(Status.ACTIVE, Status.FINISHED))
                 .stream().filter(other -> !other.getId().equals(session.getId())).forEach(other -> other.close(now()));
-        append(session, 1, Kind.QUESTION, 1, first.question(), first.depth(), first.difficulty());
+        append(session, 1, Kind.QUESTION, 1, first.question(), first.depth(), first.difficulty(), first.options());
         session.endTurn();
         return view(session);
     }
@@ -147,7 +147,7 @@ public class InterviewService {
 
     /** What the first transaction of a turn hands to the model call (or the finished Drill, when no call is needed). */
     private record Turn(SessionView done, UUID token, Drill drill, List<InterviewMessage> conversation, boolean mayRepeat,
-            int open, int seq, boolean last, String openDepth, String openDifficulty) {
+            int open, int seq, boolean last, String openDepth, String openDifficulty, List<String> openOptions) {
     }
 
     /** Answers (or passes) the open question and returns the Drill with the next question. */
@@ -180,17 +180,20 @@ public class InterviewService {
         int seq = state.nextSeq();
         boolean last = open == session.getQuestionCount();
         TranscriptEntryEntity openQuestion = state.openQuestion();
+        if (!pass) {
+            InterviewRules.checkChoice(content, openQuestion.getOptions());
+        }
 
         if (pass && last) {
             // No model call is needed: the Drill ends here.
-            append(session, seq, Kind.PASS, open, content, null, null);
-            return new Turn(finish(session), token, null, null, false, open, seq, true, null, null);
+            append(session, seq, Kind.PASS, open, content, null, null, null);
+            return new Turn(finish(session), token, null, null, false, open, seq, true, null, null, null);
         }
         List<InterviewMessage> conversation = new ArrayList<>(state.conversation());
         conversation.add(InterviewMessage.answer(content));
         session.beginTurn(token, now());
         return new Turn(null, token, drill(session, List.of(), openQuestion.getDifficulty()), conversation, state.mayRepeat(), open, seq, last,
-                openQuestion.getDepth(), openQuestion.getDifficulty());
+                openQuestion.getDepth(), openQuestion.getDifficulty(), openQuestion.getOptions());
     }
 
     private void releaseTurn(UUID sessionId, UUID token) {
@@ -205,16 +208,18 @@ public class InterviewService {
         }
         session.endTurn();
         if (reply.action() == Action.REPEAT) {
-            // Not an answer: kept in the ledger, but it does not count. Same question, same depth.
-            append(session, turn.seq(), Kind.NOT_COUNTED, turn.open(), content, null, null);
-            append(session, turn.seq() + 1, Kind.REPEAT, turn.open(), reply.question(), turn.openDepth(), turn.openDifficulty());
+            // Not an answer: kept in the ledger, but it does not count. Same question, same depth and options.
+            append(session, turn.seq(), Kind.NOT_COUNTED, turn.open(), content, null, null, null);
+            append(session, turn.seq() + 1, Kind.REPEAT, turn.open(), reply.question(), turn.openDepth(), turn.openDifficulty(),
+                    turn.openOptions());
             return view(session);
         }
-        append(session, turn.seq(), pass ? Kind.PASS : Kind.ANSWER, turn.open(), content, null, null);
+        append(session, turn.seq(), pass ? Kind.PASS : Kind.ANSWER, turn.open(), content, null, null, null);
         if (turn.last()) {
             return finish(session);
         }
-        append(session, turn.seq() + 1, Kind.QUESTION, turn.open() + 1, reply.question(), reply.depth(), reply.difficulty());
+        append(session, turn.seq() + 1, Kind.QUESTION, turn.open() + 1, reply.question(), reply.depth(), reply.difficulty(),
+                reply.options());
         return view(session);
     }
 
@@ -233,7 +238,7 @@ public class InterviewService {
             throw new InvalidInterviewException(
                     "You cannot go back any more in this Drill. Answer the question or press Pass.");
         }
-        append(session, state.nextSeq(), Kind.BACK, state.answered(), "", null, null);
+        append(session, state.nextSeq(), Kind.BACK, state.answered(), "", null, null, null);
         return view(session);
     }
 
@@ -298,8 +303,9 @@ public class InterviewService {
     }
 
     private void append(InterviewSessionEntity session, int seq, Kind kind, int questionNumber, String content, String depth,
-            String difficulty) {
-        transcript.save(new TranscriptEntryEntity(session.getId(), seq, kind, questionNumber, content, depth, difficulty, now()));
+            String difficulty, List<String> options) {
+        transcript.save(new TranscriptEntryEntity(session.getId(), seq, kind, questionNumber, content, depth, difficulty, options,
+                now()));
     }
 
     private SessionView view(InterviewSessionEntity session) {

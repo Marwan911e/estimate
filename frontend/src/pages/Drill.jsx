@@ -17,8 +17,8 @@ function readQueue() {
 }
 
 // A Drill (PDR-003) as a chat: questions on the left, answers on the right. The Drill lives on the server,
-// so a reload continues where it was. A question with `options` is multiple choice; the backend sends
-// written questions only today, so the option buttons show up once it sends options.
+// so a reload continues where it was. A question with `options` is multiple choice: the answer is the text
+// of the option picked, and the written composer is hidden (Pass and Previous stay available).
 export default function Drill() {
   const { navigate } = useRouter()
   const [drill, setDrill] = useState(null)
@@ -224,7 +224,11 @@ export default function Drill() {
             </button>
           </form>
         )}
-        <p className="small drl__hint">Enter sends, Shift+Enter adds a line. Spelling does not count.</p>
+        <p className="small drl__hint">
+          {options.length > 0
+            ? 'Pick one option above, or press Not familiar with this.'
+            : 'Enter sends, Shift+Enter adds a line. Spelling does not count.'}
+        </p>
       </div>
     </div>
   )
@@ -242,7 +246,7 @@ function Question({ m, chosen, open, onPick }) {
         </span>
         <p className="drl__text">{m.content}</p>
         {options.length > 0 ? (
-          <div className="drl__choices">
+          <div className="drl__choices" role="group" aria-label="Options">
             {options.map((o, i) => (
               <button
                 key={o}
@@ -259,6 +263,7 @@ function Question({ m, chosen, open, onPick }) {
         ) : (
           m.depth && <span className="drl__depth">Expected depth: {m.depth}</span>
         )}
+        {options.length > 0 && <span className="drl__depth">Choose one answer</span>}
       </div>
     </div>
   )

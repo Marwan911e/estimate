@@ -18,7 +18,7 @@ class EvaluationValidatorTest {
     private static InterviewFinishedEvent drill(boolean... passed) {
         var answers = new ArrayList<AnsweredQuestion>();
         for (int i = 0; i < passed.length; i++) {
-            answers.add(new AnsweredQuestion(i + 1, "Q" + (i + 1), "one sentence", "Junior", passed[i] ? "(passed)" : "A", passed[i]));
+            answers.add(new AnsweredQuestion(i + 1, "Q" + (i + 1), "one sentence", "Junior", passed[i] ? "(passed)" : "A", passed[i], null));
         }
         return new InterviewFinishedEvent(UUID.randomUUID(), "owner", "Java", "Backend", "Mid-level", passed.length, answers);
     }

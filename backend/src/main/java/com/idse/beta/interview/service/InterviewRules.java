@@ -30,7 +30,13 @@ public final class InterviewRules {
     static final int MAX_QUESTION_CHARS = 4000;
 
     /** How detailed an answer should be; shown with every question. */
-    public static final List<String> DEPTHS = List.of("one sentence", "a short explanation", "explain with an example");
+    public static final List<String> DEPTHS = List.of("one sentence", "a short explanation", "explain with an example", "choose one");
+    /** The depth of a multiple-choice question. */
+    static final String CHOICE_DEPTH = "choose one";
+    /** A choice question has 3 or 4 options of at most this many characters (the prompt asks for fewer than 80). */
+    static final int MIN_OPTIONS = 3;
+    static final int MAX_OPTIONS = 4;
+    static final int MAX_OPTION_CHARS = 120;
     public static final List<String> DIFFICULTIES = List.of("Junior", "Mid-level", "Senior");
 
     /**
@@ -83,5 +89,12 @@ public final class InterviewRules {
             throw new InvalidInterviewException("Answers can be at most " + MAX_ANSWER_CHARS + " characters.");
         }
         return answer;
+    }
+
+    /** The answer to a choice question must be one of its options; a Pass is always allowed. */
+    static void checkChoice(String answer, List<String> options) {
+        if (options != null && !options.contains(answer)) {
+            throw new InvalidInterviewException("Choose one of the options, or press Pass.");
+        }
     }
 }

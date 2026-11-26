@@ -31,8 +31,11 @@ class InterviewerAgent {
         DONE
     }
 
-    /** The interviewer's decision. For ASK and REPEAT, the question with its depth and difficulty. */
-    record Reply(Action action, String question, String depth, String difficulty) {
+    /**
+     * The interviewer's decision. For ASK and REPEAT, the question with its depth and difficulty, and for a
+     * multiple-choice question its options (null for a written question).
+     */
+    record Reply(Action action, String question, String depth, String difficulty, List<String> options) {
     }
 
     private static final String KICKOFF = "Hello, I am ready to start the Drill.";
@@ -81,7 +84,8 @@ class InterviewerAgent {
                 if (!mayRepeat && attempt == 1 && answered > 0 && reply.action() == Action.REPEAT) {
                     throw new InvalidReplyException("REPEAT is not allowed any more, the last message counts as the answer.");
                 }
-                if (leaksPrompt(reply.question())) {
+                if (leaksPrompt(reply.question())
+                        || (reply.options() != null && reply.options().stream().anyMatch(InterviewerAgent::leaksPrompt))) {
                     throw new InvalidReplyException("the question repeats your instructions. Ask a normal question about "
                             + drill.technology() + ".");
                 }
@@ -150,12 +154,39 @@ class InterviewerAgent {
             } catch (IllegalArgumentException e) {
                 action = Action.ASK;
             }
+            List<String> options = null;
+            if ("choice".equals(node.path("format").asText()) && node.path("options").isArray()) {
+                options = new ArrayList<>();
+                for (JsonNode option : node.path("options")) {
+                    options.add(option.isTextual() ? option.asText() : "");
+                }
+            }
             return new Reply(action, node.path("question").asText(""), node.path("depth").asText(""),
-                    node.path("difficulty").asText(""));
+                    node.path("difficulty").asText(""), options);
         } catch (IOException e) {
             // Not JSON: use the text as the question rather than failing the candidate's turn.
-            return new Reply(Action.ASK, raw.strip(), "", "");
+            return new Reply(Action.ASK, raw.strip(), "", "", null);
         }
+    }
+
+    /**
+     * The options of a choice question, or null if they are not usable: 3 or 4 distinct, non-blank options of
+     * at most {@link InterviewRules#MAX_OPTION_CHARS} characters, none equal to the question. The model is not
+     * trusted to follow the prompt, so an unusable choice question becomes a written one.
+     */
+    static List<String> validOptions(List<String> raw, String question) {
+        if (raw == null || raw.size() < InterviewRules.MIN_OPTIONS || raw.size() > InterviewRules.MAX_OPTIONS) {
+            return null;
+        }
+        List<String> options = raw.stream().map(String::strip).toList();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String option : options) {
+            if (option.isEmpty() || option.length() > InterviewRules.MAX_OPTION_CHARS
+                    || option.equalsIgnoreCase(question) || !seen.add(option.toLowerCase())) {
+                return null;
+            }
+        }
+        return options;
     }
 
     /** The server owns the flow: the model's action is only accepted where it makes sense. */
@@ -172,7 +203,7 @@ class InterviewerAgent {
                 throw new InvalidReplyException("the Drill is not over, ask question " + (answered + 1) + " of " + total
                         + " with action ASK.");
             }
-            return new Reply(Action.DONE, "", "", "");
+            return new Reply(Action.DONE, "", "", "", null);
         }
         String question = r.question().strip();
         if (question.isEmpty()) {
@@ -181,9 +212,15 @@ class InterviewerAgent {
         if (question.length() > InterviewRules.MAX_QUESTION_CHARS) {
             question = question.substring(0, InterviewRules.MAX_QUESTION_CHARS);
         }
-        String depth = InterviewRules.DEPTHS.contains(r.depth()) ? r.depth() : DEFAULT_DEPTH;
         String difficulty = InterviewRules.DIFFICULTIES.contains(r.difficulty()) ? r.difficulty() : "Junior";
-        return new Reply(action, question, depth, difficulty);
+        List<String> options = validOptions(r.options(), question);
+        if (options != null) {
+            return new Reply(action, question, InterviewRules.CHOICE_DEPTH, difficulty, options);
+        }
+        // A written question: "choose one" without usable options falls back to the default depth.
+        String depth = InterviewRules.DEPTHS.contains(r.depth()) && !InterviewRules.CHOICE_DEPTH.equals(r.depth())
+                ? r.depth() : DEFAULT_DEPTH;
+        return new Reply(action, question, depth, difficulty, null);
     }
 
     /**

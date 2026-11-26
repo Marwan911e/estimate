@@ -43,8 +43,9 @@ public record SessionView(
      * @param difficulty     for questions: Junior, Mid-level or Senior; otherwise null
      * @param counted        false for a candidate message that was not an answer
      * @param passed         true when the candidate pressed Pass
+     * @param options        for choice questions: the options to pick from; otherwise null
      */
     public record ShownMessage(Role role, int questionNumber, String content, String depth, String difficulty,
-            boolean counted, boolean passed) {
+            boolean counted, boolean passed, List<String> options) {
     }
 }

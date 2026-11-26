@@ -1,9 +1,14 @@
 package com.idse.beta.interview.repository;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.hibernate.annotations.Immutable;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -69,12 +74,18 @@ public class TranscriptEntryEntity {
     @Column(length = 20)
     private String difficulty;
 
+    /** For choice questions: the options as a JSON array of strings; null for written questions. */
+    @Column(name = "choice_options", length = 4000)
+    private String choiceOptions;
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
     protected TranscriptEntryEntity() {
         // for JPA
     }
 
     public TranscriptEntryEntity(UUID sessionId, int seq, Kind kind, int questionNumber, String content, String depth,
-            String difficulty, OffsetDateTime createdAt) {
+            String difficulty, List<String> options, OffsetDateTime createdAt) {
         this.sessionId = sessionId;
         this.seq = seq;
         this.kind = kind;
@@ -83,6 +94,20 @@ public class TranscriptEntryEntity {
         this.depth = depth;
         this.difficulty = difficulty;
         this.createdAt = createdAt;
+        try {
+            this.choiceOptions = options == null ? null : JSON.writeValueAsString(options);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The options of a choice question; null for a written question and for other entries. */
+    public List<String> getOptions() {
+        try {
+            return choiceOptions == null ? null : JSON.readValue(choiceOptions, new TypeReference<List<String>>() { });
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public String getDepth() {

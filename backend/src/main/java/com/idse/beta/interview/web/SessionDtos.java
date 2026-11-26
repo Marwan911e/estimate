@@ -39,13 +39,16 @@ final class SessionDtos {
         }
     }
 
-    /** Role is "assistant" (interviewer) or "user". Depth and difficulty are set on questions. */
+    /**
+     * Role is "assistant" (interviewer) or "user". Depth and difficulty are set on questions; options only
+     * on choice questions (null for written ones).
+     */
     record Message(String role, int questionNumber, String content, String depth, String difficulty, boolean counted,
-            boolean passed) {
+            boolean passed, List<String> options) {
 
         static Message from(SessionView.ShownMessage m) {
             return new Message(m.role() == SessionView.Role.INTERVIEWER ? "assistant" : "user", m.questionNumber(),
-                    m.content(), m.depth(), m.difficulty(), m.counted(), m.passed());
+                    m.content(), m.depth(), m.difficulty(), m.counted(), m.passed(), m.options());
         }
     }
 }

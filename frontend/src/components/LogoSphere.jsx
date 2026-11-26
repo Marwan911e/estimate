@@ -201,7 +201,7 @@ const LogoSphere = forwardRef(function LogoSphere({ onPick, picked }, ref) {
         const dy = p.y - s.pointer.y
         s.drag.moved += Math.abs(dx) + Math.abs(dy)
         s.vy = dx * 0.006
-        s.vx = -dy * 0.006
+        s.vx = dy * 0.006
       }
       s.pointer = p
     }
