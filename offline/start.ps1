@@ -1,4 +1,4 @@
-# Starts the estimate app from the offline package. Called by start.bat; needs only Docker Desktop.
+# Starts the estimate app from the offline package. Called by 'Start estimate.bat'; needs only Docker Desktop.
 # Native commands are checked through $LASTEXITCODE; 'Stop' would turn their redirected stderr into errors (PS 5.1).
 $ErrorActionPreference = 'Continue'
 Set-Location -Path $PSScriptRoot
@@ -10,7 +10,7 @@ function Stop-WithMessage([string]$message) {
 }
 
 docker info *> $null
-if ($LASTEXITCODE -ne 0) { Stop-WithMessage "Docker is not running. Start Docker Desktop, wait until it is ready, then run start.bat again." }
+if ($LASTEXITCODE -ne 0) { Stop-WithMessage "Docker is not running. Start Docker Desktop, wait until it is ready, then run 'Start estimate.bat' again." }
 
 # First run: create .env from the template with a random database password.
 if (-not (Test-Path .env)) {
@@ -26,7 +26,7 @@ if (-not $keyLine -or $keyLine -match '^LLM_API_KEY=\s*$') {
     # -AsSecureString hides the key while it is typed or pasted.
     $secure = Read-Host "Paste your FH LLM API key (hidden)" -AsSecureString
     $key = ([Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))).Trim()
-    if (-not $key) { Stop-WithMessage "No key entered. Run start.bat again, or put it in .env as LLM_API_KEY=..." }
+    if (-not $key) { Stop-WithMessage "No key entered. Run 'Start estimate.bat' again, or put it in .env as LLM_API_KEY=..." }
     if ($keyLine) {
         $envLines = $envLines | ForEach-Object { if ($_ -match '^LLM_API_KEY=') { "LLM_API_KEY=$key" } else { $_ } }
     } else {
@@ -59,7 +59,7 @@ while ((Get-Date) -lt $deadline) {
         if ($response.StatusCode -eq 200) {
             Write-Host ""
             Write-Host "The app is running: $url" -ForegroundColor Green
-            Write-Host "Stop it with stop.bat."
+            Write-Host "Stop it with 'Stop estimate.bat'."
             Start-Process $url
             exit 0
         }

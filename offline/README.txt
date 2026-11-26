@@ -9,13 +9,13 @@ You need
 No internet download is needed: the Docker images are in images.tar.
 
 Start (one command)
-- Windows:       double-click start.bat
+- Windows:       double-click "Start estimate.bat"
 - macOS / Linux: ./start.sh
 
 The first run loads the images (about a minute) and asks for the API key once.
 It is stored only in the .env file in this folder. The app then opens at http://localhost:8080.
 
-Stop:   stop.bat   or   ./stop.sh          (your data is kept)
+Stop:   "Stop estimate.bat"   or   ./stop.sh          (your data is kept)
 Reset:  docker compose down -v             (deletes the database)
 Logs:   docker compose logs backend
 

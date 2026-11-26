@@ -21,7 +21,7 @@ if ($LASTEXITCODE -ne 0) { docker pull postgres:17-alpine; if ($LASTEXITCODE -ne
 Write-Host "2/4 Preparing $stage ..."
 if (Test-Path $outDir) { Remove-Item -Recurse -Force $outDir }
 New-Item -ItemType Directory -Force $stage | Out-Null
-foreach ($file in 'env.template', 'start.ps1', 'start.bat', 'stop.bat', 'README.txt') {
+foreach ($file in 'env.template', 'start.ps1', 'Start estimate.bat', 'Stop estimate.bat', 'README.txt') {
     Copy-Item (Join-Path 'offline' $file) $stage
 }
 # Shell scripts need LF line endings, batch files CRLF, whatever the checkout uses.
@@ -29,7 +29,7 @@ foreach ($file in 'start.sh', 'stop.sh') {
     $text = [IO.File]::ReadAllText((Join-Path $root "offline\$file")) -replace "`r`n", "`n"
     [IO.File]::WriteAllText((Join-Path $stage $file), $text)
 }
-foreach ($file in 'start.bat', 'stop.bat') {
+foreach ($file in 'Start estimate.bat', 'Stop estimate.bat') {
     $path = Join-Path $stage $file
     $text = [IO.File]::ReadAllText($path) -replace "`r?`n", "`r`n"
     [IO.File]::WriteAllText($path, $text)
