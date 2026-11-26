@@ -15,7 +15,7 @@ cannot drain the AI budget, lose a result or get stuck. **All MVP stories are bu
 - [ ] Team review of the Design v3 decisions: PDR-005 (fixed 10 questions, technology queue), PDR-006 (choice questions), TDR-007 (GitHub from the browser).
 - [ ] Review the AI-written draft rubrics, first the new Product Manager and AI tools ones.
 - [ ] GitHub on the backend with a token, store base levels on the account (TDR-007 "revisit when"; E14).
-- [ ] Store the technology queue of a New Drill on the server (E15).
+- [x] Store the technology queue of a New Drill on the server (E15, TDR-011).
 - [ ] Job Trial backend, Training Plan (screens show mock data).
 - [x] Raise the nginx `proxy_read_timeout` above the longest model wait (E17, TDR-008).
 - [x] Pass `LLM_INTERVIEWER_MODEL`, `LLM_EVALUATOR_MODEL`, `LLM_TIMEOUT_SECONDS`, `MODEL_CALLS_PER_MINUTE` through `docker-compose.yml` (E18).

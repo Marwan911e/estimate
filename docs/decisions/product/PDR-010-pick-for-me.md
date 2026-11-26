@@ -56,7 +56,7 @@ Linux, Git, Docker; Kubernetes comes in at Mid-level.
 ## Consequences
 
 - New file `starterSets.js` with a unit test; `Goal.jsx` `start()` takes the list to start.
-- The queue still lives in sessionStorage, so it is lost in another tab or browser (as before).
+- The queue lived in sessionStorage and was lost with the tab; since TDR-011 it is on the server.
 
 ## Revisit when
 
