@@ -252,10 +252,12 @@ function LevelBar({ level }) {
 function SkillDetail({ skill: s, starting, onDrill }) {
   const id = s.lastSessionId
 
-  const facts = s.level && [
+  // The same rows for every technology, so hovering the chart never changes the card's height (a height change
+  // near the page bottom scrolls the page, moves the chart under the pointer and makes the hover flicker).
+  const facts = [
     ['Confidence', s.confidence ? cap(s.confidence) : '–'],
     ['Drills', s.source === 'RESUME' ? 'CV check' : s.drills],
-    ['Last assessed', s.lastDrill ? date(s.lastDrill) : '–'],
+    ['Last assessed', s.lastDrill ? date(s.lastDrill) : 'Not yet'],
   ]
 
   return (
@@ -272,18 +274,14 @@ function SkillDetail({ skill: s, starting, onDrill }) {
           <LevelBar level={s.level} />
         </div>
 
-        {facts ? (
-          <dl className="sc__facts">
-            {facts.map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="small sc__detail-hint">Take a Drill to see your level.</p>
-        )}
+        <dl className="sc__facts">
+          {facts.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
 
         <div className="sc__actions">
           <button type="button" className="btn btn--primary" disabled={!!starting} onClick={() => onDrill(s.technology)}>

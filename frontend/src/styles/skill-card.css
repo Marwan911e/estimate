@@ -254,6 +254,7 @@
 .sc__detail-level.sc__muted {
   font-size: 20px;
   font-weight: 600;
+  line-height: 28.8px; /* the assessed level's line box (24px x 1.2): the card keeps its height */
 }
 .sc__detail-head .sc__bar {
   width: 112px;
@@ -261,9 +262,6 @@
 .sc__detail-head .sc__bar i {
   height: 8px;
   border-radius: 4px;
-}
-.sc__detail-hint {
-  color: var(--text-3);
 }
 .sc__facts {
   display: grid;
@@ -343,6 +341,9 @@
   .sc__detail-level {
     font-size: 36px;
     letter-spacing: -0.02em;
+  }
+  .sc__detail-level.sc__muted {
+    line-height: 43.2px; /* 36px x 1.2 */
   }
   .sc__detail-head {
     padding-bottom: 20px;
