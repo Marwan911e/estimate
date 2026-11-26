@@ -161,7 +161,7 @@ export default function Goal() {
           </div>
         </Step>
         <Step n={3} step={step} title="Which technologies?" label="Technology">
-          {starter.length > 0 && (
+          {starter.length > 0 && techs.length === 0 && (
             <button type="button" className="ndr__auto" disabled={busy} onClick={() => start(starter)}>
               <span className="ndr__auto-text">
                 <strong>Not sure? Pick for me</strong>
