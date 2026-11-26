@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useRouter } from '../router.jsx'
 import { closeDrill, currentDrill, passQuestion, previousQuestion, sendAnswer } from '../api/client.js'
 import TechLogo from '../components/TechLogo.jsx'
@@ -139,15 +139,18 @@ export default function Drill() {
       <div className="drl__thread" aria-live="polite">
         {drill.messages.map((m, i) =>
           m.role === 'assistant' ? (
-            <Question
-              key={i}
-              m={m}
-              chosen={drill.messages[i + 1]?.content}
-              open={m === open && !busy}
-              onPick={send}
-            />
+            <Fragment key={i}>
+              {m.note && <Note text={m.note} />}
+              <Question
+                m={m}
+                repeat={repeatOf(drill.messages, i)}
+                chosen={drill.messages[i + 1]?.content}
+                open={m === open && !busy}
+                onPick={send}
+              />
+            </Fragment>
           ) : (
-            <Answer key={i} m={m} />
+            <Answer key={i} m={m} explained={Boolean(drill.messages[i + 1]?.note)} />
           ),
         )}
         {busy && pending.text && <div className="drl__you">{pending.text}</div>}
@@ -234,32 +237,55 @@ export default function Drill() {
   )
 }
 
-function Question({ m, chosen, open, onPick }) {
+// A question asked again after a message that did not count: 'same' (identical words), 'reworded' or null.
+function repeatOf(messages, i) {
+  const m = messages[i]
+  const earlier = messages.slice(0, i).findLast((e) => e.role === 'assistant' && e.questionNumber === m.questionNumber)
+  if (!earlier) return null
+  return earlier.content.trim() === m.content.trim() ? 'same' : 'reworded'
+}
+
+// The interviewer's remark on a message that was not an answer: context, not a question.
+function Note({ text }) {
+  return (
+    <div className="drl__ai drl__ai--note">
+      <span className="drl__avatar drl__avatar--note" aria-hidden="true">
+        <ChatIcon />
+      </span>
+      <p className="drl__note">
+        <span className="drl__note-label">Note</span>
+        {text}
+      </p>
+    </div>
+  )
+}
+
+function Question({ m, repeat, chosen, open, onPick }) {
   const options = m.options ?? []
+  if (repeat === 'same') {
+    return (
+      <div className="drl__ai drl__ai--again">
+        <span className="drl__avatar drl__avatar--ghost" aria-hidden="true" />
+        <div className="drl__q">
+          <span className="drl__label mono">Question {m.questionNumber}, again</span>
+          <p className="drl__text drl__text--again">{m.content}</p>
+          {options.length > 0 && <Choices options={options} chosen={chosen} open={open} onPick={onPick} />}
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="drl__ai">
       <Avatar />
       <div className="drl__q">
         <span className="drl__label mono">
-          Question {m.questionNumber} · {options.length ? 'Multiple choice' : 'Written'}
-          {m.difficulty ? ` · ${m.difficulty}` : ''}
+          Question {m.questionNumber}
+          {repeat === 'reworded' ? ' · Reworded' : ` · ${options.length ? 'Multiple choice' : 'Written'}`}
+          {m.difficulty && !repeat ? ` · ${m.difficulty}` : ''}
         </span>
         <p className="drl__text">{m.content}</p>
         {options.length > 0 ? (
-          <div className="drl__choices" role="group" aria-label="Options">
-            {options.map((o, i) => (
-              <button
-                key={o}
-                type="button"
-                className="drl__choice"
-                aria-pressed={o === chosen}
-                disabled={!open}
-                onClick={() => onPick(o)}
-              >
-                <span className="mono">{LETTERS[i]}</span> {o}
-              </button>
-            ))}
-          </div>
+          <Choices options={options} chosen={chosen} open={open} onPick={onPick} />
         ) : (
           m.depth && <span className="drl__depth">Expected depth: {m.depth}</span>
         )}
@@ -269,12 +295,37 @@ function Question({ m, chosen, open, onPick }) {
   )
 }
 
-function Answer({ m }) {
+function Choices({ options, chosen, open, onPick }) {
+  return (
+    <div className="drl__choices" role="group" aria-label="Options">
+      {options.map((o, i) => (
+        <button
+          key={o}
+          type="button"
+          className="drl__choice"
+          aria-pressed={o === chosen}
+          disabled={!open}
+          onClick={() => onPick(o)}
+        >
+          <span className="mono">{LETTERS[i]}</span> {o}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// `explained`: the interviewer's note right after says why the message did not count.
+function Answer({ m, explained }) {
   if (m.passed) return <div className="drl__you drl__you--muted">Passed</div>
   return (
     <div className="drl__you-wrap">
       <div className="drl__you">{m.content}</div>
-      {m.counted === false && <span className="small">Not counted as an answer. Answer the question, or pass.</span>}
+      {m.counted === false &&
+        (explained ? (
+          <span className="drl__tag">Not counted</span>
+        ) : (
+          <span className="small">Not counted as an answer. Answer the question, or pass.</span>
+        ))}
     </div>
   )
 }
@@ -306,6 +357,11 @@ const HelpIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" {...svg}>
     <circle cx="12" cy="12" r="9" />
     <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01" />
+  </svg>
+)
+const ChatIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" {...svg}>
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
   </svg>
 )
 const ArrowUpIcon = () => (

@@ -44,8 +44,9 @@ public record SessionView(
      * @param counted        false for a candidate message that was not an answer
      * @param passed         true when the candidate pressed Pass
      * @param options        for choice questions: the options to pick from; otherwise null
+     * @param note           for a repeated question: the interviewer's remark on the last message; otherwise null
      */
     public record ShownMessage(Role role, int questionNumber, String content, String depth, String difficulty,
-            boolean counted, boolean passed, List<String> options) {
+            boolean counted, boolean passed, List<String> options, String note) {
     }
 }

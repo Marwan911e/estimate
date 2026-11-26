@@ -36,6 +36,8 @@ export const QUESTIONS_PER_DRILL = 10
 export const MINUTES_PER_DRILL = 15
 export const QUEUE_KEY = 'estimate:drill-queue'
 const keyOf = (text) => text.trim().replace(/\s+/g, ' ').toLowerCase()
+// A technology we do not list: same rule as the server (2 to 40 characters, a letter, letters, digits, spaces and . + # - /).
+const CUSTOM_NAME = /^(?=.*\p{L})[\p{L}\p{N} .+#/-]{2,40}$/u
 
 // New Drill (PDR-003): role, then level, then one or more technologies. Each step opens after the one before.
 // The backend drills one technology per session, so the others wait in sessionStorage; Result starts the next.
@@ -328,6 +330,11 @@ function TechSearch({ topics, techs, onAdd }) {
       .slice(0, 8)
       .map(([, t]) => t)
   }, [topics, query])
+  // Offer the typed name as its own technology unless it is a listed name or alias.
+  const typed = q.trim().replace(/ +/g, ' ')
+  const exact = topics.some((t) => [t.name, ...t.aliases].some((n) => keyOf(n) === query))
+  const custom = !exact && CUSTOM_NAME.test(typed) ? { name: typed, custom: true } : null
+  const options = custom ? [...matches, custom] : matches
   const open = focused && query.length > 0
 
   const choose = (t) => {
@@ -338,13 +345,13 @@ function TechSearch({ topics, techs, onAdd }) {
   const onKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      setActive((i) => Math.min(i + 1, matches.length - 1))
+      setActive((i) => Math.min(i + 1, options.length - 1))
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       setActive((i) => Math.max(i - 1, 0))
     } else if (e.key === 'Enter') {
       e.preventDefault()
-      if (matches[active]) choose(matches[active])
+      if (options[active]) choose(options[active])
     } else if (e.key === 'Escape') {
       setQ('')
     }
@@ -359,7 +366,7 @@ function TechSearch({ topics, techs, onAdd }) {
           role="combobox"
           aria-expanded={open}
           aria-controls="tech-results"
-          aria-activedescendant={open && matches[active] ? `tech-opt-${active}` : undefined}
+          aria-activedescendant={open && options[active] ? `tech-opt-${active}` : undefined}
           aria-autocomplete="list"
           aria-label="Search technologies"
           placeholder="Search technologies, e.g. Jira or Docker"
@@ -376,8 +383,12 @@ function TechSearch({ topics, techs, onAdd }) {
       </div>
       {open && (
         <ul className="ndr__menu" id="tech-results" role="listbox" aria-label="Technologies">
-          {matches.length === 0 && <li className="ndr__menu-empty">No technology matches “{q.trim()}”.</li>}
-          {matches.map((t, i) => {
+          {options.length === 0 && (
+            <li className="ndr__menu-empty">
+              No technology matches “{q.trim()}”. Names use letters, digits, spaces and . + # - /
+            </li>
+          )}
+          {options.map((t, i) => {
             const added = techs.includes(t.name)
             return (
               <li
@@ -391,8 +402,8 @@ function TechSearch({ topics, techs, onAdd }) {
                 onClick={() => choose(t)}
               >
                 <TechLogo name={t.name} size={18} />
-                <span className="ndr__menu-name">{t.name}</span>
-                <span className="ndr__menu-area">{added ? 'Added' : t.area}</span>
+                <span className="ndr__menu-name">{t.custom ? `Add “${t.name}”` : t.name}</span>
+                <span className="ndr__menu-area">{added ? 'Added' : t.custom ? 'Not listed' : t.area}</span>
               </li>
             )
           })}

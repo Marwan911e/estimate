@@ -5,6 +5,7 @@ import {
   siTypescript, siVuedotjs, siJunit5,
   siJira, siConfluence, siNotion, siFigma, siLinear, siMiro, siTrello, siAsana, siMixpanel,
   siOpenai, siClaude, siGithubcopilot, siGooglegemini, siLangchain, siOllama,
+  siDjango, siFlask, siFastapi, siNestjs, siExpress, siLaravel, siRubyonrails, siSvelte, siTailwindcss, siMysql, siRedis,
 } from 'simple-icons'
 
 // Topic name (as the backend TopicCatalog spells it) → simple-icons logo.
@@ -21,8 +22,10 @@ export const LOGOS = {
   Trello: siTrello, Asana: siAsana, 'Product analytics': siMixpanel,
   ChatGPT: siOpenai, Claude: siClaude, 'GitHub Copilot': siGithubcopilot, Gemini: siGooglegemini, LangChain: siLangchain,
   Ollama: siOllama,
+  Django: siDjango, Flask: siFlask, FastAPI: siFastapi, NestJS: siNestjs, Express: siExpress, Laravel: siLaravel,
+  'Ruby on Rails': siRubyonrails, Svelte: siSvelte, 'Tailwind CSS': siTailwindcss, MySQL: siMysql, Redis: siRedis,
 }
 
 // Logos that are black (or near black) disappear on the dark theme; draw them in the text color.
-export const MONO = new Set(['Next.js', 'Rust', 'Kafka', 'GraphQL', 'AWS', 'Linux', 'Notion', 'Confluence', 'Miro', 'GitHub Copilot', 'LangChain', 'Ollama', 'ChatGPT'])
+export const MONO = new Set(['Next.js', 'Rust', 'Kafka', 'GraphQL', 'AWS', 'Linux', 'Notion', 'Confluence', 'Miro', 'GitHub Copilot', 'LangChain', 'Ollama', 'ChatGPT', 'Django', 'Flask', 'Express'])
 

@@ -78,6 +78,10 @@ public class TranscriptEntryEntity {
     @Column(name = "choice_options", length = 4000)
     private String choiceOptions;
 
+    /** For REPEAT: the interviewer's remark on why the message did not count; null otherwise. Never graded. */
+    @Column(length = 300)
+    private String note;
+
     private static final ObjectMapper JSON = new ObjectMapper();
 
     protected TranscriptEntryEntity() {
@@ -86,6 +90,12 @@ public class TranscriptEntryEntity {
 
     public TranscriptEntryEntity(UUID sessionId, int seq, Kind kind, int questionNumber, String content, String depth,
             String difficulty, List<String> options, OffsetDateTime createdAt) {
+        this(sessionId, seq, kind, questionNumber, content, depth, difficulty, options, null, createdAt);
+    }
+
+    public TranscriptEntryEntity(UUID sessionId, int seq, Kind kind, int questionNumber, String content, String depth,
+            String difficulty, List<String> options, String note, OffsetDateTime createdAt) {
+        this.note = note;
         this.sessionId = sessionId;
         this.seq = seq;
         this.kind = kind;
@@ -108,6 +118,10 @@ public class TranscriptEntryEntity {
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    public String getNote() {
+        return note;
     }
 
     public String getDepth() {

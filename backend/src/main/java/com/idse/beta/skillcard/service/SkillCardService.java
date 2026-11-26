@@ -45,7 +45,10 @@ public class SkillCardService {
             int drills, OffsetDateTime lastDrill, UUID lastSessionId, Status status, Source source) {
     }
 
-    /** One role's card: its featured technologies, then any other technology of that role the user was assessed in. */
+    /**
+     * One role's card: its featured technologies, then any other technology of that role the user was assessed in,
+     * then custom technologies drilled under that role.
+     */
     public record RoleCard(String role, List<Skill> skills) {
     }
 
@@ -112,6 +115,12 @@ public class SkillCardService {
                     skills.add(skill(t, role.equals(goal.role()), goal.level(), byTechnology.get(t), verified.get(t)));
                 }
             }
+            // Custom technologies (not in the catalog) go on the card of the role their latest Drill was taken under.
+            byTechnology.forEach((t, results) -> {
+                if (TopicCatalog.resolve(t).isEmpty() && role.equals(results.get(0).goalRole())) {
+                    skills.add(skill(t, role.equals(goal.role()), goal.level(), results, null));
+                }
+            });
             roles.add(new RoleCard(role, skills));
         }
         return roles;

@@ -73,7 +73,7 @@ final class Transcript {
     private static ShownMessage shown(TranscriptEntryEntity e, boolean counted) {
         boolean interviewer = e.getKind() == Kind.QUESTION || e.getKind() == Kind.REPEAT;
         return new ShownMessage(interviewer ? Role.INTERVIEWER : Role.CANDIDATE, e.getQuestionNumber(), e.getContent(),
-                e.getDepth(), e.getDifficulty(), counted, isPass(e), e.getOptions());
+                e.getDepth(), e.getDifficulty(), counted, isPass(e), e.getOptions(), e.getNote());
     }
 
     private static boolean isPass(TranscriptEntryEntity entry) {

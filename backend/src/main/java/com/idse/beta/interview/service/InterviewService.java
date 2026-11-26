@@ -210,8 +210,8 @@ public class InterviewService {
         if (reply.action() == Action.REPEAT) {
             // Not an answer: kept in the ledger, but it does not count. Same question, same depth and options.
             append(session, turn.seq(), Kind.NOT_COUNTED, turn.open(), content, null, null, null);
-            append(session, turn.seq() + 1, Kind.REPEAT, turn.open(), reply.question(), turn.openDepth(), turn.openDifficulty(),
-                    turn.openOptions());
+            transcript.save(new TranscriptEntryEntity(session.getId(), turn.seq() + 1, Kind.REPEAT, turn.open(), reply.question(),
+                    turn.openDepth(), turn.openDifficulty(), turn.openOptions(), reply.note(), now()));
             return view(session);
         }
         append(session, turn.seq(), pass ? Kind.PASS : Kind.ANSWER, turn.open(), content, null, null, null);
@@ -287,7 +287,7 @@ public class InterviewService {
     }
 
     private static Drill drill(InterviewSessionEntity s, List<String> scenarios, String lastDifficulty) {
-        return new Drill(s.getTechnology(), s.getQuestionCount(), scenarios, lastDifficulty);
+        return new Drill(s.getTechnology(), s.getGoalRole(), s.getQuestionCount(), scenarios, lastDifficulty);
     }
 
     private InterviewSessionEntity active(UUID userId, UUID sessionId) {

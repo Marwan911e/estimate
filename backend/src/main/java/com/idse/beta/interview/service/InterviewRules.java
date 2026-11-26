@@ -37,6 +37,8 @@ public final class InterviewRules {
     static final int MIN_OPTIONS = 3;
     static final int MAX_OPTIONS = 4;
     static final int MAX_OPTION_CHARS = 120;
+    /** The interviewer's remark on a message that was not an answer (REPEAT). */
+    static final int MAX_NOTE_CHARS = 300;
     public static final List<String> DIFFICULTIES = List.of("Junior", "Mid-level", "Senior");
 
     /**
@@ -45,18 +47,32 @@ public final class InterviewRules {
      */
     private static final Pattern TOPIC_PATTERN =
             Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N} +#./&()-]{0," + (MAX_TOPIC_CHARS - 1) + "}");
+    /** A technology that is not in the catalog: stricter, and it must contain a letter. */
+    private static final Pattern CUSTOM_PATTERN = Pattern.compile("(?=.*\\p{L})[\\p{L}\\p{N} .+#/-]{2," + MAX_TOPIC_CHARS + "}");
 
     private InterviewRules() {
     }
 
-    /** The catalog name of the technology to drill. Only catalog topics are allowed. */
+    /**
+     * The technology to drill: the catalog name when the input is a catalog name or alias, otherwise
+     * the input itself as a custom technology (2 to 40 letters, digits, spaces and . + # - /).
+     */
     static String technology(String raw) {
-        String topic = raw == null ? "" : raw.strip().replaceAll(" {2,}", " ");
-        if (!TOPIC_PATTERN.matcher(topic).matches()) {
+        String topic = raw == null ? "" : raw.strip().replaceAll(" {2,}", " "); // spaces only: a line break stays and is rejected
+        if (topic.isEmpty()) {
             throw new InvalidInterviewException("Choose one technology for the Drill.");
         }
-        return TopicCatalog.resolve(topic).orElseThrow(() -> new InvalidInterviewException(
-                "\"" + topic + "\" is not a topic we can assess. Choose one from the list."));
+        if (TOPIC_PATTERN.matcher(topic).matches()) {
+            var known = TopicCatalog.resolve(topic);
+            if (known.isPresent()) {
+                return known.get();
+            }
+        }
+        if (!CUSTOM_PATTERN.matcher(topic).matches()) {
+            throw new InvalidInterviewException("A technology name needs 2 to " + MAX_TOPIC_CHARS
+                    + " characters, at least one letter, and only letters, digits, spaces and . + # - /");
+        }
+        return topic;
     }
 
     /**
