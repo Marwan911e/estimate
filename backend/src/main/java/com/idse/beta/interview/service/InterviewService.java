@@ -62,11 +62,12 @@ public class InterviewService {
     private final ApplicationEventPublisher events;
     private final TransactionTemplate tx;
     private final ModelCallLimiter limiter;
+    private final TechnologyCheck technologies;
     private final Clock clock;
 
     InterviewService(InterviewSessionRepository sessions, TranscriptEntryRepository transcript, InterviewerAgent interviewer,
             AccountService accounts, AssessmentTemplateService templates, ApplicationEventPublisher events,
-            PlatformTransactionManager transactions, ModelCallLimiter limiter, Clock clock) {
+            PlatformTransactionManager transactions, ModelCallLimiter limiter, TechnologyCheck technologies, Clock clock) {
         this.sessions = sessions;
         this.transcript = transcript;
         this.interviewer = interviewer;
@@ -75,6 +76,7 @@ public class InterviewService {
         this.events = events;
         this.tx = new TransactionTemplate(transactions);
         this.limiter = limiter;
+        this.technologies = technologies;
         this.clock = clock;
     }
 
@@ -85,8 +87,8 @@ public class InterviewService {
     /** Starts a Drill on one technology and asks question 1. The user needs a Goal first. */
     public SessionView start(UUID userId, String rawTechnology, Integer chosenQuestionCount) {
         Goal goal = accounts.goal(userId).orElseThrow(() -> new InvalidInterviewException("Set your Goal before the first Drill."));
-        String technology = InterviewRules.technology(rawTechnology);
         int questionCount = InterviewRules.questionCount(chosenQuestionCount);
+        String technology = technologies.require(userId, rawTechnology); // a model call only for names outside the catalog
         limiter.check(userId); // burst limit: a start calls the model
         UUID token = UUID.randomUUID();
 

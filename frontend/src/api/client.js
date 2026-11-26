@@ -69,6 +69,8 @@ export const setGoal = ({ role, level }) => send('PUT', '/api/account/goal', { r
 
 // The technologies that can be drilled: [{ area, topics: [{ name, featured, aliases }] }].
 export const getTopics = () => request('/api/topics')
+// Asks whether a technology we do not list is real: { valid: true, name } (canonical spelling) or { valid: false, suggestion }.
+export const checkTechnology = (name) => request(`/api/topics/check?name=${encodeURIComponent(name)}`)
 
 // Drills (PDR-003) live on the server. Each call returns the Drill as the user may see it:
 // { id, technology, goalRole, goalLevel, questionCount, status, questionNumber, answered, messages, draft }.

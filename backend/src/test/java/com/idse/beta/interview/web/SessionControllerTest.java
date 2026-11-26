@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,6 +34,8 @@ class SessionControllerTest {
     MockMvc mvc;
     @Autowired
     ObjectMapper json;
+    @Autowired
+    FakeLlm llm;
 
     private MockHttpSession registerWithGoal() throws Exception {
         MockHttpSession session = new MockHttpSession();
@@ -93,6 +96,37 @@ class SessionControllerTest {
         mvc.perform(get("/api/skill-card")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/topics")).andExpect(status().isOk());
+        mvc.perform(get("/api/topics/check").param("name", "Kafka")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void theNameCheckAnswersValidOrASuggestion() throws Exception {
+        MockHttpSession me = registerWithGoal();
+        llm.reset();
+        mvc.perform(get("/api/topics/check").session(me).param("name", "apache kafka"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"valid\":true,\"name\":\"Kafka\"}", true));
+        assertThat(llm.technologyRequests()).isEmpty(); // catalog names need no model call
+        llm.technologyReplies.add("{\"real\":false,\"name\":\"\",\"suggestion\":null}");
+        mvc.perform(get("/api/topics/check").session(me).param("name", "Kaffk"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"valid\":false,\"suggestion\":\"Kafka\"}", true));
+
+        llm.technologyReplies.add("{\"real\":false,\"name\":\"\",\"suggestion\":null}");
+        mvc.perform(get("/api/topics/check").session(me).param("name", "Blorptastic"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"valid\":false,\"suggestion\":null}", true));
+        mvc.perform(get("/api/topics/check").session(me).param("name", "Hono"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"valid\":true,\"name\":\"Hono\"}", true));
+
+        mvc.perform(get("/api/topics/check").session(me).param("name", "rm -rf ~"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+        llm.technologyReplies.add(FakeLlm.UNAVAILABLE);
+        mvc.perform(get("/api/topics/check").session(me).param("name", "Hono"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.error").value("Can't check this name right now, try again."));
     }
 
     @Test
