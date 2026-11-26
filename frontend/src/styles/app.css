@@ -209,7 +209,8 @@ ol {
 .page.shell__main {
   width: 100%;
   max-width: 1208px;
-  margin: 0;
+  /* Centered in the area next to the sidebar: on a wide screen the content must not hug the left edge. */
+  margin: 0 auto;
   padding: 40px 64px 64px;
   gap: 36px;
 }

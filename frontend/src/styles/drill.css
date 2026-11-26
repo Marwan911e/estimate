@@ -6,7 +6,10 @@
   display: flex;
   flex-direction: column;
   gap: 28px;
+  /* A narrow column, centered in the page (width: 100% keeps it from shrinking to its content). */
+  width: 100%;
   max-width: 640px;
+  margin: 0 auto;
 }
 .ndr__back {
   display: inline-flex;
