@@ -83,7 +83,8 @@ export default function Goal() {
     [areas],
   )
   const suggested = suggestion && role === account?.goal?.role && !popular.includes(suggestion) ? [suggestion] : []
-  const extra = techs.filter((t) => !popular.includes(t) && !suggested.includes(t))
+  // Added from the search and not shown in another row: they join the end of the role's row.
+  const extra = techs.filter((t) => !popular.includes(t) && !suggested.includes(t) && !aiTools.includes(t))
 
   const toggle = (name) => setTechs((list) => (list.includes(name) ? list.filter((t) => t !== name) : [...list, name]))
 
@@ -153,14 +154,14 @@ export default function Goal() {
         </Step>
         <Step n={3} step={step} title="Which technologies?" label="Technology">
           <TechSearch topics={allTopics} techs={techs} onAdd={add} />
-          {suggested.length + extra.length > 0 && (
+          {suggested.length > 0 && (
             <>
-              <p className="small">{extra.length ? 'Your choices' : 'Suggested for you'}</p>
-              <TechRow names={[...suggested, ...extra]} techs={techs} onToggle={toggle} />
+              <p className="small">Suggested for you</p>
+              <TechRow names={suggested} techs={techs} onToggle={toggle} />
             </>
           )}
           <p className="small">Popular for {role}</p>
-          <TechRow names={popular} techs={techs} onToggle={toggle} />
+          <TechRow names={[...popular, ...extra]} techs={techs} onToggle={toggle} />
           {aiTools.length > 0 && (
             <>
               <p className="small">AI</p>
