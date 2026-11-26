@@ -79,7 +79,7 @@ public class SessionController {
     @PostMapping("/sessions")
     @ResponseStatus(HttpStatus.CREATED)
     public SessionResponse start(@AuthenticationPrincipal AuthenticatedUser user, @RequestBody StartRequest body) {
-        return SessionResponse.from(interviews.start(user.id(), body.technology(), body.questionCount()));
+        return SessionResponse.from(interviews.start(user.id(), body.technology(), body.questionCount(), body.queue()));
     }
 
     /** The Drill to restore after a reload; 204 when there is none. */
@@ -88,6 +88,12 @@ public class SessionController {
         return interviews.current(user.id())
                 .map(v -> ResponseEntity.ok(SessionResponse.from(v)))
                 .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    /** The technologies waiting after the current Drill, next first (E15). */
+    @GetMapping("/sessions/queue")
+    public List<String> queue(@AuthenticationPrincipal AuthenticatedUser user) {
+        return interviews.queue(user.id());
     }
 
     @GetMapping("/sessions/{id}")

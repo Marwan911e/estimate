@@ -21,6 +21,8 @@ public final class InterviewRules {
      */
     public static final int MAX_REPEATS_PER_QUESTION = 2;
     public static final int MAX_TOPIC_CHARS = 40;
+    /** Technologies that may wait after the current Drill (E15); New Drill offers far fewer. */
+    public static final int MAX_QUEUE = 9;
     public static final int MAX_ANSWER_CHARS = 2000;
     /** Appears only in the hidden prompts; a reply containing it leaked them. */
     static final String PROMPT_CANARY = "estimate-canary-7f3a9c";
@@ -111,6 +113,25 @@ public final class InterviewRules {
                     + " characters, at least one letter, and only letters, digits, spaces and . + # - /");
         }
         return topic;
+    }
+
+    /**
+     * The technologies to queue after {@code started}, as catalog or custom names, in order, without
+     * duplicates or the started one. Only the name rule is checked (no model call); each one is
+     * checked fully when its own Drill starts.
+     */
+    static List<String> queue(List<String> raw, String started) {
+        if (raw.size() > MAX_QUEUE) {
+            throw new InvalidInterviewException("At most " + MAX_QUEUE + " technologies can wait after this Drill.");
+        }
+        var names = new java.util.LinkedHashSet<String>();
+        for (String name : raw) {
+            String technology = technology(name);
+            if (!technology.equalsIgnoreCase(started) && names.stream().noneMatch(technology::equalsIgnoreCase)) {
+                names.add(technology);
+            }
+        }
+        return List.copyOf(names);
     }
 
     /** Whether a name passes the rule for a technology outside the catalog. */

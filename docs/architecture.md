@@ -64,7 +64,7 @@ technology picked on the landing page. The theme is in `localStorage`.
 ## Deployment (TDR-008)
 ```mermaid
 flowchart LR
-  B[Browser] -->|":PORT (8080)"| N["frontend: nginx 1.27<br/>static files + /api proxy, 120 s"]
+  B[Browser] -->|":PORT (8080)"| N["frontend: nginx 1.27<br/>static files + /api proxy, 300 s"]
   N -->|"/api/"| BE["backend: Spring Boot, Java 21<br/>one instance (TDR-010)"]
   BE --> DB[("db: PostgreSQL 17<br/>volume db-data, 127.0.0.1:DB_PORT")]
   BE --> Q[FH Dortmund Qwen2.5 server]
@@ -115,6 +115,7 @@ sequenceDiagram
 ```mermaid
 erDiagram
   app_user ||..o{ interview_session : "owner_id (no foreign key)"
+  app_user ||--o{ drill_queue : "waiting technologies (V14, TDR-011)"
   interview_session ||--o{ transcript_entry : owns
   interview_session ||--o| evaluation : receives
   transcript_entry {
@@ -122,7 +123,7 @@ erDiagram
   }
 ```
 Migrations: V1 interview sessions, V3 accounts / Goal / Drills, V4 assessment lifecycle, V5 one
-domain model, V6 turn in flight, V7 Resume Report, V8 choice questions.
+domain model, V6 turn in flight, V7 Resume Report, V8 choice questions, ... V13 stored correct option, V14 Drill queue.
 
 ## Domain model (TDR-006 Option C)
 The slide model's blueprint entities are used at runtime; the running tables replace the other three.
@@ -190,7 +191,7 @@ message instead of a gateway error.
 | All AI calls of one HTTP request | 120 s: a retry that could not finish inside it is skipped | `RequestBudget`, used by `InterviewerAgent` and `ResumeAgent` |
 | Browser waits for a normal request | 30 s | `frontend/src/api/client.js` |
 | Browser waits for a request that calls the AI | 125 s | `frontend/src/api/client.js` |
-| nginx waits for the backend | 130 s (connect 5 s) | `frontend/nginx.conf` |
+| nginx waits for the backend | 300 s (connect 5 s) | `frontend/nginx.conf` |
 | Tomcat reads a slow client | 10 s | `application.properties` |
 | Waiting for a database connection | 10 s | `application.properties` |
 

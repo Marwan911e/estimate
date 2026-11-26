@@ -7,6 +7,7 @@ import {
   currentDrill,
   deleteAccount,
   extractCv,
+  getQueue,
   login,
   retryEvaluation,
   sendAnswer,
@@ -167,7 +168,21 @@ test('the timer is cleared after an answer, so a finished request cannot time ou
   expect(vi.getTimerCount()).toBe(0)
 })
 
-test('the model timeout is longer than the backend budget (120 s) and shorter than the proxy wait (130 s)', () => {
+test('the model timeout is longer than the backend budget (120 s) and shorter than the proxy wait (300 s)', () => {
   expect(MODEL_TIMEOUT_MS).toBeGreaterThan(120_000)
-  expect(MODEL_TIMEOUT_MS).toBeLessThan(130_000)
+  expect(MODEL_TIMEOUT_MS).toBeLessThan(300_000)
+})
+
+test('a Drill start sends the queue only when one is given, and the queue is read from the server', async () => {
+  vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=token' })
+  const fetch = vi.fn().mockImplementation(() => Promise.resolve(new Response('["Git"]', { status: 200 })))
+  vi.stubGlobal('fetch', fetch)
+
+  await startDrill('Linux', 10, ['Git', 'Docker'])
+  await startDrill('Java')
+
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ technology: 'Linux', questionCount: 10, queue: ['Git', 'Docker'] })
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ technology: 'Java' })
+  expect(await getQueue()).toEqual(['Git'])
+  expect(fetch.mock.calls[2][0]).toBe('/api/sessions/queue')
 })

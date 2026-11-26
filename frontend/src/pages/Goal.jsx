@@ -37,14 +37,13 @@ const AI_AREA = 'AI'
 // One Drill per technology: 10 questions, about 15 min.
 export const QUESTIONS_PER_DRILL = 10
 export const MINUTES_PER_DRILL = 15
-export const QUEUE_KEY = 'estimate:drill-queue'
 const GUESS_DELAY_MS = 500 // pause after typing before the model guesses an unlisted name
 const keyOf = (text) => text.trim().replace(/\s+/g, ' ').toLowerCase()
 // A technology we do not list: same rule as the server (2 to 40 characters, a letter, letters, digits, spaces and . + # - /).
 const CUSTOM_NAME = /^(?=.*\p{L})[\p{L}\p{N} .+#/-]{2,40}$/u
 
 // New Drill (PDR-003): role, then level, then one or more technologies. Each step opens after the one before.
-// The backend drills one technology per session, so the others wait in sessionStorage; Result starts the next.
+// The backend drills one technology per session, so the others wait in the server's queue (E15); Result starts the next.
 export default function Goal() {
   const { navigate } = useRouter()
   const { account, setAccount } = useAuth()
@@ -125,12 +124,7 @@ export default function Goal() {
       if (account.goal?.role !== role || account.goal?.level !== level) {
         setAccount(await setGoal({ role, level }))
       }
-      await startDrill(list[0], QUESTIONS_PER_DRILL)
-      try {
-        sessionStorage.setItem(QUEUE_KEY, JSON.stringify(list.slice(1)))
-      } catch {
-        // no storage: the other technologies are simply not queued
-      }
+      await startDrill(list[0], QUESTIONS_PER_DRILL, list.slice(1))
       navigate('/drill')
     } catch (e) {
       setError(e.message)

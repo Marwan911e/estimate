@@ -1,20 +1,13 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useRouter } from '../router.jsx'
-import { closeDrill, currentDrill, passQuestion, previousQuestion, sendAnswer } from '../api/client.js'
+import { closeDrill, currentDrill, getQueue, passQuestion, previousQuestion, sendAnswer } from '../api/client.js'
 import TechLogo from '../components/TechLogo.jsx'
 import { LogoMark } from '../components/Icons.jsx'
-import { MINUTES_PER_DRILL, QUEUE_KEY } from './Goal.jsx'
+import { MINUTES_PER_DRILL } from './Goal.jsx'
+import { repeatOf } from '../drillLogic.js'
 
 const MAX_ANSWER_CHARS = 2000
 const LETTERS = 'ABCDEFGH'
-
-function readQueue() {
-  try {
-    return JSON.parse(sessionStorage.getItem(QUEUE_KEY)) ?? []
-  } catch {
-    return []
-  }
-}
 
 // The unsent answer per Drill, in localStorage. Storage may be blocked: then it is simply not kept.
 const typed = {
@@ -45,7 +38,10 @@ export default function Drill() {
   const [answer, setAnswer] = useState('')
   const [pending, setPending] = useState(null) // { text } while a turn runs; text is null for Pass and Previous
   const [error, setError] = useState(null)
-  const [queue] = useState(readQueue)
+  const [queue, setQueue] = useState([])
+  useEffect(() => {
+    getQueue().then(setQueue).catch(() => {}) // only the "next" hint and time estimate: fine without it
+  }, [])
   const end = useRef(null)
   const input = useRef(null)
 
@@ -283,14 +279,6 @@ export default function Drill() {
       </div>
     </div>
   )
-}
-
-// A question asked again after a message that did not count: 'same' (identical words), 'reworded' or null.
-function repeatOf(messages, i) {
-  const m = messages[i]
-  const earlier = messages.slice(0, i).findLast((e) => e.role === 'assistant' && e.questionNumber === m.questionNumber)
-  if (!earlier) return null
-  return earlier.content.trim() === m.content.trim() ? 'same' : 'reworded'
 }
 
 // The interviewer's remark on a message that was not an answer: context, not a question.
