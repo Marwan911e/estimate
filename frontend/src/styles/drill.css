@@ -252,6 +252,11 @@
 }
 .ndr__tech[aria-pressed='true'] svg:last-child {
   color: var(--accent-text);
+  margin-right: -4px;
+}
+/* A picked chip removes itself on click: the x gets stronger on hover. */
+.ndr__tech[aria-pressed='true']:hover svg:last-child {
+  color: var(--text);
 }
 /* "Not sure? Pick for me": starts the starter set straight away (PDR-010). */
 .ndr__auto {

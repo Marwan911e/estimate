@@ -8,6 +8,7 @@ import ProfileSummary from '../components/ProfileSummary.jsx'
 import ShareDialog from '../components/ShareDialog.jsx'
 import { GithubDialog } from '../components/GithubPrompt.jsx'
 import { RING, strongestAxes } from '../skillAxes.js'
+import { GithubIcon, ShareIcon } from '../components/Icons.jsx'
 
 const assessedIn = (role) => role.skills.filter((s) => s.level)
 const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
@@ -103,11 +104,13 @@ export default function SkillCard() {
         <div className="stack stack--xs">
           <div className="sc__title">
             <h1 className="h1">Skill Card</h1>
-            <button type="button" className="btn btn--secondary btn--sm" onClick={() => setSharing(true)}>
-              Share
+            <button type="button" className="btn btn--secondary btn--icon" onClick={() => setSharing(true)}
+              aria-label="Share" title="Share">
+              <ShareIcon />
             </button>
-            <button type="button" className="btn btn--secondary btn--sm" onClick={() => setGithub(true)}>
-              Analyze GitHub
+            <button type="button" className="btn btn--secondary btn--icon" onClick={() => setGithub(true)}
+              aria-label="Analyze GitHub" title="Analyze GitHub">
+              <GithubIcon />
             </button>
           </div>
           <p className="sc__lede">

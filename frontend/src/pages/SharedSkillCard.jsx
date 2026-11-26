@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useRouter } from '../router.jsx'
 import { getSharedCard, saveCardJson } from '../api/client.js'
 import { ThemeToggle } from '../components/Layout.jsx'
-import { ChevronRightIcon, LogoMark } from '../components/Icons.jsx'
+import { BracesIcon, ChevronRightIcon, DownloadIcon, LogoMark } from '../components/Icons.jsx'
 import HexChart from '../components/HexChart.jsx'
 import TechLogo from '../components/TechLogo.jsx'
 import { RING, strongestAxes } from '../skillAxes.js'
@@ -100,11 +100,13 @@ function Hero({ card }) {
           {p?.role && <p className="shared__archetype">{p.archetype}</p>}
         </div>
         <div className="share-actions no-print">
-          <button type="button" className="btn btn--secondary btn--sm" onClick={() => saveCardJson(card)}>
-            Download JSON
+          <button type="button" className="btn btn--secondary btn--icon" onClick={() => saveCardJson(card)}
+            aria-label="Download JSON" title="Download JSON">
+            <BracesIcon />
           </button>
-          <button type="button" className="btn btn--secondary btn--sm" onClick={() => window.print()}>
-            Download PDF
+          <button type="button" className="btn btn--secondary btn--icon" onClick={() => window.print()}
+            aria-label="Download PDF" title="Download PDF">
+            <DownloadIcon />
           </button>
         </div>
       </div>

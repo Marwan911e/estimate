@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { PICK_KEY } from '../components/LogoSphere.jsx'
 import { Link, useRouter } from '../router.jsx'
 import { useAuth } from '../auth.jsx'
 import { checkTechnology, getSkillCard, getTopics, setGoal, startDrill } from '../api/client.js'
 import TechLogo from '../components/TechLogo.jsx'
 import { starterSet } from '../constants/starterSets.js'
+import { clearPicks, loadPicks } from '../drillPicks.js'
 
 // Small stroke icons for the option cards (24px grid, currentColor).
 const Glyph = ({ children }) => (
@@ -49,17 +50,25 @@ export default function Goal() {
   const [role, setRole] = useState(account?.goal?.role ?? null)
   const [level, setLevel] = useState(account?.goal?.level ?? null)
   const [step, setStep] = useState(account?.goal ? 3 : 1)
-  // A technology picked on the landing sphere starts selected.
-  const [pick] = useState(() => {
+  // Technologies from the GitHub analysis, and one picked on the landing sphere, start selected.
+  const [picks] = useState(() => {
+    let sphere = null
     try {
-      const t = sessionStorage.getItem(PICK_KEY)
-      sessionStorage.removeItem(PICK_KEY)
-      return t
+      sphere = sessionStorage.getItem(PICK_KEY)
     } catch {
-      return null
+      // storage blocked: nothing picked on the sphere
     }
+    return loadPicks(sphere)
   })
-  const [techs, setTechs] = useState(pick ? [pick] : [])
+  const [techs, setTechs] = useState(picks)
+  useEffect(() => {
+    clearPicks()
+    try {
+      sessionStorage.removeItem(PICK_KEY)
+    } catch {
+      // storage blocked
+    }
+  }, [])
   const [areas, setAreas] = useState([])
   const [suggestion, setSuggestion] = useState(null)
   const [error, setError] = useState(null)
@@ -84,7 +93,8 @@ export default function Goal() {
     [areas],
   )
   const suggested = suggestion && role === account?.goal?.role && !popular.includes(suggestion) ? [suggestion] : []
-  const extra = techs.filter((t) => !popular.includes(t) && !suggested.includes(t))
+  // Every pick sits in "Your choices" and leaves the row it came from; un-picking puts it back there.
+  const notPicked = (names) => names.filter((t) => !techs.includes(t))
 
   const toggle = (name) => setTechs((list) => (list.includes(name) ? list.filter((t) => t !== name) : [...list, name]))
 
@@ -96,7 +106,7 @@ export default function Goal() {
   // Choosing an answer opens the next open question. The short pause lets the choice register visually.
   const advance = (to) => setTimeout(() => setStep(to), 180)
   const pickRole = (name) => {
-    if (name !== role) setTechs(pick ? [pick] : [])
+    if (name !== role) setTechs(picks)
     setRole(name)
     advance(level ? 3 : 2)
   }
@@ -172,20 +182,19 @@ export default function Goal() {
             </button>
           )}
           <TechSearch topics={allTopics} techs={techs} onAdd={add} />
-          {suggested.length + extra.length > 0 && (
-            <>
-              <p className="small">{extra.length ? 'Your choices' : 'Suggested for you'}</p>
-              <TechRow names={[...suggested, ...extra]} techs={techs} onToggle={toggle} />
-            </>
-          )}
-          <p className="small">Popular for {role}</p>
-          <TechRow names={popular} techs={techs} onToggle={toggle} />
-          {aiTools.length > 0 && (
-            <>
-              <p className="small">AI</p>
-              <TechRow names={aiTools} techs={techs} onToggle={toggle} />
-            </>
-          )}
+          {[
+            ['Your choices', techs],
+            ['Suggested for you', notPicked(suggested)],
+            [`Popular for ${role}`, notPicked(popular)],
+            ['AI', notPicked(aiTools)],
+          ]
+            .filter(([, names]) => names.length)
+            .map(([title, names]) => (
+              <Fragment key={title}>
+                <p className="small">{title}</p>
+                <TechRow names={names} techs={techs} onToggle={toggle} />
+              </Fragment>
+            ))}
           <p className="small ndr__note">
             <InfoIcon /> Each technology adds about {MINUTES_PER_DRILL} min of questions.
           </p>
@@ -290,10 +299,17 @@ function TechRow({ names, techs, onToggle }) {
       {names.map((t) => {
         const on = techs.includes(t)
         return (
-          <button key={t} type="button" className="ndr__tech" aria-pressed={on} onClick={() => onToggle(t)}>
+          <button
+            key={t}
+            type="button"
+            className="ndr__tech"
+            aria-pressed={on}
+            aria-label={on ? `Remove ${t}` : undefined}
+            onClick={() => onToggle(t)}
+          >
             <TechLogo name={t} size={16} />
             {t}
-            {on && <CheckIcon />}
+            {on && <RemoveIcon />}
           </button>
         )
       })}
@@ -310,6 +326,11 @@ const ArrowLeft = () => (
 const ArrowRight = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" {...svg}>
     <path d="M5 12h14M12 5l7 7-7 7" />
+  </svg>
+)
+const RemoveIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" {...svg}>
+    <path d="M18 6 6 18M6 6l12 12" />
   </svg>
 )
 const CheckIcon = () => (
