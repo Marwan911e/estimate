@@ -94,3 +94,11 @@ kept in a server-side session identified by a session cookie.
 - A non-browser client (mobile app, another service) needs to call the API.
 - Users should log in with an existing account (university, GitHub). Then add OAuth2/OIDC
   (Option C) on top of Spring Security.
+
+## Implementation status (2026-11-24)
+
+Implemented as decided: own accounts (username + password, BCrypt), the login kept in the server
+session (`JSESSIONID`, HttpOnly, SameSite=Lax, 8 h timeout), session id changed after login,
+CSRF on with the `XSRF-TOKEN` cookie and `X-XSRF-TOKEN` header, and `401` instead of redirects.
+Endpoints: `/api/auth/register`, `/login`, `/logout`, `/me`, `/csrf`. No roles yet; no rate limit
+on login yet (see TDR-005 usage limits). Account deletion is still to be built.

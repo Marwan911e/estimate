@@ -1,0 +1,87 @@
+package com.idse.beta.interview.service;
+
+import java.util.List;
+import java.util.regex.Pattern;
+
+/** The limits of a Drill (PDR-003) and the checks on what the candidate sends. */
+public final class InterviewRules {
+
+    /** The Drill lengths the user can choose from (PDR-003). */
+    public static final List<Integer> QUESTION_COUNTS = List.of(8, 10, 12);
+    public static final int DEFAULT_QUESTIONS = 8;
+
+    /** Drills one user may start per UTC day (proposed in the backlog, S12). */
+    public static final int DAILY_DRILL_LIMIT = 10;
+    /** A turn marked "in flight" longer than this lost its model call (the model timeout is 90 s, two attempts). */
+    public static final java.time.Duration TURN_TIMEOUT = java.time.Duration.ofMinutes(4);
+    /**
+     * How often one question may be asked again because the last message was "not an answer". After
+     * that the message counts, whatever it says. A model that mistakes wrong answers for non-answers
+     * (seen with the real model) can therefore waste at most this many turns per question.
+     */
+    public static final int MAX_REPEATS_PER_QUESTION = 2;
+    public static final int MAX_TOPIC_CHARS = 40;
+    public static final int MAX_ANSWER_CHARS = 2000;
+    /** Appears only in the hidden prompts; a reply containing it leaked them. */
+    static final String PROMPT_CANARY = "estimate-canary-7f3a9c";
+    private static final String OPEN_TAG = "<candidate_answer>";
+    private static final String CLOSE_TAG = "</candidate_answer>";
+    /** Longest interviewer message stored (the column holds 4000). */
+    static final int MAX_QUESTION_CHARS = 4000;
+
+    /** How detailed an answer should be; shown with every question. */
+    public static final List<String> DEPTHS = List.of("one sentence", "a short explanation", "explain with an example");
+    public static final List<String> DIFFICULTIES = List.of("Junior", "Mid-level", "Senior");
+
+    /**
+     * Technology names go into the hidden prompt, so they are restricted to characters that
+     * technology names need (letters, digits, space and + # . / & ( ) -): no line breaks, quotes or braces.
+     */
+    private static final Pattern TOPIC_PATTERN =
+            Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N} +#./&()-]{0," + (MAX_TOPIC_CHARS - 1) + "}");
+
+    private InterviewRules() {
+    }
+
+    /** The catalog name of the technology to drill. Only catalog topics are allowed. */
+    static String technology(String raw) {
+        String topic = raw == null ? "" : raw.strip().replaceAll(" {2,}", " ");
+        if (!TOPIC_PATTERN.matcher(topic).matches()) {
+            throw new InvalidInterviewException("Choose one technology for the Drill.");
+        }
+        return TopicCatalog.resolve(topic).orElseThrow(() -> new InvalidInterviewException(
+                "\"" + topic + "\" is not a topic we can assess. Choose one from the list."));
+    }
+
+    /**
+     * What the model gets for a candidate message: wrapped in tags that the prompt declares to be
+     * data. Tags typed by the candidate are removed first, so an answer cannot close the wrapper
+     * and write its own instructions after it.
+     */
+    static String untrusted(String candidateText) {
+        return OPEN_TAG + candidateText.replaceAll("(?i)</?\\s*candidate_answer\\s*>", "") + CLOSE_TAG;
+    }
+
+    /** The chosen Drill length; the default when none is given. */
+    static int questionCount(Integer chosen) {
+        if (chosen == null) {
+            return DEFAULT_QUESTIONS;
+        }
+        if (!QUESTION_COUNTS.contains(chosen)) {
+            throw new InvalidInterviewException("A Drill has 8, 10 or 12 questions.");
+        }
+        return chosen;
+    }
+
+    static String answer(String text) {
+        // Control characters (except line breaks and tabs) have no place in an answer.
+        String answer = text == null ? "" : text.replaceAll("[\\p{Cc}&&[^\\n\\r\\t]]", "").strip();
+        if (answer.isEmpty()) {
+            throw new InvalidInterviewException("Answers cannot be empty. Press Pass if you don't know.");
+        }
+        if (answer.length() > MAX_ANSWER_CHARS) {
+            throw new InvalidInterviewException("Answers can be at most " + MAX_ANSWER_CHARS + " characters.");
+        }
+        return answer;
+    }
+}

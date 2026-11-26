@@ -5,5 +5,6 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   // In `npm run dev`, forward /api to the backend like nginx does in Docker
-  server: { proxy: { '/api': 'http://localhost:8080' } },
+  // /api/drill goes to qwen-app (Qwen2.5 proxy); it must come before the general /api rule.
+  server: { proxy: { '/api/drill': 'http://localhost:3100', '/api': 'http://localhost:8080' } },
 })

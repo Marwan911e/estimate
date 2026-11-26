@@ -1,21 +1,59 @@
-import { useEffect, useState } from 'react'
-import { getHello } from './api/client'
+import { Router, useRouter } from './router.jsx'
+import { ThemeProvider } from './theme.jsx'
+import { AuthProvider, useAuth } from './auth.jsx'
+import { AppLayout, FocusLayout, PlainLayout } from './components/Layout.jsx'
+import SignUp from './pages/SignUp.jsx'
+import Goal from './pages/Goal.jsx'
+import Drill from './pages/Drill.jsx'
+import Result from './pages/Result.jsx'
+import SkillCard from './pages/SkillCard.jsx'
+import ResumeReport from './pages/ResumeReport.jsx'
+import JobTrial from './pages/JobTrial.jsx'
 
-function App() {
-  const [message, setMessage] = useState('Loading...')
+// public: reachable without login. Resume Report and Job Trial are still mock screens (PDR-003: later).
+const routes = {
+  '/': { page: SignUp, layout: PlainLayout, public: true },
+  '/signup': { page: SignUp, layout: PlainLayout, public: true },
+  '/goal': { page: Goal, layout: AppLayout },
+  '/drill': { page: Drill, layout: FocusLayout },
+  '/result': { page: Result, layout: AppLayout },
+  '/skill-card': { page: SkillCard, layout: AppLayout },
+  '/resume-report': { page: ResumeReport, layout: AppLayout },
+  '/job-trial': { page: JobTrial, layout: AppLayout },
+}
 
-  useEffect(() => {
-    getHello()
-      .then((data) => setMessage(data.message))
-      .catch((error) => setMessage(`Backend not reachable: ${error.message}`))
-  }, [])
+function Screen() {
+  const { path } = useRouter()
+  const { account } = useAuth()
+  let route = routes[path] || routes['/']
 
+  if (account === undefined) {
+    return (
+      <PlainLayout>
+        <p className="muted" style={{ textAlign: 'center' }}>Loading…</p>
+      </PlainLayout>
+    )
+  }
+  if (!account && !route.public) {
+    route = routes['/'] // log in first
+  }
+  const Page = route.page
+  const Layout = route.layout
   return (
-    <main>
-      <h1>estimate</h1>
-      <p>{message}</p>
-    </main>
+    <Layout>
+      <Page key={path} />
+    </Layout>
   )
 }
 
-export default App
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <Router>
+          <Screen />
+        </Router>
+      </AuthProvider>
+    </ThemeProvider>
+  )
+}

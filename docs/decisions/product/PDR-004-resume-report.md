@@ -1,6 +1,6 @@
 # PDR-004: Resume Report — optional check of the skills a CV claims
 
-- **Status:** Proposed
+- **Status:** Accepted (team review pending), with the changes of 2026-11-25 below
 - **Date:** 2026-11-24
 - **Deciders:** Proposed by one team member; the team decides in the merge request
 - **Supersedes:** [PDR-001](PDR-001-cv-input.md) (CV input), once accepted
@@ -71,6 +71,36 @@ Kept unchanged from PDR-001:
 12. The upload screen says in one sentence that the CV is sent to the AI provider and is not
     stored.
 
+## Decisions of 2026-11-25 (developer, for the team review)
+
+The open questions were answered, and one decision above was **changed**:
+
+- **Changed: the CV text is stored.** The decision above chose Option C (claims and verdicts only, never
+  the CV). The developer decided to store and evaluate the CV, which is **Option B**: the confirmed CV
+  text, the claims, the questions, the answers and the verdicts are stored with the account. The PDF file
+  itself is still never saved. Points 6 and 7 are replaced by this. Consequences taken over from Option B:
+  the upload screen says in one sentence that the CV is sent to the AI provider **and stored**; the user
+  can delete a report (with its CV text) at any time; account deletion removes all reports
+  (`AccountDeletedEvent`); a report is only visible to its owner. The user can still edit or remove
+  anything (for example contact details) in the text shown before it is sent.
+- **Claims per report:** every technical claim, at most 15 (the model lists the most important first).
+- **Questions per claim:** 2 (at most 30 questions). The form stays short and still shows hands-on
+  knowledge.
+- **Removing contact details or unticking claims before sending:** not built. The user can edit the
+  text before it is sent; claim labels never contain contact details (the validator rejects them).
+- **Skill Card:** a "holds up" verdict on a catalog technology **does** update the Skill Card, without a
+  Drill. The level is what the answers showed, capped at Mid-level, with confidence "low", and the card
+  says it comes from the Resume Report. A Drill always replaces it. "Partly" and "not shown" change
+  nothing.
+- **Limits:** PDF only, at most 2 MB and 10 pages, read in memory with Apache PDFBox 3.0.3; text between
+  100 and 20,000 characters (a scanned PDF asks the user to paste the text); answers at most 1,000
+  characters; 3 reports per user per day.
+- **How it works:** two model calls per report, not a chat. One call writes the claims with their
+  questions; the user fills in a form; one background call judges all answers. Verdicts come only from
+  the answers; a claim with every question skipped is "not shown"; "holds up" and "partly" must cite an
+  answered question (validator). The CV and the answers are untrusted data inside tags, and a CV that
+  tells the model to mark everything as holding up was ignored in a real-model test.
+
 ## Advantages
 
 - Answers the persona's question "could I defend my CV in an interview?".
@@ -98,14 +128,11 @@ Kept unchanged from PDR-001:
   ([TDR-005](../technical/TDR-005-llm-backend.md)).
 - **Tests:** the real LLM is never called in automated tests. Test files include a PDF with hidden
   instructions.
-- **Release:** not in the first release ([PDR-003](PDR-003-goal-and-drills.md), scope table).
+- **Release:** built after the MVP, in the same release line as the Drills (backend and screen).
 
 ## Open questions
 
-- How many claims does one report check, and how many questions per claim?
-- Should the user be able to remove contact details, or untick claims, before sending?
-- Does a "holds up" verdict also update the Skill Card, or does that always need a Drill?
-- Exact size limit and the library used for reading PDFs.
+None. The four questions were answered on 2026-11-25 (see above).
 
 ## Revisit when
 
