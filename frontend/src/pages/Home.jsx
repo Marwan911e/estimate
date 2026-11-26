@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from '../router.jsx'
 import { getSkillCard } from '../api/client.js'
 import HexChart from '../components/HexChart.jsx'
+import GithubPrompt from '../components/GithubPrompt.jsx'
 import { LEVELS } from '../data/mock.js'
 import { ArrowUpRightIcon, BriefcaseIcon, ChevronRightIcon, ClockIcon, DocIcon, TargetIcon } from '../components/Icons.jsx'
 
@@ -26,6 +27,7 @@ export default function Home() {
   return (
     <>
       <h1 className="sr-only">Home</h1>
+      <GithubPrompt />
       <section className="stack stack--sm" aria-labelledby="start-title">
         <h2 id="start-title" className="kicker kicker--caps">
           Start an assessment

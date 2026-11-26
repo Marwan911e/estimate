@@ -24,8 +24,8 @@
 
 .sc__columns {
   display: grid;
-  grid-template-columns: minmax(0, 488px) minmax(0, 1fr);
-  gap: 56px;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: 48px;
   align-items: start;
 }
 .sc__columns > :only-child {
@@ -90,7 +90,7 @@
 .sc__bar {
   display: flex;
   gap: 4px;
-  width: 120px;
+  width: 96px;
   flex: none;
 }
 .sc__bar i {

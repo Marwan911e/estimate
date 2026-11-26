@@ -1,19 +1,36 @@
 import { useEffect, useMemo, useState } from 'react'
+import { PICK_KEY } from '../components/LogoSphere.jsx'
 import { Link, useRouter } from '../router.jsx'
 import { useAuth } from '../auth.jsx'
 import { getSkillCard, getTopics, setGoal, startDrill } from '../api/client.js'
 import TechLogo from '../components/TechLogo.jsx'
 
+// Small stroke icons for the option cards (24px grid, currentColor).
+const Glyph = ({ children }) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {children}
+  </svg>
+)
+// Level icon: signal bars, one more filled bar per level.
+const Bars = ({ n }) => (
+  <Glyph>
+    {[0, 1, 2].map((i) => (
+      <rect key={i} x={4 + i * 6} y={16 - i * 5} width="4" height={4 + i * 5} rx="1" fill={i < n ? 'currentColor' : 'none'} opacity={i < n ? 1 : 0.45} />
+    ))}
+  </Glyph>
+)
 const ROLES = [
-  { name: 'Frontend', desc: 'UI, frameworks, testing' },
-  { name: 'Backend', desc: 'APIs, databases, security' },
-  { name: 'DevOps', desc: 'Containers, CI/CD, cloud' },
+  { name: 'Frontend', desc: 'UI, frameworks, testing', icon: <Glyph><rect x="3" y="4" width="18" height="15" rx="2" /><path d="M3 9h18M9 9v10" /></Glyph> },
+  { name: 'Backend', desc: 'APIs, databases, security', icon: <Glyph><ellipse cx="12" cy="5.5" rx="8" ry="2.5" /><path d="M4 5.5v6c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-6M4 11.5v6c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-6" /></Glyph> },
+  { name: 'DevOps', desc: 'Containers, CI/CD, cloud', icon: <Glyph><path d="M12 12c-2-2.7-4-4-6-4a4 4 0 0 0 0 8c2 0 4-1.3 6-4Zm0 0c2 2.7 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.3-6 4Z" /></Glyph> },
+  { name: 'Product Manager', desc: 'Roadmaps, research, delivery', icon: <Glyph><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M8 7v8M12 7v4M16 7v10" /></Glyph> },
 ]
 const LEVELS = [
-  { name: 'Junior', desc: 'Up to 2 years of work' },
-  { name: 'Mid-level', desc: 'Works alone on most tasks' },
-  { name: 'Senior', desc: 'Leads design and reviews' },
+  { name: 'Junior', desc: 'Up to 2 years of work', icon: <Bars n={1} /> },
+  { name: 'Mid-level', desc: 'Works alone on most tasks', icon: <Bars n={2} /> },
+  { name: 'Senior', desc: 'Leads design and reviews', icon: <Bars n={3} /> },
 ]
+const AI_AREA = 'AI tools'
 // One Drill per technology: 10 questions, about 15 min.
 export const QUESTIONS_PER_DRILL = 10
 export const MINUTES_PER_DRILL = 15
@@ -28,10 +45,19 @@ export default function Goal() {
   const [role, setRole] = useState(account?.goal?.role ?? null)
   const [level, setLevel] = useState(account?.goal?.level ?? null)
   const [step, setStep] = useState(account?.goal ? 3 : 1)
-  const [techs, setTechs] = useState([])
+  // A technology picked on the landing sphere starts selected.
+  const [pick] = useState(() => {
+    try {
+      const t = sessionStorage.getItem(PICK_KEY)
+      sessionStorage.removeItem(PICK_KEY)
+      return t
+    } catch {
+      return null
+    }
+  })
+  const [techs, setTechs] = useState(pick ? [pick] : [])
   const [areas, setAreas] = useState([])
   const [suggestion, setSuggestion] = useState(null)
-  const [search, setSearch] = useState('')
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
@@ -44,37 +70,35 @@ export default function Goal() {
     }
   }, [account?.goal])
 
-  const allTopics = useMemo(() => areas.flatMap((a) => a.topics), [areas])
+  const allTopics = useMemo(() => areas.flatMap((a) => a.topics.map((t) => ({ ...t, area: a.area }))), [areas])
   const popular = useMemo(
     () => (areas.find((a) => a.area === role)?.topics ?? []).filter((t) => t.featured).map((t) => t.name),
     [areas, role],
   )
-  const lookup = useMemo(() => {
-    const map = new Map()
-    for (const t of allTopics) for (const n of [t.name, ...t.aliases]) map.set(keyOf(n), t.name)
-    return map
-  }, [allTopics])
-
+  const aiTools = useMemo(
+    () => (areas.find((a) => a.area === AI_AREA)?.topics ?? []).filter((t) => t.featured).map((t) => t.name),
+    [areas],
+  )
   const suggested = suggestion && role === account?.goal?.role && !popular.includes(suggestion) ? [suggestion] : []
   const extra = techs.filter((t) => !popular.includes(t) && !suggested.includes(t))
 
   const toggle = (name) => setTechs((list) => (list.includes(name) ? list.filter((t) => t !== name) : [...list, name]))
 
-  const add = (e) => {
-    e.preventDefault()
-    const name = lookup.get(keyOf(search))
-    if (!name) {
-      setError(`“${search.trim()}” is not a technology we can assess. Choose one from the list.`)
-      return
-    }
+  const add = (name) => {
     if (!techs.includes(name)) setTechs([...techs, name])
-    setSearch('')
     setError(null)
   }
 
+  // Choosing an answer opens the next open question. The short pause lets the choice register visually.
+  const advance = (to) => setTimeout(() => setStep(to), 180)
   const pickRole = (name) => {
-    if (name !== role) setTechs([])
+    if (name !== role) setTechs(pick ? [pick] : [])
     setRole(name)
+    advance(level ? 3 : 2)
+  }
+  const pickLevel = (name) => {
+    setLevel(name)
+    advance(3)
   }
 
   const start = async () => {
@@ -111,7 +135,7 @@ export default function Goal() {
 
       <ol className="ndr__steps">
         <Step n={1} step={step} title="What role are you aiming for?" label="Role" value={role} onEdit={() => setStep(1)}>
-          <div className="ndr__grid">
+          <div className="ndr__grid ndr__grid--2">
             {ROLES.map((r) => (
               <Option key={r.name} item={r} pressed={r.name === role} onClick={() => pickRole(r.name)} />
             ))}
@@ -120,31 +144,12 @@ export default function Goal() {
         <Step n={2} step={step} title="What level are you aiming for?" label="Level" value={level} onEdit={() => setStep(2)}>
           <div className="ndr__grid">
             {LEVELS.map((l) => (
-              <Option key={l.name} item={l} pressed={l.name === level} onClick={() => setLevel(l.name)} />
+              <Option key={l.name} item={l} pressed={l.name === level} onClick={() => pickLevel(l.name)} />
             ))}
           </div>
         </Step>
         <Step n={3} step={step} title="Which technologies?" label="Technology">
-          <form className="ndr__search" onSubmit={add}>
-            <SearchIcon />
-            <input
-              className="ndr__search-input"
-              list="tech-catalog"
-              placeholder="Search technologies"
-              maxLength={40}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label="Search technologies"
-            />
-            <datalist id="tech-catalog">
-              {allTopics.map((t) => (
-                <option key={t.name} value={t.name} />
-              ))}
-            </datalist>
-            <button type="submit" className="btn btn--secondary btn--sm" disabled={!search.trim()}>
-              Add
-            </button>
-          </form>
+          <TechSearch topics={allTopics} techs={techs} onAdd={add} />
           {suggested.length + extra.length > 0 && (
             <>
               <p className="small">{extra.length ? 'Your choices' : 'Suggested for you'}</p>
@@ -153,6 +158,12 @@ export default function Goal() {
           )}
           <p className="small">Popular for {role}</p>
           <TechRow names={popular} techs={techs} onToggle={toggle} />
+          {aiTools.length > 0 && (
+            <>
+              <p className="small">AI tools</p>
+              <TechRow names={aiTools} techs={techs} onToggle={toggle} />
+            </>
+          )}
           <p className="small ndr__note">
             <InfoIcon /> Each technology adds about {MINUTES_PER_DRILL} min of questions.
           </p>
@@ -167,17 +178,7 @@ export default function Goal() {
 
       <footer className="ndr__footer">
         {step < 3 ? (
-          <>
-            <span className="mono small">Step {step} of 3</span>
-            <button
-              type="button"
-              className="btn btn--primary btn--sm"
-              disabled={step === 1 ? !role : !level}
-              onClick={() => setStep(step + 1)}
-            >
-              Continue <ArrowRight />
-            </button>
-          </>
+          <span className="mono small">Step {step} of 3</span>
         ) : (
           <>
             <div className="ndr__summary" aria-live="polite">
@@ -209,18 +210,21 @@ export default function Goal() {
   )
 }
 
-// Done steps collapse to a row with Edit; later steps stay locked until the one before is answered.
+// Done steps collapse to a row; clicking anywhere on it opens the step again.
+// Later steps stay locked until the one before is answered.
 function Step({ n, step, title, label, value, onEdit, children }) {
   if (n < step) {
     return (
-      <li className="ndr__row">
-        <span className="ndr__badge is-done" aria-hidden="true">
-          <CheckIcon />
-        </span>
-        <span className="small">{label}</span>
-        <strong className="ndr__value">{value}</strong>
-        <button type="button" className="ndr__edit" onClick={onEdit} aria-label={`Edit ${label.toLowerCase()}`}>
-          Edit
+      <li>
+        <button type="button" className="ndr__row ndr__row--done" onClick={onEdit} aria-label={`${label}: ${value}. Change`}>
+          <span className="ndr__badge is-done" aria-hidden="true">
+            <CheckIcon />
+          </span>
+          <span className="small">{label}</span>
+          <strong className="ndr__value">{value}</strong>
+          <span className="ndr__edit" aria-hidden="true">
+            Change
+          </span>
         </button>
       </li>
     )
@@ -251,6 +255,7 @@ function Step({ n, step, title, label, value, onEdit, children }) {
 function Option({ item, pressed, onClick }) {
   return (
     <button type="button" className="ndr__option" aria-pressed={pressed} onClick={onClick}>
+      <span className="ndr__option-icon">{item.icon}</span>
       <span className="ndr__option-title">{item.name}</span>
       <span className="small">{item.desc}</span>
     </button>
@@ -302,3 +307,97 @@ const InfoIcon = () => (
     <path d="M12 16v-4M12 8h.01" />
   </svg>
 )
+
+// Technology search: suggestions appear as you type (names and aliases, best matches first).
+// Arrow keys move, Enter adds, Escape clears.
+function TechSearch({ topics, techs, onAdd }) {
+  const [q, setQ] = useState('')
+  const [active, setActive] = useState(0)
+  const [focused, setFocused] = useState(false)
+  const query = keyOf(q)
+  const matches = useMemo(() => {
+    if (!query) return []
+    const hits = []
+    for (const t of topics) {
+      const names = [t.name, ...t.aliases].map(keyOf)
+      if (names.some((n) => n.startsWith(query))) hits.push([0, t])
+      else if (names.some((n) => n.includes(query))) hits.push([1, t])
+    }
+    return hits
+      .sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name))
+      .slice(0, 8)
+      .map(([, t]) => t)
+  }, [topics, query])
+  const open = focused && query.length > 0
+
+  const choose = (t) => {
+    onAdd(t.name)
+    setQ('')
+    setActive(0)
+  }
+  const onKeyDown = (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setActive((i) => Math.min(i + 1, matches.length - 1))
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setActive((i) => Math.max(i - 1, 0))
+    } else if (e.key === 'Enter') {
+      e.preventDefault()
+      if (matches[active]) choose(matches[active])
+    } else if (e.key === 'Escape') {
+      setQ('')
+    }
+  }
+
+  return (
+    <div className="ndr__combo">
+      <div className="ndr__search">
+        <SearchIcon />
+        <input
+          className="ndr__search-input"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls="tech-results"
+          aria-activedescendant={open && matches[active] ? `tech-opt-${active}` : undefined}
+          aria-autocomplete="list"
+          aria-label="Search technologies"
+          placeholder="Search technologies, e.g. Jira or Docker"
+          maxLength={40}
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value)
+            setActive(0)
+          }}
+          onKeyDown={onKeyDown}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+        />
+      </div>
+      {open && (
+        <ul className="ndr__menu" id="tech-results" role="listbox" aria-label="Technologies">
+          {matches.length === 0 && <li className="ndr__menu-empty">No technology matches “{q.trim()}”.</li>}
+          {matches.map((t, i) => {
+            const added = techs.includes(t.name)
+            return (
+              <li
+                key={t.name}
+                id={`tech-opt-${i}`}
+                role="option"
+                aria-selected={i === active}
+                className="ndr__menu-item"
+                onMouseDown={(e) => e.preventDefault()} // keep focus in the input
+                onMouseEnter={() => setActive(i)}
+                onClick={() => choose(t)}
+              >
+                <TechLogo name={t.name} size={18} />
+                <span className="ndr__menu-name">{t.name}</span>
+                <span className="ndr__menu-area">{added ? 'Added' : t.area}</span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}

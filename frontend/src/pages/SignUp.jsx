@@ -1,21 +1,23 @@
 import { useEffect, useState } from 'react'
-import { useRouter } from '../router.jsx'
+import { Link, useRouter } from '../router.jsx'
 import { useAuth } from '../auth.jsx'
 import { login, register } from '../api/client.js'
+import { ThemeToggle } from '../components/Layout.jsx'
+import { LogoMark } from '../components/Icons.jsx'
+import CodeRain from '../components/CodeRain.jsx'
+import { GITHUB_PROMPT_KEY } from '../components/GithubPrompt.jsx'
 
-// Sign up or log in (TDR-003). After that: Home.
+// Create account or log in (TDR-003). '/login' opens on Log in.
 export default function SignUp() {
-  const { navigate } = useRouter()
+  const { path, navigate } = useRouter()
   const { account, setAccount } = useAuth()
-  const [mode, setMode] = useState('signup')
-  const [form, setForm] = useState({ username: '', password: '', github: '' })
+  const [mode, setMode] = useState(path === '/login' ? 'login' : 'signup')
+  const [form, setForm] = useState({ username: '', password: '' })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
-  const next = () => navigate('/home')
-
   useEffect(() => {
-    if (account) next()
+    if (account) navigate('/home')
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the account changes
   }, [account])
 
@@ -24,8 +26,17 @@ export default function SignUp() {
     setBusy(true)
     setError(null)
     try {
-      const acc = mode === 'signup' ? await register(form) : await login(form)
-      setAccount(acc)
+      if (mode === 'signup') {
+        const acc = await register(form)
+        try {
+          sessionStorage.setItem(GITHUB_PROMPT_KEY, '1') // offer the GitHub base assessment on Home
+        } catch {
+          // Storage blocked: the offer is skipped, nothing else changes.
+        }
+        setAccount(acc)
+      } else {
+        setAccount(await login(form))
+      }
     } catch (err) {
       setError(err.message)
     } finally {
@@ -33,95 +44,70 @@ export default function SignUp() {
     }
   }
 
+  const switchTo = (m) => {
+    setMode(m)
+    setError(null)
+  }
   const field = (name) => ({ value: form[name], onChange: (e) => setForm({ ...form, [name]: e.target.value }) })
   const signup = mode === 'signup'
 
   return (
-    <div className="row row--hero">
-      <section className="col-half stack" style={{ gap: 24 }}>
-        <p className="kicker kicker--caps">AI skill assessment for tech roles</p>
-        <h1 className="h1 h1--xl">How far are you from the level you want?</h1>
-        <p className="lead">
-          Short Drills on one technology at a time. Every question tells you how detailed the answer should be, and
-          every result shows how far you are from your Goal and what to learn next.
-        </p>
-        <ul className="feature-list">
-          <li>
-            <span className="badge">Goal</span>Set the role and level you are aiming for
-          </li>
-          <li>
-            <span className="badge">Drill</span>8, 10 or 12 questions on one technology; Pass when you don’t know
-          </li>
-          <li>
-            <span className="badge">Skill Card</span>See every technology against your Goal
-          </li>
-        </ul>
-      </section>
+    <div className="landing landing--auth">
+      <CodeRain />
+      <header className="landing__top">
+        <Link to="/" className="logo logo--lg">
+          <LogoMark size={28} />
+          estimate
+        </Link>
+        <ThemeToggle />
+      </header>
 
-      <section className="card card--roomy col-half">
-        <div className="stack stack--xs">
-          <h2 className="h2" style={{ fontSize: 26 }}>
-            {signup ? 'Create your account' : 'Log in'}
-          </h2>
-          <p className="muted">{signup ? 'Takes under a minute. Then start your first Drill.' : 'Welcome back.'}</p>
-        </div>
-        <form className="stack" onSubmit={onSubmit}>
-          <div className="field">
-            <label className="label" htmlFor="su-user">
-              Username
-            </label>
-            <input className="input" id="su-user" autoComplete="username" required minLength={3} maxLength={40} {...field('username')} />
+      <main className="landing__center">
+        <section className="landing__card" aria-labelledby="auth-title">
+          <div className="landing__tabs" role="tablist" aria-label="Account">
+            <button type="button" role="tab" aria-selected={signup} onClick={() => switchTo('signup')}>
+              Create account
+            </button>
+            <button type="button" role="tab" aria-selected={!signup} onClick={() => switchTo('login')}>
+              Log in
+            </button>
           </div>
-          <div className="field">
-            <label className="label" htmlFor="su-pass">
-              Password {signup && <span className="muted">(at least 8 characters)</span>}
-            </label>
-            <input
-              className="input"
-              id="su-pass"
-              type="password"
-              autoComplete={signup ? 'new-password' : 'current-password'}
-              required
-              minLength={signup ? 8 : 1}
-              maxLength={72}
-              {...field('password')}
-            />
-          </div>
-          {signup && (
+          <h1 className="h2" id="auth-title">
+            {signup ? 'Create your account' : 'Log in to estimate'}
+          </h1>
+          <form className="stack" onSubmit={onSubmit}>
             <div className="field">
-              <label className="label" htmlFor="su-gh">
-                GitHub username <span className="muted">(optional)</span>
+              <label className="label" htmlFor="su-user">
+                Username
               </label>
-              <div className="input-prefix">
-                <span>github.com/</span>
-                <input className="input" id="su-gh" maxLength={39} {...field('github')} />
-              </div>
-              <p className="small">Only used to suggest Drills later. It never sets your level.</p>
+              <input className="input" id="su-user" autoComplete="username" required minLength={3} maxLength={40} autoFocus {...field('username')} />
             </div>
-          )}
-          {error && (
-            <p className="callout callout--goal" role="alert">
-              {error}
-            </p>
-          )}
-          <button type="submit" className="btn btn--primary btn--block" disabled={busy} style={{ height: 50, fontSize: 16 }}>
-            {busy ? 'Please wait…' : signup ? 'Create account' : 'Log in'}
-          </button>
-        </form>
-        <p className="muted" style={{ textAlign: 'center' }}>
-          {signup ? 'Already have an account? ' : 'New here? '}
-          <button
-            type="button"
-            className="btn btn--secondary btn--sm"
-            onClick={() => {
-              setMode(signup ? 'login' : 'signup')
-              setError(null)
-            }}
-          >
-            {signup ? 'Log in' : 'Create an account'}
-          </button>
-        </p>
-      </section>
+            <div className="field">
+              <label className="label" htmlFor="su-pass">
+                Password {signup && <span className="muted">(at least 8 characters)</span>}
+              </label>
+              <input
+                className="input"
+                id="su-pass"
+                type="password"
+                autoComplete={signup ? 'new-password' : 'current-password'}
+                required
+                minLength={signup ? 8 : 1}
+                maxLength={72}
+                {...field('password')}
+              />
+            </div>
+            {error && (
+              <p className="callout callout--goal" role="alert">
+                {error}
+              </p>
+            )}
+            <button type="submit" className="btn btn--primary btn--block landing__submit" disabled={busy}>
+              {busy ? 'Please wait…' : signup ? 'Create account' : 'Log in'}
+            </button>
+          </form>
+        </section>
+      </main>
     </div>
   )
 }
