@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useRouter } from '../router.jsx'
 import { getSharedCard, saveCardJson } from '../api/client.js'
 import { ThemeToggle } from '../components/Layout.jsx'
-import { LogoMark } from '../components/Icons.jsx'
+import { ChevronRightIcon, LogoMark } from '../components/Icons.jsx'
 import HexChart from '../components/HexChart.jsx'
 import TechLogo from '../components/TechLogo.jsx'
 import { RING, strongestAxes } from '../skillAxes.js'
@@ -32,6 +32,22 @@ export default function SharedSkillCard() {
     if (card && query === 'print') setTimeout(() => window.print(), 300) // let the chart paint first
   }, [card, query])
 
+  // The PDF shows everything: open every disclosure for printing, then put each back as it was.
+  useEffect(() => {
+    let was = []
+    const open = () => {
+      was = [...document.querySelectorAll('.shared details')].map((d) => [d, d.open])
+      was.forEach(([d]) => (d.open = true))
+    }
+    const restore = () => was.forEach(([d, o]) => (d.open = o))
+    window.addEventListener('beforeprint', open)
+    window.addEventListener('afterprint', restore)
+    return () => {
+      window.removeEventListener('beforeprint', open)
+      window.removeEventListener('afterprint', restore)
+    }
+  }, [])
+
   return (
     <div className="app shared">
       <header className="plain-header no-print">
@@ -53,7 +69,6 @@ export default function SharedSkillCard() {
         ) : (
           <>
             <Hero card={card} />
-            <LevelScale />
 
             {card.roles.length === 0 && <p className="muted">No technology assessed yet.</p>}
             {card.roles.map((r) => (
@@ -61,7 +76,7 @@ export default function SharedSkillCard() {
             ))}
 
             <footer className="shared__foot small muted">
-              Measured with <Link to="/">estimate</Link>
+              Measured with <Link to="/">estimate</Link> · Skill Card generated on {date(card.generatedAt)}
             </footer>
           </>
         )}
@@ -76,7 +91,6 @@ function Hero({ card }) {
   const facts = [
     ['Strongest in', p?.strongest],
     ['Can help others with', p?.canHelpWith],
-    ['Prepare next', p?.prepareNext],
   ].filter(([, items]) => items?.length)
   return (
     <header className="shared__hero">
@@ -105,7 +119,7 @@ function Hero({ card }) {
           ))}
         </dl>
       )}
-      <p className="shared__generated">Skill Card generated on {date(card.generatedAt)}</p>
+      <LevelScale />
     </header>
   )
 }
@@ -122,11 +136,16 @@ function Meter({ level }) {
   )
 }
 
-// Explains the meter once, so a reader outside the app can place every level.
+// Explains the meter once, so a reader outside the app can place every level; collapsed until asked for.
 function LevelScale() {
   return (
-    <div className="shared__scale">
-      <span className="shared__scale-title">How to read the levels</span>
+    <details className="shared__scale">
+      <summary>
+        How levels work
+        <span className="shared__chevron">
+          <ChevronRightIcon size={14} />
+        </span>
+      </summary>
       <ol className="shared__scale-steps">
         {SCALE.map((name, i) => (
           <li key={name}>
@@ -136,7 +155,7 @@ function LevelScale() {
         ))}
       </ol>
       <span className="shared__scale-note">A “+” level is halfway to the next one.</span>
-    </div>
+    </details>
   )
 }
 
@@ -160,39 +179,44 @@ function RoleSection({ role }) {
         <ul className="shared__skills">
           {skills.map((s) => (
             <li key={s.technology} className="shared__skill">
-              <div className="shared__skill-row">
-                <span className="shared__skill-logo">
-                  <TechLogo name={s.technology} size={22} />
-                </span>
-                <div className="shared__skill-text">
-                  <h3 className="shared__skill-name">{s.technology}</h3>
+              <details>
+                <summary className="shared__skill-row">
+                  <span className="shared__skill-logo">
+                    <TechLogo name={s.technology} size={22} />
+                  </span>
+                  <span className="shared__skill-name">{s.technology}</span>
+                  <span className="shared__skill-level">
+                    <span className="shared__level">{s.level}</span>
+                    <Meter level={s.level} />
+                  </span>
+                  <span className="shared__chevron">
+                    <ChevronRightIcon size={16} />
+                  </span>
+                </summary>
+                <div className="shared__skill-more">
                   <p className="shared__skill-meta">
                     <span>{s.source === 'RESUME' ? 'From a CV check' : `${s.drills} ${s.drills === 1 ? 'Drill' : 'Drills'}`}</span>
                     <span>{cap(s.confidence)} confidence</span>
-                    <span>{date(s.lastAssessed)}</span>
+                    <span>Last assessed {date(s.lastAssessed)}</span>
                   </p>
-                </div>
-                <div className="shared__skill-level">
-                  <span className="shared__level">{s.level}</span>
-                  <Meter level={s.level} />
-                </div>
-              </div>
-              {(s.strength || s.gap) && (
-                <ul className="shared__notes">
-                  {s.strength && (
-                    <li>
-                      <span className="shared__tag shared__tag--ok">Strength</span>
-                      {s.strength}
-                    </li>
+                  {(s.strength || s.gap) && (
+                    <ul className="shared__notes">
+                      {s.strength && (
+                        <li>
+                          <span className="shared__tag shared__tag--ok">Strength</span>
+                          {s.strength}
+                        </li>
+                      )}
+                      {s.gap && (
+                        <li>
+                          <span className="shared__tag shared__tag--gap">Gap</span>
+                          {s.gap}
+                        </li>
+                      )}
+                    </ul>
                   )}
-                  {s.gap && (
-                    <li>
-                      <span className="shared__tag shared__tag--gap">Gap</span>
-                      {s.gap}
-                    </li>
-                  )}
-                </ul>
-              )}
+                </div>
+              </details>
             </li>
           ))}
         </ul>

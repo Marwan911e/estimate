@@ -660,7 +660,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding-bottom: 28px;
+  padding-bottom: 20px;
   border-bottom: 1px solid var(--line);
 }
 .shared__hero-top {
@@ -697,10 +697,10 @@
 .shared__facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  margin: 6px 0 0;
+  margin: 0;
 }
 .shared__facts div {
-  padding: 2px 20px;
+  padding: 0 16px;
   border-left: 1px solid var(--line);
 }
 .shared__facts div:first-child {
@@ -712,14 +712,34 @@
   color: var(--text-3);
 }
 .shared__facts dd {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   font-size: 15px;
   font-weight: 600;
+  line-height: 1.4;
   color: var(--text);
 }
-.shared__generated {
-  font-size: 13px;
+
+/* Disclosures: the summary is the visible row, a chevron turns down when open. */
+.shared summary {
+  cursor: pointer;
+  list-style: none;
+}
+.shared summary::-webkit-details-marker {
+  display: none;
+}
+.shared__chevron {
+  display: flex;
+  flex: none;
   color: var(--text-3);
+  transition: transform 0.15s ease;
+}
+.shared details[open] > summary .shared__chevron {
+  transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .shared__chevron {
+    transition: none;
+  }
 }
 
 /* Level meter: four segments, Beginner to Senior; --fill is how much of one segment is reached. */
@@ -736,22 +756,21 @@
   background: linear-gradient(90deg, var(--accent) var(--fill), var(--muted-bg) var(--fill));
 }
 .shared__scale {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 20px;
   font-size: 13px;
   color: var(--text-3);
 }
-.shared__scale-title {
-  font-weight: 600;
+.shared__scale > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
   color: var(--text-2);
 }
 .shared__scale-steps {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 18px;
-  margin: 0;
+  margin: 10px 0 6px;
   padding: 0;
   list-style: none;
 }
@@ -814,18 +833,21 @@
   border-top: 1px solid var(--line);
 }
 .shared__skill {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 18px 0;
   border-bottom: 1px solid var(--line);
   break-inside: avoid;
 }
 .shared__skill-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 14px;
+  padding: 14px 0;
+}
+.shared__skill-more {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 0 16px 54px; /* under the name, past the logo */
 }
 .shared__skill-logo {
   display: grid;
@@ -845,7 +867,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px 14px;
-  margin-top: 2px;
   font-size: 13px;
   color: var(--text-3);
 }
@@ -868,7 +889,7 @@
   flex-direction: column;
   gap: 8px;
   margin: 0;
-  padding: 0 0 0 54px; /* under the name, past the logo */
+  padding: 0;
   list-style: none;
   font-size: 14px;
   line-height: 1.5;
@@ -899,24 +920,30 @@
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
-/* Phones: facts stack, the level moves under the name, notes use the full width. */
+/* Phones: facts stack, the level moves under the name, details use the full width. */
 @media (max-width: 560px) {
   .shared__facts div,
   .shared__facts div:first-child {
-    padding: 10px 0 0;
+    padding: 8px 0 0;
     border-left: 0;
   }
   .shared__skill-row {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 6px;
   }
   .shared__skill-level {
     grid-column: 2;
+    grid-row: 2;
     flex-direction: row-reverse;
     justify-content: flex-end;
     align-items: center;
     gap: 10px;
   }
-  .shared__notes {
+  .shared__chevron {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .shared__skill-more {
     padding-left: 0;
   }
   .shared__notes li {
@@ -977,6 +1004,9 @@
   .shared__skill,
   .shared__facts div {
     break-inside: avoid;
+  }
+  .shared__chevron {
+    display: none;
   }
   .shared__chart {
     position: static;
