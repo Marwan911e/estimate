@@ -200,12 +200,33 @@
 /* Continue an unfinished Drill (left with Save and exit) */
 .home-continue {
   display: flex;
-  flex-direction: row; /* .card is a column; as a column the text's 200px basis became its height */
-  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  border-color: var(--accent-border);
+  padding: 12px 16px;
+  border: 1px solid var(--accent-border);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--text);
+  text-decoration: none;
 }
-.home-continue .home-next__text {
-  flex: 1 1 200px;
+.home-continue__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  font-size: 14px;
+}
+.home-continue__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+.home-continue:hover .home-continue__go {
+  text-decoration: underline;
 }

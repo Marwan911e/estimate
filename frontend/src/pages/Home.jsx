@@ -202,20 +202,18 @@ function SkillCardPreview({ card }) {
 // The unfinished Drill, above everything else so it is easy to pick up again.
 function ContinueDrill({ drill }) {
   return (
-    <section className="card card--tight home-continue" aria-labelledby="continue-title">
-      <TechLogo name={drill.technology} size={24} />
-      <div className="home-next__text">
-        <h2 id="continue-title" className="h3">
-          Continue your {drill.technology} Drill
-        </h2>
+    <Link to="/drill" className="home-continue">
+      <TechLogo name={drill.technology} size={20} />
+      <span className="home-continue__text">
+        <strong>Continue your {drill.technology} Drill</strong>
         <span className="small">
-          {drill.answered} of {drill.questionCount} questions answered
+          {drill.answered} of {drill.questionCount} answered
         </span>
-      </div>
-      <Link to="/drill" className="btn btn--primary btn--sm">
-        Continue
-      </Link>
-    </section>
+      </span>
+      <span className="home-continue__go">
+        Continue <ChevronRightIcon size={14} />
+      </span>
+    </Link>
   )
 }
 
