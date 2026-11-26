@@ -30,13 +30,15 @@ hygiene:
     - echo "No .env file may be committed (it holds the AI key)"
     - test ! -e .env
     - echo "No unresolved merge conflict markers"
+    # alpine ships BusyBox grep and find: no --exclude-dir and no -size +5M, so skipped folders are pruned with find.
     - |
-      if grep -rIlE '^(<<<<<<< |>>>>>>> )' --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=target --exclude-dir=dist .; then
-        echo "Merge conflict markers found in the files above"; exit 1
-      fi
+      skip="-name .git -o -name node_modules -o -name target -o -name dist -o -name .m2 -o -name .npm"
+      marked=$(find . \( $skip \) -prune -o -type f -exec grep -lE '^(<<<<<<< |>>>>>>> )' {} +)
+      if [ -n "$marked" ]; then echo "$marked"; echo "Merge conflict markers found in the files above"; exit 1; fi
     - echo "No file over 5 MB"
     - |
-      big=$(find . -type f -size +5M -not -path './.git/*' -not -path '*/node_modules/*' -not -path '*/target/*' -not -path '*/dist/*' -not -path './.m2/*' -not -path '*/.npm/*')
+      skip="-name .git -o -name node_modules -o -name target -o -name dist -o -name .m2 -o -name .npm"
+      big=$(find . \( $skip \) -prune -o -type f -size +5120k -print)
       if [ -n "$big" ]; then echo "$big"; echo "Large files do not belong in the repository"; exit 1; fi
 
 frontend:
