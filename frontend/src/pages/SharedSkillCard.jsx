@@ -5,10 +5,11 @@ import { ThemeToggle } from '../components/Layout.jsx'
 import { LogoMark } from '../components/Icons.jsx'
 import HexChart from '../components/HexChart.jsx'
 import TechLogo from '../components/TechLogo.jsx'
-import ProfileSummary from '../components/ProfileSummary.jsx'
-import { strongestAxes } from '../skillAxes.js'
+import { RING, strongestAxes } from '../skillAxes.js'
 
 const cap = (w) => (w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : '–')
+const SCALE = ['Beginner', 'Junior', 'Mid-level', 'Senior']
+const byLevel = (a, b) => (RING[b.level] ?? 0) - (RING[a.level] ?? 0) || (b.drills ?? 0) - (a.drills ?? 0)
 const date = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '–')
 
 // Public, read-only Skill Card at #/s/<token>. "?print" opens the print dialog (Download PDF from the owner's dialog).
@@ -51,22 +52,8 @@ export default function SharedSkillCard() {
           )
         ) : (
           <>
-            <header className="shared__head">
-              <div className="stack stack--xs">
-                <h1 className="h1">{card.name}</h1>
-                <p className="sc__lede">Skill Card · generated {date(card.generatedAt)}</p>
-              </div>
-              <div className="share-actions no-print">
-                <button type="button" className="btn btn--secondary btn--sm" onClick={() => saveCardJson(card)}>
-                  Download JSON
-                </button>
-                <button type="button" className="btn btn--secondary btn--sm" onClick={() => window.print()}>
-                  Download PDF
-                </button>
-              </div>
-            </header>
-
-            <ProfileSummary profile={card.profile} />
+            <Hero card={card} />
+            <LevelScale />
 
             {card.roles.length === 0 && <p className="muted">No technology assessed yet.</p>}
             {card.roles.map((r) => (
@@ -83,53 +70,132 @@ export default function SharedSkillCard() {
   )
 }
 
+// Name, suggested role and the one-sentence summary as one block; the three profile facts as columns under it.
+function Hero({ card }) {
+  const p = card.profile
+  const facts = [
+    ['Strongest in', p?.strongest],
+    ['Can help others with', p?.canHelpWith],
+    ['Prepare next', p?.prepareNext],
+  ].filter(([, items]) => items?.length)
+  return (
+    <header className="shared__hero">
+      <div className="shared__hero-top">
+        <div className="shared__id">
+          <h1 className="shared__name">{card.name}</h1>
+          {p?.role && <p className="shared__archetype">{p.archetype}</p>}
+        </div>
+        <div className="share-actions no-print">
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => saveCardJson(card)}>
+            Download JSON
+          </button>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => window.print()}>
+            Download PDF
+          </button>
+        </div>
+      </div>
+      {p?.summary && <p className="shared__summary">{p.summary}</p>}
+      {facts.length > 0 && (
+        <dl className="shared__facts">
+          {facts.map(([k, items]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{items.join(', ')}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p className="shared__generated">Skill Card generated on {date(card.generatedAt)}</p>
+    </header>
+  )
+}
+
+// Four segments, Beginner to Senior; a "+" level fills half of the next segment.
+function Meter({ level }) {
+  const r = RING[level] ?? 0
+  return (
+    <span className="shared__meter" aria-hidden="true">
+      {SCALE.map((name, i) => (
+        <i key={name} style={{ '--fill': `${Math.max(0, Math.min(1, r - i)) * 100}%` }} />
+      ))}
+    </span>
+  )
+}
+
+// Explains the meter once, so a reader outside the app can place every level.
+function LevelScale() {
+  return (
+    <div className="shared__scale">
+      <span className="shared__scale-title">How to read the levels</span>
+      <ol className="shared__scale-steps">
+        {SCALE.map((name, i) => (
+          <li key={name}>
+            <Meter level={SCALE[i]} />
+            {name}
+          </li>
+        ))}
+      </ol>
+      <span className="shared__scale-note">A “+” level is halfway to the next one.</span>
+    </div>
+  )
+}
+
 function RoleSection({ role }) {
   const axes = strongestAxes(role.chart) // assessed strongest first, then the role's key technologies not assessed yet
+  const skills = [...role.skills].sort(byLevel)
   return (
     <section className="shared__role" aria-labelledby={`role-${role.role}`}>
-      <h2 className="h2" id={`role-${role.role}`}>
-        {role.role}
-      </h2>
+      <div className="shared__role-head">
+        <h2 className="h2" id={`role-${role.role}`}>
+          {role.role}
+        </h2>
+        <span className="shared__count">
+          {skills.length} {skills.length === 1 ? 'technology' : 'technologies'} assessed
+        </span>
+      </div>
       <div className="shared__role-body">
         <div className="shared__chart">
           <HexChart skills={axes} />
         </div>
-        <table className="shared__table">
-          <thead>
-            <tr>
-              <th scope="col">Technology</th>
-              <th scope="col">Level</th>
-              <th scope="col">Confidence</th>
-              <th scope="col">Last assessed</th>
-            </tr>
-          </thead>
-          <tbody>
-            {role.skills.map((s) => (
-              <tr key={s.technology}>
-                <th scope="row">
-                  <span className="shared__tech">
-                    <TechLogo name={s.technology} size={18} />
-                    <span>
-                      {s.technology}
-                      <span className="shared__drills">
-                        {s.source === 'RESUME' ? 'CV check' : `${s.drills} ${s.drills === 1 ? 'Drill' : 'Drills'}`}
-                      </span>
-                    </span>
-                  </span>
-                  {(s.strength || s.gap) && (
-                    <span className="shared__notes">
-                      {s.strength && <span>Strength: {s.strength}</span>}
-                      {s.gap && <span>Gap: {s.gap}</span>}
-                    </span>
+        <ul className="shared__skills">
+          {skills.map((s) => (
+            <li key={s.technology} className="shared__skill">
+              <div className="shared__skill-row">
+                <span className="shared__skill-logo">
+                  <TechLogo name={s.technology} size={22} />
+                </span>
+                <div className="shared__skill-text">
+                  <h3 className="shared__skill-name">{s.technology}</h3>
+                  <p className="shared__skill-meta">
+                    <span>{s.source === 'RESUME' ? 'From a CV check' : `${s.drills} ${s.drills === 1 ? 'Drill' : 'Drills'}`}</span>
+                    <span>{cap(s.confidence)} confidence</span>
+                    <span>{date(s.lastAssessed)}</span>
+                  </p>
+                </div>
+                <div className="shared__skill-level">
+                  <span className="shared__level">{s.level}</span>
+                  <Meter level={s.level} />
+                </div>
+              </div>
+              {(s.strength || s.gap) && (
+                <ul className="shared__notes">
+                  {s.strength && (
+                    <li>
+                      <span className="shared__tag shared__tag--ok">Strength</span>
+                      {s.strength}
+                    </li>
                   )}
-                </th>
-                <td data-label="Level">{s.level}</td>
-                <td data-label="Confidence">{cap(s.confidence)}</td>
-                <td data-label="Last assessed">{date(s.lastAssessed)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  {s.gap && (
+                    <li>
+                      <span className="shared__tag shared__tag--gap">Gap</span>
+                      {s.gap}
+                    </li>
+                  )}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )
