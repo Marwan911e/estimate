@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { PICK_KEY } from '../components/LogoSphere.jsx'
 import { Link, useRouter } from '../router.jsx'
 import { useAuth } from '../auth.jsx'
@@ -83,8 +83,8 @@ export default function Goal() {
     [areas],
   )
   const suggested = suggestion && role === account?.goal?.role && !popular.includes(suggestion) ? [suggestion] : []
-  // Added from the search and not shown in another row: they join the end of the role's row.
-  const extra = techs.filter((t) => !popular.includes(t) && !suggested.includes(t) && !aiTools.includes(t))
+  // Every pick sits in "Your choices" and leaves the row it came from; un-picking puts it back there.
+  const notPicked = (names) => names.filter((t) => !techs.includes(t))
 
   const toggle = (name) => setTechs((list) => (list.includes(name) ? list.filter((t) => t !== name) : [...list, name]))
 
@@ -154,20 +154,19 @@ export default function Goal() {
         </Step>
         <Step n={3} step={step} title="Which technologies?" label="Technology">
           <TechSearch topics={allTopics} techs={techs} onAdd={add} />
-          {suggested.length > 0 && (
-            <>
-              <p className="small">Suggested for you</p>
-              <TechRow names={suggested} techs={techs} onToggle={toggle} />
-            </>
-          )}
-          <p className="small">Popular for {role}</p>
-          <TechRow names={[...popular, ...extra]} techs={techs} onToggle={toggle} />
-          {aiTools.length > 0 && (
-            <>
-              <p className="small">AI</p>
-              <TechRow names={aiTools} techs={techs} onToggle={toggle} />
-            </>
-          )}
+          {[
+            ['Your choices', techs],
+            ['Suggested for you', notPicked(suggested)],
+            [`Popular for ${role}`, notPicked(popular)],
+            ['AI', notPicked(aiTools)],
+          ]
+            .filter(([, names]) => names.length)
+            .map(([title, names]) => (
+              <Fragment key={title}>
+                <p className="small">{title}</p>
+                <TechRow names={names} techs={techs} onToggle={toggle} />
+              </Fragment>
+            ))}
           <p className="small ndr__note">
             <InfoIcon /> Each technology adds about {MINUTES_PER_DRILL} min of questions.
           </p>
