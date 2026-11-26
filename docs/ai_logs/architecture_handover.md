@@ -13,20 +13,10 @@ Log of key prompts and resulting decisions, for the Friday defense. Prompts are 
 - **Decision / outcome:** Adopted the 5-entity ER model and dual-agent split (Interviewer never sees rubric; Evaluator gets transcript + rubric, outputs JSON). MVP backlog S1-S9 ordered entities → session → turn limit → agents → result → frontend. Qwen prototype in `qwen-app/` stays as reference; not part of the Spring backend.
 - **Files touched:** docs/feature-backlog.md, docs/architecture.md, docs/ai_logs/architecture_handover.md
 
-## 2026-11-24 – Sync docs with merged interview work
-- **Prompt (summary):** Asked to redo the slide tasks (Steps 1-3 sprint, dual-agent model, Qwen mini-app task, ER model, JPA entities) against the updated code, after rebasing onto the remote interview commits.
-- **Decision / outcome:** Slide content was already captured; updated docs to the current code: interview mini-app + `LlmClient` marked built, S8/S9 narrowed, server-side sessions (ADR-005) added to backlog, package-by-feature + ArchUnit rules in CLAUDE.md, current-backend diagram added.
-- **Files touched:** CLAUDE.md, docs/feature-backlog.md, docs/features_history.md, docs/changelog.md, docs/architecture.md, docs/ai_logs/architecture_handover.md
-
 ## 2026-11-24 – S1 domain entities
 - **Prompt (summary):** Approved starting S1 after the backlog sync.
 - **Decision / outcome:** Test-first `@DataJpaTest` for all 5 entities, then entities/repos in `assessment.repository` (ArchUnit-compliant). H2 for now; Postgres driver added, wiring deferred. Deviation from ER slide: `TranscriptLog.id` is `Long` identity so ordering by id = insertion order (random UUIDs would break the append-only ledger order).
 - **Files touched:** backend/pom.xml, backend/src/{main,test}/java/com/idse/beta/assessment/repository/*, docs/*
-
-## 2026-11-25 – Steps 1-3 sprint on the merged code
-- **Prompt (summary):** Asked to complete the tasks on the slides (Steps 1-3, Qwen mini-app, dual-agent model, ER model, JPA entities) based on the latest updates across all GitLab branches, and to push the results to the appropriate places.
-- **Decision / outcome:** Mini-app, dual-agent model and the five entities already existed on `feature/clickable-prototype`. Merged `dev` into it, wrote the edge-case stress test, rewrote the backlog and synced docs. Found that the five slide entities are unused at runtime; changing that is a significant decision, so it is only proposed (TDR-006). No application code changed.
-- **Files touched:** CLAUDE.md, README.md, .env.example, docs/*
 
 ## 2026-11-25 – One turn limit per Drill
 - **Prompt (summary):** After asking whether S10 was necessary, delegated the choice to the AI and asked for a report of the outcome.
