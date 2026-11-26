@@ -25,6 +25,13 @@
 .landing--auth .code-rain {
   opacity: 0.7;
 }
+/* Light mode: the rain colour is pale, so it needs more opacity to show (dark mode keeps the values above). */
+:root[data-theme="light"] .landing .code-rain {
+  opacity: 0.9;
+}
+:root[data-theme="light"] .landing--auth .code-rain {
+  opacity: 1;
+}
 .landing__top {
   position: relative;
   z-index: 2;

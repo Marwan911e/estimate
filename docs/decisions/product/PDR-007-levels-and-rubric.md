@@ -12,7 +12,7 @@
 [PDR-003](PDR-003-goal-and-drills.md) left its most important question open: *what does each level
 mean for each technology?* Without an answer, "Mid-level" means whatever the model thinks it means,
 and two people with the same answers may get different levels (E12 in
-[brainstorming.md](../../brainstorming.md)). The code has since answered it in several places:
+[brainstorming.md](../../planning/brainstorming.md)). The code has since answered it in several places:
 `Goal.LEVELS`, `default-rubric.md`, `technology-rubrics.md`, `EvaluationValidator` and the evaluator
 prompt. This record collects those rules in one place.
 

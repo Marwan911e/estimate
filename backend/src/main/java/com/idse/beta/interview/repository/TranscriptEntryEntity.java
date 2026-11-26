@@ -82,6 +82,13 @@ public class TranscriptEntryEntity {
     @Column(length = 300)
     private String note;
 
+    /**
+     * For choice questions: the option the interviewer named as correct, so the server grades the pick itself (the
+     * model's own judgement could be talked into "strong"). Server-only: never mapped into a view or a DTO.
+     */
+    @Column(name = "correct_option", length = 200)
+    private String correctOption;
+
     private static final ObjectMapper JSON = new ObjectMapper();
 
     protected TranscriptEntryEntity() {
@@ -90,11 +97,17 @@ public class TranscriptEntryEntity {
 
     public TranscriptEntryEntity(UUID sessionId, int seq, Kind kind, int questionNumber, String content, String depth,
             String difficulty, List<String> options, OffsetDateTime createdAt) {
-        this(sessionId, seq, kind, questionNumber, content, depth, difficulty, options, null, createdAt);
+        this(sessionId, seq, kind, questionNumber, content, depth, difficulty, options, null, null, createdAt);
     }
 
     public TranscriptEntryEntity(UUID sessionId, int seq, Kind kind, int questionNumber, String content, String depth,
             String difficulty, List<String> options, String note, OffsetDateTime createdAt) {
+        this(sessionId, seq, kind, questionNumber, content, depth, difficulty, options, note, null, createdAt);
+    }
+
+    public TranscriptEntryEntity(UUID sessionId, int seq, Kind kind, int questionNumber, String content, String depth,
+            String difficulty, List<String> options, String note, String correctOption, OffsetDateTime createdAt) {
+        this.correctOption = options == null ? null : correctOption;
         this.note = note;
         this.sessionId = sessionId;
         this.seq = seq;
@@ -109,6 +122,11 @@ public class TranscriptEntryEntity {
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** The correct option of a choice question, if the interviewer named one; null otherwise. Server-only. */
+    public String getCorrectOption() {
+        return correctOption;
     }
 
     /** The options of a choice question; null for a written question and for other entries. */

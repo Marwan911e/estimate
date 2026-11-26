@@ -20,7 +20,7 @@ each called the model without counting a new question. Found by reading the code
 with tests and fixed the same day with one shared limit.
 
 **Lesson.** Cap the thing that costs money (model calls), not only the thing the user sees
-(questions). See [the stress test](../brainstorming.md) and [TDR-006](../decisions/technical/TDR-006-domain-model.md).
+(questions). See [the stress test](../planning/brainstorming.md) and [TDR-006](../decisions/technical/TDR-006-domain-model.md).
 
 ## 2026-11-25: Parallel work built two domain models
 

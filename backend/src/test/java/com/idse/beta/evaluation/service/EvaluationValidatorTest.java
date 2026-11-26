@@ -102,4 +102,36 @@ class EvaluationValidatorTest {
         var r = result("Junior", "medium", List.of(new Finding("made up", 9)), TWO_FROM_ANSWERS);
         assertThat(EvaluationValidator.problems(r, drill(false, false))).anyMatch(p -> p.contains("asked question number"));
     }
+
+    /** Questions 1 and 2 are multiple choice, 3 and 4 are written. */
+    private static InterviewFinishedEvent drillWithChoices() {
+        List<String> options = List.of("A", "B", "C");
+        var answers = List.of(
+                new AnsweredQuestion(1, "Q1", "choose one", "Mid-level", "A", false, options),
+                new AnsweredQuestion(2, "Q2", "choose one", "Mid-level", "B", false, options),
+                new AnsweredQuestion(3, "Q3", "one sentence", "Senior", "A written answer", false, null),
+                new AnsweredQuestion(4, "Q4", "one sentence", "Senior", "Another written answer", false, null));
+        return new InterviewFinishedEvent(UUID.randomUUID(), "owner", "Java", "Backend", "Mid-level", 4, answers);
+    }
+
+    @Test
+    void choiceAnswersAloneNeverLiftTheLevelAboveMidLevel() {
+        // E16 / PDR-006: a choice question checks recognition only. Above Mid-level a strength must come from a written answer.
+        var onlyChoice = result("Senior", "medium", List.of(new Finding("Knows the collections", 1), new Finding("Knows equals", 2)),
+                TWO_FROM_ANSWERS);
+        assertThat(EvaluationValidator.problems(onlyChoice, drillWithChoices())).anyMatch(p -> p.contains("written answer"));
+
+        var noStrength = result("Mid-level+", "medium", List.of(), TWO_FROM_ANSWERS);
+        assertThat(EvaluationValidator.problems(noStrength, drillWithChoices())).anyMatch(p -> p.contains("written answer"));
+    }
+
+    @Test
+    void aLevelAboveMidLevelBackedByAWrittenAnswerIsAccepted() {
+        var r = result("Senior", "medium", List.of(new Finding("Knows the collections", 1), new Finding("Designs for concurrency", 3)),
+                TWO_FROM_ANSWERS);
+        assertThat(EvaluationValidator.problems(r, drillWithChoices())).isEmpty();
+
+        var midLevel = result("Mid-level", "medium", List.of(new Finding("Knows the collections", 1)), TWO_FROM_ANSWERS);
+        assertThat(EvaluationValidator.problems(midLevel, drillWithChoices())).isEmpty();
+    }
 }

@@ -68,7 +68,7 @@ Rules:
 - **Frontend coverage is thin:** no page has its own test; the Drill, Result, Resume Report and
   sign-up screens are only checked by hand.
 - Live tests depend on someone running them; their last results are in
-  [features_history.md](../../features_history.md), not in CI.
+  [feature-history.md](../../planning/feature-history.md), not in CI.
 - H2 is not PostgreSQL: a query that works on H2 can still fail on PostgreSQL if
   `PostgresIntegrationTest` does not cover it.
 

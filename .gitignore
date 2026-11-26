@@ -19,3 +19,7 @@ dist/
 # Claude Code personal settings (contains API key)
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Test coverage and logs
+coverage/
+*.log

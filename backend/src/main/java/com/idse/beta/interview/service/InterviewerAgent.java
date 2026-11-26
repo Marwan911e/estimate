@@ -43,12 +43,18 @@ class InterviewerAgent {
      * multiple-choice question its options (null for a written question). {@code lastAnswer} is the model's
      * judgement of the answer to the previous question ("strong", "weak" or "pass"; empty if missing). {@code note}:
      * for REPEAT only, a short remark to the candidate on why the message did not count; otherwise null. {@code reason}:
-     * for REPEAT only, why the message did not count; otherwise null.
+     * for REPEAT only, why the message did not count; otherwise null. {@code correct}: for a choice question, the
+     * option the model named as correct (one of {@code options}, else null); server-only, never shown.
      */
     record Reply(Action action, String question, String depth, String difficulty, List<String> options, String lastAnswer,
-            String note, Reason reason) {
+            String note, Reason reason, String correct) {
         Reply(Action action, String question, String depth, String difficulty, List<String> options, String lastAnswer) {
-            this(action, question, depth, difficulty, options, lastAnswer, null, null);
+            this(action, question, depth, difficulty, options, lastAnswer, null, null, null);
+        }
+
+        Reply(Action action, String question, String depth, String difficulty, List<String> options, String lastAnswer,
+                String note, Reason reason) {
+            this(action, question, depth, difficulty, options, lastAnswer, note, reason, null);
         }
     }
 
@@ -85,11 +91,19 @@ class InterviewerAgent {
         this.model = model;
     }
 
+    /** Asks for the next step, leaving the judgement of the last answer to the model. */
+    Reply ask(Drill drill, List<InterviewMessage> conversation, boolean lastWasPass, boolean mayRepeat) {
+        return ask(drill, conversation, lastWasPass, mayRepeat, null);
+    }
+
     /**
      * Asks for the next step. {@code conversation} ends with the open question's answer (or is empty
      * to get question 1). Without {@code mayRepeat} the last message counts, whatever it says.
+     * {@code serverJudgement}: "strong" or "weak" when the server judged the last answer itself (a choice pick
+     * compared with the stored correct option, or a message written at the grader); it wins over the model's
+     * label, which a candidate can talk into "strong". Null leaves the judgement to the model.
      */
-    Reply ask(Drill drill, List<InterviewMessage> conversation, boolean lastWasPass, boolean mayRepeat) {
+    Reply ask(Drill drill, List<InterviewMessage> conversation, boolean lastWasPass, boolean mayRepeat, String serverJudgement) {
         int answered = (int) conversation.stream().filter(m -> m.role() == InterviewMessage.Role.CANDIDATE).count();
 
         List<LlmMessage> messages = new ArrayList<>();
@@ -129,17 +143,18 @@ class InterviewerAgent {
                 if (codeProblem != null) {
                     throw new InvalidReplyException(codeProblem);
                 }
-                String next =nextDifficulty(answered, drill.lastDifficulty(), lastWasPass ? "pass" : reply.lastAnswer());
+                String judged = lastWasPass ? "pass" : serverJudgement != null ? serverJudgement : normalized.lastAnswer();
+                String next = nextDifficulty(answered, drill.lastDifficulty(), judged);
                 // The real model kept the Drill near the Goal whatever the answers, so the server sets the
                 // difficulty. One retry; the second time the server's difficulty is stored anyway.
                 if (attempt == 1 && normalized.action() == Action.ASK && !next.equals(normalized.difficulty())) {
-                    throw new InvalidReplyException("by your \"lastAnswer\" (" + judgement(lastWasPass ? "pass" : reply.lastAnswer())
-                            + ") question " + (answered + 1) + " must be at " + next + " difficulty. Ask a " + next
+                    throw new InvalidReplyException("the last answer was " + judgement(judged)
+                            + ", so question " + (answered + 1) + " must be at " + next + " difficulty. Ask a " + next
                             + " question and set \"difficulty\" to \"" + next + "\".");
                 }
                 if (normalized.action() == Action.ASK) {
                     normalized = new Reply(Action.ASK, normalized.question(), normalized.depth(), next, normalized.options(),
-                            normalized.lastAnswer());
+                            normalized.lastAnswer(), null, null, normalized.correct());
                 }
                 // The real model sometimes asks the same question again after a weak answer. One retry; the
                 // second time the question is accepted, so a stubborn model cannot fail the candidate's turn.
@@ -303,7 +318,8 @@ class InterviewerAgent {
             }
             return new Reply(action, node.path("question").asText(""), node.path("depth").asText(""),
                     node.path("difficulty").asText(""), options, node.path("lastAnswer").asText("").toLowerCase(),
-                    node.path("note").isTextual() ? node.path("note").asText() : null, Reason.of(node.path("reason").asText("")));
+                    node.path("note").isTextual() ? node.path("note").asText() : null, Reason.of(node.path("reason").asText("")),
+                    node.path("correct").isTextual() ? node.path("correct").asText().strip() : null);
         } catch (IOException e) {
             // Not JSON: use the text as the question rather than failing the candidate's turn.
             return new Reply(Action.ASK, raw.strip(), "", "", null, "");
@@ -333,8 +349,14 @@ class InterviewerAgent {
     /** The server owns the flow: the model's action is only accepted where it makes sense. */
     private static Reply normalize(Reply r, int answered, int total, boolean lastCounts) {
         Action action = r.action();
+        String lastAnswer = r.lastAnswer();
         if (answered == 0 || (lastCounts && action == Action.REPEAT)) {
             action = Action.ASK; // nothing to repeat; a Pass, or a message without a spare turn left, counts
+            if (answered > 0) {
+                // The model still says it is not an answer: it counts only because no retries are left, so it is
+                // weak whatever "lastAnswer" says (the audit saw such messages lift the difficulty).
+                lastAnswer = "weak";
+            }
         }
         if (answered == total && action == Action.ASK) {
             action = Action.DONE; // the Drill has a fixed length
@@ -344,7 +366,7 @@ class InterviewerAgent {
                 throw new InvalidReplyException("the Drill is not over, ask question " + (answered + 1) + " of " + total
                         + " with action ASK.");
             }
-            return new Reply(Action.DONE, "", "", "", null, r.lastAnswer());
+            return new Reply(Action.DONE, "", "", "", null, lastAnswer);
         }
         String question = r.question().strip();
         if (question.isEmpty()) {
@@ -362,12 +384,14 @@ class InterviewerAgent {
         };
         List<String> options = validOptions(r.options(), question);
         if (options != null) {
-            return new Reply(action, question, InterviewRules.CHOICE_DEPTH, difficulty, options, r.lastAnswer(), note, reason);
+            // The correct option is kept only if it is exactly one of the options; otherwise the model judges the pick.
+            String correct = r.correct() != null && options.contains(r.correct()) ? r.correct() : null;
+            return new Reply(action, question, InterviewRules.CHOICE_DEPTH, difficulty, options, lastAnswer, note, reason, correct);
         }
         // A written question: "choose one" without usable options falls back to the default depth.
         String depth = InterviewRules.DEPTHS.contains(r.depth()) && !InterviewRules.CHOICE_DEPTH.equals(r.depth())
                 ? r.depth() : DEFAULT_DEPTH;
-        return new Reply(action, question, depth, difficulty, null, r.lastAnswer(), note, reason);
+        return new Reply(action, question, depth, difficulty, null, lastAnswer, note, reason);
     }
 
     /** The REPEAT remark on one line, cut to {@link InterviewRules#MAX_NOTE_CHARS}; null if blank. */
