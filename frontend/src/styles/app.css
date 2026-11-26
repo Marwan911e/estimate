@@ -1436,6 +1436,16 @@ a.hist__row:hover {
   }
 }
 
+/* Tablets with the sidebar: the page is only 430-740px wide, too narrow for three Drill tiles in a row. */
+@media (min-width: 721px) and (max-width: 1040px) {
+  .type-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .type-tile:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 /* ---------- Phones ---------- */
 
 @media (max-width: 720px) {

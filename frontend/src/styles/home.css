@@ -150,7 +150,8 @@
   white-space: nowrap;
 }
 
-@media (max-width: 900px) {
+/* 1040px, not 900px: with the 232px sidebar the page is under 745px wide below this. */
+@media (max-width: 1040px) {
   .home-sc {
     grid-template-columns: 1fr;
     gap: 20px;

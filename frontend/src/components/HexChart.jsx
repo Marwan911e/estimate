@@ -15,6 +15,7 @@ function point(i, r, n = 6) {
 const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
 const fmt = (p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)
 const indexes = (n) => Array.from({ length: n }, (_, i) => i)
+const order = (n, last) => [...indexes(n).filter((i) => i !== last), ...(last >= 0 && last < n ? [last] : [])]
 const hexagon = (r, n) => indexes(n).map((i) => fmt(point(i, r, n))).join(' ')
 
 function sector(i, r, n) {
@@ -25,7 +26,7 @@ function sector(i, r, n) {
 }
 
 function label(i, n) {
-  const [x, y] = point(i, R + 16, n)
+  const [x, y] = point(i, R + 22, n) // room for the hovered shape and the scaled point
   const side = Math.abs(x - CX) < 1 ? 0 : Math.sign(x - CX)
   return { x, y: y + (side ? 5 : y < CY ? -2 : 12), anchor: ['end', 'middle', 'start'][side + 1] }
 }
@@ -33,9 +34,10 @@ function label(i, n) {
 const levelName = (s) => (s.level ? (s.label ?? LEVELS[s.level - 1]) : 'not assessed')
 
 // Optional: s.label and goalLabel name the level in words when level/goalLevel are fractions.
-// Optional onSelect(i): each skill becomes a focusable button (vertex dot + sector), selected on click,
-// mouse hover or focus. Without goalLevel there is no Goal outline.
-export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, empty = false, onSelect }) {
+// Optional onSelect(i): each skill becomes a focusable button (its whole sector), selected on click, Enter or Space.
+// Optional hovered + onHover(i, -1 to clear): mouse hover and keyboard focus report the skill, and the hovered
+// sector grows from the centre, so a linked list and details card can preview it. Without onHover, focus selects. Without goalLevel there is no Goal outline.
+export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, hovered = -1, empty = false, onSelect, onHover }) {
   const n = skills.length
   const hasGoal = goalLevel > 0
   const description = empty
@@ -60,12 +62,15 @@ export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, 
       })}
 
       {!empty &&
-        skills.map((s, i) => {
+        // the hovered sector is drawn last, so it grows over its neighbours
+        order(n, hovered).map((i) => {
+          const s = skills[i]
           const assessed = s.level > 0
-          const on = selected === i
+          const on = selected === i || hovered === i
           return (
             <polygon
               key={s.name}
+              className={`hex-chart__sector${hovered === i ? ' is-hot' : ''}`}
               points={sector(i, assessed ? (R * s.level) / 4 : R, n)}
               style={{
                 fill: assessed ? 'var(--accent)' : 'var(--chart-empty)',
@@ -92,9 +97,11 @@ export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, 
         return (
           <text
             key={s.name}
+            className={`hex-chart__label${hovered === i ? ' is-hot' : ''}${selected === i ? ' is-selected' : ''}`}
             x={l.x}
             y={l.y}
             textAnchor={l.anchor}
+            data-anchor={l.anchor === 'middle' ? (l.y < CY ? 'top' : 'bottom') : l.anchor}
             fontFamily="Inter, sans-serif"
             fontSize="13"
             fontWeight="500"
@@ -111,14 +118,16 @@ export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, 
           return (
             <g
               key={s.name}
-              className={`hex-chart__hit${selected === i ? ' is-selected' : ''}`}
+              className={`hex-chart__hit${selected === i ? ' is-selected' : ''}${hovered === i ? ' is-hot' : ''}`}
               role="button"
               tabIndex={0}
               aria-pressed={selected === i}
               aria-label={`${s.name}: ${empty ? 'not assessed' : levelName(s)}`}
               onClick={() => onSelect(i)}
-              onFocus={() => onSelect(i)}
-              onPointerEnter={(e) => e.pointerType === 'mouse' && onSelect(i)}
+              onFocus={() => (onHover ? onHover(i) : onSelect(i))}
+              onBlur={() => onHover?.(-1)}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && onHover?.(i)}
+              onPointerLeave={() => onHover?.(-1)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault()
@@ -126,7 +135,7 @@ export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, 
                 }
               }}
             >
-              <polygon points={sector(i, R, n)} fill="transparent" />
+              <polygon className="hex-chart__area" points={sector(i, R, n)} />
               <circle className="hex-chart__dot" cx={x} cy={y} r="6" />
             </g>
           )

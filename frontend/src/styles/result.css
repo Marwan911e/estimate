@@ -88,6 +88,7 @@
 
 /* Question accordion */
 .res__qa {
+  container-type: inline-size;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -206,6 +207,10 @@
   .res__learn-head .btn {
     width: 100%;
   }
+}
+
+/* Narrow answer list (phones, and tablets next to the sidebar): the marks move under the question. */
+@container (max-width: 560px) {
   .res__q > summary {
     grid-template-columns: auto 1fr auto;
     grid-template-areas:
