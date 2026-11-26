@@ -125,6 +125,11 @@
 .res__q[open] > summary::after {
   transform: rotate(-135deg) translateY(-3px);
 }
+@media (prefers-reduced-motion: reduce) {
+  .res__q > summary::after {
+    transition: none;
+  }
+}
 .res__q-text {
   font-weight: 500;
   overflow: hidden;
@@ -168,7 +173,46 @@
   overflow-wrap: anywhere;
 }
 
-/* Strengths and gaps */
+/* Strengths and gaps: one block per group, tinted like the Strength / Gap marks */
+.res__group {
+  --tone-bg: var(--ok-soft);
+  --tone-text: var(--ok-text);
+  --tone-rail: var(--ok-text);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.res__group--gap {
+  --tone-bg: var(--goal-soft);
+  --tone-text: var(--goal-soft-text);
+  --tone-rail: var(--goal);
+}
+.res__group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: 'Space Grotesk', Inter, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+.res__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--tone-bg);
+  color: var(--tone-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
 .res__findings {
   list-style: none;
   margin: 0;
@@ -178,19 +222,48 @@
   gap: 8px;
 }
 .res__finding {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
   gap: 10px;
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--tone-rail);
+}
+.res__finding-text {
+  margin: 0;
   font-size: 14px;
   line-height: 1.45;
+  color: var(--text-2);
   overflow-wrap: anywhere;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.res__group:has(.res__more[open]) .res__finding-text {
+  display: block;
+}
+.res__finding .res__qchip {
+  min-height: 24px;
+  padding: 1px 8px;
+  font-size: 11px;
+}
+.res__more {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .res__more > summary {
+  order: 1;
+  align-self: flex-start;
   cursor: pointer;
-  margin-bottom: 8px;
+  list-style: none;
+  font-size: 13px;
   color: var(--accent-text);
   font-weight: 500;
+}
+.res__more > summary::-webkit-details-marker {
+  display: none;
 }
 .res__more-open,
 .res__more[open] .res__more-closed {
@@ -198,6 +271,28 @@
 }
 .res__more[open] .res__more-open {
   display: inline;
+}
+
+/* Next steps: one primary, the rest as quiet links */
+.res__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.res__links {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+.res__link {
+  padding: 6px 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--accent-text);
+  text-decoration: none;
+}
+.res__link:hover {
+  text-decoration: underline;
 }
 
 @media (max-width: 720px) {

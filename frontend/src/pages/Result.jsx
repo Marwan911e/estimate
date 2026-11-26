@@ -239,27 +239,27 @@ export default function Result() {
       </div>
 
       <aside className="col-side stack">
-        <section className="card stack">
-          <Findings title="Strengths" items={r.strengths} />
-          <Findings title="Gaps" items={r.gaps} />
-        </section>
-        <div className="stack stack--sm">
+        <Findings tone="ok" title="Strengths" items={r.strengths} />
+        <Findings tone="gap" title="Gaps" items={r.gaps} passed={(n) => answerTo(n)?.passed} />
+        <div className="res__actions">
           {queue[0] ? (
-            <button type="button" className="btn btn--secondary btn--block" disabled={starting} onClick={() => start(queue[0], queue.slice(1))}>
+            <button type="button" className="btn btn--primary btn--block" disabled={starting} onClick={() => start(queue[0], queue.slice(1))}>
               <TechLogo name={queue[0]} size={18} />
               {`Next: ${queue[0]}`}
             </button>
           ) : (
-            <Link to="/goal" className="btn btn--secondary btn--block">
+            <Link to="/goal" className="btn btn--primary btn--block">
               Start new Drill
             </Link>
           )}
-          <Link to="/skill-card" className="btn btn--secondary btn--block">
-            View Skill Card
-          </Link>
-          <Link to="/home" className="btn btn--secondary btn--block">
-            Go to Home
-          </Link>
+          <div className="res__links">
+            <Link to="/skill-card" className="res__link">
+              View Skill Card
+            </Link>
+            <Link to="/home" className="res__link">
+              Go to Home
+            </Link>
+          </div>
         </div>
       </aside>
     </div>
@@ -300,31 +300,36 @@ function QuestionChip({ n, label = `Q${n}` }) {
   )
 }
 
-const SHOWN = 3
+const SHOWN = 2
+// ponytail: rough length for "longer than 2 lines in the side column"; past it the group offers "Show full text".
+const LONG = 90
 
-function Findings({ title, items }) {
+// One group of findings (strengths or gaps): items clamped to 2 lines, the rest and the full text behind one toggle.
+function Findings({ tone, title, items, passed = () => false }) {
   if (!items?.length) return null
+  const extra = items.length - SHOWN
+  const id = `res-${tone}`
   const row = (f, i) => (
     <li key={i} className="res__finding">
-      <span>{f.text}</span>
-      <QuestionChip n={f.question} />
+      <p className="res__finding-text">{f.text}</p>
+      <QuestionChip n={f.question} label={passed(f.question) ? `Q${f.question} · Pass` : `Q${f.question}`} />
     </li>
   )
   return (
-    <div className="stack stack--xs">
-      <h3 className="label">
-        {title} <span className="small">{items.length}</span>
-      </h3>
+    <section className={`res__group res__group--${tone}`} aria-labelledby={id}>
+      <h2 className="res__group-title" id={id}>
+        {title} <span className="res__count">{items.length}</span>
+      </h2>
       <ul className="res__findings">{items.slice(0, SHOWN).map(row)}</ul>
-      {items.length > SHOWN && (
+      {(extra > 0 || items.some((f) => f.text.length > LONG)) && (
         <details className="res__more">
-          <summary className="small">
-            <span className="res__more-closed">Show {items.length - SHOWN} more</span>
-            <span className="res__more-open">Show fewer</span>
+          <summary>
+            <span className="res__more-closed">{extra > 0 ? `Show ${extra} more` : 'Show full text'}</span>
+            <span className="res__more-open">Show less</span>
           </summary>
-          <ul className="res__findings">{items.slice(SHOWN).map((f, i) => row(f, i + SHOWN))}</ul>
+          {extra > 0 && <ul className="res__findings">{items.slice(SHOWN).map((f, i) => row(f, i + SHOWN))}</ul>}
         </details>
       )}
-    </div>
+    </section>
   )
 }
