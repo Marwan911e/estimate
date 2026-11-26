@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import { LOGOS, MONO } from './techIcons.js'
+import { labelBox } from '../sphereLabel.js'
 
 // Set when a logo is picked on the landing page; New Drill reads it.
 export const PICK_KEY = 'estimate:pick'
@@ -145,6 +146,7 @@ const LogoSphere = forwardRef(function LogoSphere({ onPick, picked }, ref) {
       // Logos, back to front.
       const picked = props.current.picked
       proj.sort((a, b) => b.z - a.z)
+      let hoveredTile = 0
       for (const p of proj) {
         const front = (1 - p.z) / 2 // 0 back, 1 front
         const isHover = p === hovered
@@ -154,6 +156,7 @@ const LogoSphere = forwardRef(function LogoSphere({ onPick, picked }, ref) {
         // hovered logo's neighbours at 80%, and everything else fades further while a logo is hovered.
         const strength = isHover || isPicked ? 1 : lit.has(p.i) ? 0.8 : hovered ? 0.2 : 0.45
         ctx.globalAlpha = p.alpha * (0.15 + front * 0.85) * strength
+        if (isHover) hoveredTile = size * 1.7
 
         if (front > 0.45 || isPicked) {
           const tile = size * 1.7
@@ -182,8 +185,18 @@ const LogoSphere = forwardRef(function LogoSphere({ onPick, picked }, ref) {
         ctx.globalAlpha = 1
         ctx.font = "500 13px 'JetBrains Mono', ui-monospace, monospace"
         ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        const name = hovered.name === picked ? `${hovered.name} ✓` : hovered.name
+        const box = labelBox(hovered, hoveredTile, ctx.measureText(name).width)
+        ctx.fillStyle = colors.surface
+        ctx.strokeStyle = colors.line
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.roundRect(box.left, box.top, box.width, box.height, box.height / 2)
+        ctx.fill()
+        ctx.stroke()
         ctx.fillStyle = colors.text
-        ctx.fillText(hovered.name === picked ? `${hovered.name} ✓` : hovered.name, hovered.x, hovered.y + 42 * hovered.persp)
+        ctx.fillText(name, hovered.x, box.textY)
       }
       ctx.globalAlpha = 1
       canvas.style.cursor = s.drag ? 'grabbing' : hovered ? 'pointer' : 'grab'
