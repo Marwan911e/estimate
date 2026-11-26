@@ -6,6 +6,7 @@ import HexChart from '../components/HexChart.jsx'
 import TechLogo from '../components/TechLogo.jsx'
 import ProfileSummary from '../components/ProfileSummary.jsx'
 import ShareDialog from '../components/ShareDialog.jsx'
+import { GithubDialog } from '../components/GithubPrompt.jsx'
 import { RING, strongestAxes } from '../skillAxes.js'
 
 const assessedIn = (role) => role.skills.filter((s) => s.level)
@@ -36,6 +37,8 @@ export default function SkillCard() {
   const [error, setError] = useState(null)
   const [starting, setStarting] = useState(null)
   const [sharing, setSharing] = useState(false)
+  const [github, setGithub] = useState(false)
+  const { account } = useAuth()
 
   useEffect(() => {
     getSkillCard()
@@ -103,6 +106,9 @@ export default function SkillCard() {
             <button type="button" className="btn btn--secondary btn--sm" onClick={() => setSharing(true)}>
               Share
             </button>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={() => setGithub(true)}>
+              Analyze GitHub
+            </button>
           </div>
           <p className="sc__lede">
             {current.role} · {assessed.length} of {total} {total === 1 ? 'technology' : 'technologies'} assessed
@@ -144,6 +150,7 @@ export default function SkillCard() {
       </header>
 
       {sharing && <ShareDialog onClose={() => setSharing(false)} />}
+      {github && <GithubDialog initialUser={account?.github ?? ''} onClose={() => setGithub(false)} />}
 
       <ProfileSummary profile={card.profile} />
 

@@ -33,7 +33,6 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // Shown once on Home after sign-up.
 export default function GithubPrompt() {
-  const { navigate } = useRouter()
   const [open, setOpen] = useState(() => {
     try {
       return sessionStorage.getItem(GITHUB_PROMPT_KEY) === '1'
@@ -41,7 +40,23 @@ export default function GithubPrompt() {
       return false
     }
   })
-  const [user, setUser] = useState('')
+
+  const close = () => {
+    try {
+      sessionStorage.removeItem(GITHUB_PROMPT_KEY)
+    } catch {
+      // nothing to clean up
+    }
+    setOpen(false)
+  }
+
+  return open ? <GithubDialog onClose={close} /> : null
+}
+
+// The GitHub analysis in a modal dialog: after sign-up on Home, or any time from the Skill Card.
+export function GithubDialog({ initialUser = '', onClose }) {
+  const { navigate } = useRouter()
+  const [user, setUser] = useState(initialUser)
   const [phase, setPhase] = useState('ask') // ask | reading | done
   const [step, setStep] = useState(0)
   const [found, setFound] = useState([])
@@ -50,17 +65,12 @@ export default function GithubPrompt() {
   const dialog = useRef(null)
 
   useEffect(() => {
-    if (open) dialog.current?.showModal()
-  }, [open])
+    dialog.current?.showModal()
+  }, [])
 
   const close = () => {
-    try {
-      sessionStorage.removeItem(GITHUB_PROMPT_KEY)
-    } catch {
-      // nothing to clean up
-    }
     dialog.current?.close()
-    setOpen(false)
+    onClose()
   }
 
   const analyze = async (e) => {
@@ -87,8 +97,6 @@ export default function GithubPrompt() {
       setPhase('ask')
     }
   }
-
-  if (!open) return null
 
   const steps = [
     { label: result ? `${result.repos} public repositories found` : 'Reading public repositories', state: step > 0 ? 'done' : 'active' },
