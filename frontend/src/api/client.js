@@ -23,38 +23,78 @@ function friendlyMessage(status) {
   return 'That did not work. Please try again.'
 }
 
-async function request(path, options = {}) {
-  const method = options.method ?? 'GET'
-  // A FormData body (the CV upload) sets its own multipart Content-Type.
-  const headers = { ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}) }
-  if (method !== 'GET') {
-    if (!csrfToken()) await fetch(`${API_URL}/api/auth/csrf`, { credentials: 'same-origin' })
-    headers['X-XSRF-TOKEN'] = csrfToken()
-  }
-  let response
-  try {
-    response = await fetch(`${API_URL}${path}`, { credentials: 'same-origin', ...options, method, headers })
-  } catch {
-    // No answer at all: offline, the server is down, or the connection dropped. error.network lets callers retry.
-    const error = new Error('Cannot reach the server. Check your connection and try again.')
-    error.network = true
-    throw error
-  }
-  if (!response.ok) {
-    // The backend answers errors as { "error": "..." }.
-    const body = await response.json().catch(() => null)
-    const error = new Error(body?.error ?? friendlyMessage(response.status))
-    error.status = response.status
-    if (response.status === 401 && !NO_EXPIRY_CHECK.includes(path) && typeof window !== 'undefined') {
-      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT))
-    }
-    throw error
-  }
-  return response.status === 204 ? null : response.json()
+// How long a request may take before the app gives up on it. Without a limit a stalled server would leave the
+// page spinning forever. A request that makes the backend call the AI model gets longer. The order matters:
+// the backend stops waiting for the model after 120 s (RequestBudget), the browser after 125 s, nginx after 130 s
+// (nginx.conf), so the user normally reads the backend's own message and not a gateway error.
+export const DEFAULT_TIMEOUT_MS = 30_000
+export const MODEL_TIMEOUT_MS = 125_000
+
+const networkError = () => {
+  // No answer at all: offline, the server is down, or the connection dropped. error.network lets callers retry.
+  const error = new Error('Cannot reach the server. Check your connection and try again.')
+  error.network = true
+  return error
 }
 
-const send = (method, path, body) =>
-  request(path, { method, body: body === undefined ? undefined : JSON.stringify(body) })
+const timeoutError = () => {
+  // error.timeout lets callers check whether what they sent went through anyway (see the Drill page).
+  const error = new Error('The server took too long to answer. If you just sent something, reload the page: it may have gone through.')
+  error.timeout = true
+  return error
+}
+
+async function request(path, options = {}) {
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, ...init } = options
+  const method = init.method ?? 'GET'
+  // One timer covers everything: the CSRF call, the request and reading the answer.
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const failure = () => (controller.signal.aborted ? timeoutError() : networkError())
+  try {
+    // A FormData body (the CV upload) sets its own multipart Content-Type.
+    const headers = { ...(init.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}) }
+    if (method !== 'GET') {
+      if (!csrfToken()) {
+        await fetch(`${API_URL}/api/auth/csrf`, { credentials: 'same-origin', signal: controller.signal }).catch(() => {
+          throw failure()
+        })
+      }
+      headers['X-XSRF-TOKEN'] = csrfToken()
+    }
+    let response
+    try {
+      response = await fetch(`${API_URL}${path}`, { credentials: 'same-origin', ...init, method, headers, signal: controller.signal })
+    } catch {
+      throw failure()
+    }
+    if (!response.ok) {
+      // The backend answers errors as { "error": "..." }.
+      const body = await response.json().catch(() => null)
+      const error = new Error(body?.error ?? friendlyMessage(response.status))
+      error.status = response.status
+      if (response.status === 401 && !NO_EXPIRY_CHECK.includes(path) && typeof window !== 'undefined') {
+        window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT))
+      }
+      throw error
+    }
+    if (response.status === 204) return null
+    try {
+      return await response.json()
+    } catch (e) {
+      if (controller.signal.aborted) throw timeoutError()
+      throw e
+    }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+const send = (method, path, body, options = {}) =>
+  request(path, { method, body: body === undefined ? undefined : JSON.stringify(body), ...options })
+
+// Requests that make the backend call the AI model.
+const MODEL_CALL = { timeoutMs: MODEL_TIMEOUT_MS }
 
 export const getHello = () => request('/api/hello')
 
@@ -73,10 +113,11 @@ export const getTopics = () => request('/api/topics')
 // Drills (PDR-003) live on the server. Each call returns the Drill as the user may see it:
 // { id, technology, goalRole, goalLevel, questionCount, status, questionNumber, answered, messages, draft }.
 // questionCount is 8, 10 or 12; without it the backend uses its default.
-export const startDrill = (technology, questionCount) => send('POST', '/api/sessions', { technology, questionCount })
+export const startDrill = (technology, questionCount) =>
+  send('POST', '/api/sessions', { technology, questionCount }, MODEL_CALL)
 export const currentDrill = () => request('/api/sessions/current') // null when there is none
-export const sendAnswer = (id, answer) => send('POST', `/api/sessions/${id}/turn`, { answer, pass: false })
-export const passQuestion = (id) => send('POST', `/api/sessions/${id}/turn`, { pass: true })
+export const sendAnswer = (id, answer) => send('POST', `/api/sessions/${id}/turn`, { answer, pass: false }, MODEL_CALL)
+export const passQuestion = (id) => send('POST', `/api/sessions/${id}/turn`, { pass: true }, MODEL_CALL)
 export const previousQuestion = (id) => send('POST', `/api/sessions/${id}/back`)
 export const closeDrill = (id) => send('POST', `/api/sessions/${id}/close`)
 
@@ -95,7 +136,7 @@ export const extractCv = (file) => {
   body.append('file', file)
   return request('/api/resume/extract', { method: 'POST', body })
 }
-export const createReport = (text) => send('POST', '/api/resume/reports', { text })
+export const createReport = (text) => send('POST', '/api/resume/reports', { text }, MODEL_CALL)
 export const listReports = () => request('/api/resume/reports')
 export const getReport = (id) => request(`/api/resume/reports/${id}`)
 // answers: [{ questionId, answer }]; a blank answer means skipped

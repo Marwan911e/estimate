@@ -15,6 +15,14 @@ public interface LlmClient {
      */
     String chat(LlmRequest request);
 
+    /**
+     * The longest this call may wait for the model. Callers that retry use it with {@link RequestBudget}, so a
+     * retry that could not finish in time is skipped.
+     */
+    default java.time.Duration timeoutFor(LlmRequest request) {
+        return java.time.Duration.ofSeconds(60);
+    }
+
     /** One call to the model. */
     record LlmRequest(String model, List<LlmMessage> messages, boolean jsonOutput, int maxTokens) {
 

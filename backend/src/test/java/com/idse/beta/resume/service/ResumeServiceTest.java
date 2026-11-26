@@ -184,6 +184,18 @@ class ResumeServiceTest {
         assertThat(resumes.createReport(newUser(), CV).claims()).isNotEmpty(); // other users are not affected
     }
 
+    @Test
+    void claimExtractionDoesNotRetryWhenAnotherAttemptCouldNotFinishInTime() {
+        llm.timeout = Duration.ofSeconds(200);
+        llm.resumeReplies.add("not json"); // invalid, normally retried once
+
+        assertThatThrownBy(() -> resumes.createReport(user, CV)).isInstanceOf(ResumeUnavailableException.class)
+                .hasMessageContaining("too long");
+
+        assertThat(llm.resumeRequests()).hasSize(1);
+        assertThat(resumes.list(user)).isEmpty();
+    }
+
     // ---------- answers and verdicts ----------
 
     @Test
