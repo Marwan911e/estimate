@@ -1,7 +1,21 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { AUTH_EXPIRED_EVENT, createReport, deleteAccount, extractCv, login, getQueue, retryEvaluation, startDrill } from './client.js'
+import {
+  AUTH_EXPIRED_EVENT,
+  DEFAULT_TIMEOUT_MS,
+  MODEL_TIMEOUT_MS,
+  createReport,
+  currentDrill,
+  deleteAccount,
+  extractCv,
+  getQueue,
+  login,
+  retryEvaluation,
+  sendAnswer,
+  startDrill,
+} from './client.js'
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -102,6 +116,61 @@ test('starting a Drill sends the technology and the chosen number of questions',
   await startDrill('Java', 10)
 
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ technology: 'Java', questionCount: 10 })
+})
+
+// A fetch that never answers and only ends when the request is aborted, like a stalled server.
+function hangingFetch() {
+  return vi.fn().mockImplementation(
+    (url, options) =>
+      new Promise((_, reject) => {
+        options.signal.addEventListener('abort', () => reject(new DOMException('The operation was aborted.', 'AbortError')))
+      }),
+  )
+}
+
+test('a normal request that never gets an answer times out after 30 seconds with a readable message', async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('document', { cookie: '' })
+  vi.stubGlobal('fetch', hangingFetch())
+
+  const result = currentDrill()
+  const assertion = expect(result).rejects.toMatchObject({ timeout: true, message: expect.stringContaining('took too long') })
+  await vi.advanceTimersByTimeAsync(DEFAULT_TIMEOUT_MS)
+
+  await assertion
+})
+
+test('a request that calls the AI model waits longer: not yet timed out after 30 seconds, timed out after 125', async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=token' })
+  vi.stubGlobal('fetch', hangingFetch())
+  let outcome = 'pending'
+
+  const call = sendAnswer('abc', 'my answer').then(
+    () => (outcome = 'resolved'),
+    (error) => (outcome = error.timeout ? 'timeout' : 'other'),
+  )
+  await vi.advanceTimersByTimeAsync(DEFAULT_TIMEOUT_MS + 1000)
+  expect(outcome).toBe('pending')
+
+  await vi.advanceTimersByTimeAsync(MODEL_TIMEOUT_MS - DEFAULT_TIMEOUT_MS)
+  await call
+  expect(outcome).toBe('timeout')
+})
+
+test('the timer is cleared after an answer, so a finished request cannot time out later', async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('document', { cookie: '' })
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"ok":true}', { status: 200 })))
+
+  await expect(currentDrill()).resolves.toEqual({ ok: true })
+
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+test('the model timeout is longer than the backend budget (120 s) and shorter than the proxy wait (300 s)', () => {
+  expect(MODEL_TIMEOUT_MS).toBeGreaterThan(120_000)
+  expect(MODEL_TIMEOUT_MS).toBeLessThan(300_000)
 })
 
 test('a Drill start sends the queue only when one is given, and the queue is read from the server', async () => {

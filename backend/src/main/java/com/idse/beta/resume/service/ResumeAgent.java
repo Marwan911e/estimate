@@ -23,6 +23,7 @@ import com.idse.beta.llm.LlmClient;
 import com.idse.beta.llm.LlmClient.LlmRequest;
 import com.idse.beta.llm.LlmMessage;
 import com.idse.beta.llm.LlmUnavailableException;
+import com.idse.beta.llm.RequestBudget;
 import com.idse.beta.resume.service.ClaimData.AnsweredClaim;
 import com.idse.beta.resume.service.ClaimData.ClaimVerdict;
 import com.idse.beta.resume.service.ClaimData.ExtractedClaim;
@@ -84,6 +85,9 @@ class ResumeAgent {
         messages.add(LlmMessage.system(extractSystemPrompt()));
         messages.add(LlmMessage.user(untrusted(cvText)));
 
+        // A retry only happens if it could still finish inside the time budget of this HTTP request (RequestBudget):
+        // claim extraction is a long call, and two of them would outlive the browser and the proxy.
+        RequestBudget budget = RequestBudget.start();
         List<String> problems = List.of();
         for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
             String reply = chat(messages);
@@ -95,6 +99,9 @@ class ResumeAgent {
                             "We found no technical skills in this text. Paste the part of your CV that lists your experience.");
                 }
                 return claims;
+            }
+            if (attempt < ATTEMPTS && !budget.allowsAnother(llm.timeoutFor(LlmRequest.json(model, messages, MAX_TOKENS)))) {
+                throw new ResumeUnavailableException("The AI is taking too long to read this text. Please try again.");
             }
             messages.add(LlmMessage.assistant(reply));
             messages.add(LlmMessage.user("Your reply has these problems: " + String.join("; ", problems)

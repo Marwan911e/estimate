@@ -180,6 +180,30 @@ erDiagram
 ```
 A claim that holds up on a catalog technology feeds the Skill Card (level capped at Mid-level, confidence low); a Drill result always wins. Claims outside the catalog keep their own skill name and never reach the Skill Card.
 
+## Timeout budget
+Every waiting step has a limit, and the limits are ordered so that the user normally reads the backend's own
+message instead of a gateway error.
+
+| Step | Limit | Where |
+|------|-------|-------|
+| Connect to the AI server | 10 s | `OpenAiCompatibleLlmClient` |
+| One AI call, reading the reply | 55 s (`LLM_TIMEOUT_SECONDS`); 110 s for long replies such as the Resume Report's claim list | `OpenAiCompatibleLlmClient.timeoutFor` |
+| All AI calls of one HTTP request | 120 s: a retry that could not finish inside it is skipped | `RequestBudget`, used by `InterviewerAgent` and `ResumeAgent` |
+| Browser waits for a normal request | 30 s | `frontend/src/api/client.js` |
+| Browser waits for a request that calls the AI | 125 s | `frontend/src/api/client.js` |
+| nginx waits for the backend | 300 s (connect 5 s) | `frontend/nginx.conf` |
+| Tomcat reads a slow client | 10 s | `application.properties` |
+| Waiting for a database connection | 10 s | `application.properties` |
+
+The AI server being down: after 3 failed calls in a row `LlmCircuitBreaker` opens for 30 s and calls fail at once with
+"temporarily unavailable" instead of each user waiting for the timeout. One trial call after the cooldown closes it
+again. The messages differ by cause: "took too long" (slow model), "could not be reached ... FH network or VPN"
+(unreachable), "had a problem (HTTP 502)" (server error). After a browser timeout the Drill page asks the server
+what the Drill looks like now, because the turn may have gone through.
+
+Not covered: the evaluator runs in the background without a request budget (its failure is stored and can be retried),
+and database statements have no timeout.
+
 ## Abuse protection
 - `RequestSizeLimitFilter`: bodies over 16 KB get 413 before parsing.
 - Answers: at most 2000 characters, control characters removed, empty rejected.

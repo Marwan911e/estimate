@@ -70,6 +70,26 @@ export default function Drill() {
 
   const busy = pending !== null
 
+  // After a timeout or a dropped connection the turn may still have gone through on the server (the answer is
+  // stored once the model has replied). Ask the server what the Drill looks like now and show that, instead of
+  // leaving the user with an error and an answer they might send twice. Returns true if the Drill had moved on.
+  const resync = async () => {
+    try {
+      const latest = await currentDrill()
+      if (!latest || latest.id !== drill.id) return false
+      if (latest.status === 'FINISHED') {
+        navigate('/result')
+        return true
+      }
+      if (latest.answered === drill.answered && latest.messages.length === drill.messages.length) return false
+      setDrill(latest)
+      setAnswer(latest.draft ?? '')
+      return true
+    } catch {
+      return false
+    }
+  }
+
   const call = async (action, text = null) => {
     setPending({ text })
     setError(null)
@@ -83,6 +103,7 @@ export default function Drill() {
       setAnswer(updated.draft ?? '')
       input.current?.focus()
     } catch (e) {
+      if ((e.timeout || e.network) && (await resync())) return
       setError(e.message)
       if (text) setAnswer(text)
     } finally {
