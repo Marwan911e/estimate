@@ -172,14 +172,27 @@ class DrillSafetyTest {
     }
 
     @Test
-    void theInterviewerIsToldTheDifficultyOfThePreviousQuestionAndWhereToGoNext() {
+    void theInterviewerIsToldTheExactDifficultyOfTheNextQuestion() {
         SessionView s = drills.start(user, "Java", null);
-        drills.answer(user, s.id(), "The JVM runs bytecode", false); // the fake asks every question at Junior level
+        s = drills.answer(user, s.id(), "The JVM runs bytecode", false); // the fake asks every question at Junior level
+        drills.answer(user, s.id(), null, true);
 
+        assertThat(llm.interviewerRequests().get(0).messages().get(0).content()).contains("Ask question 1 at Junior difficulty.");
         String prompt = llm.interviewerRequests().get(1).messages().get(0).content();
-        assertThat(prompt).contains("The previous question was Junior")
-                .contains("After a good answer ask the next question at Mid-level difficulty");
-        assertThat(llm.interviewerRequests().get(0).messages().get(0).content()).doesNotContain("The previous question was");
+        assertThat(prompt).contains("Question 1 was at Junior difficulty")
+                .contains("ask question 2 at Mid-level difficulty").contains("ask it at Junior difficulty");
+        assertThat(llm.interviewerRequests().get(llm.interviewerRequests().size() - 1).messages().get(0).content())
+                .contains("Ask question 3 at Junior difficulty (set \"lastAnswer\" to \"pass\")");
+    }
+
+    @Test
+    void theInterviewerNeverSeesTheGoal() {
+        accounts.setGoal(user, "Product Manager", "Senior"); // "Senior" is also a difficulty name, so check the role
+        SessionView s = drills.start(user, "Java", null);
+        drills.answer(user, s.id(), "The JVM runs bytecode", false);
+
+        assertThat(llm.interviewerRequests()).allSatisfy(r -> assertThat(r.messages().get(0).content())
+                .doesNotContain("Product Manager").doesNotContain("{{GOAL").doesNotContainIgnoringCase("goal"));
     }
 
     // ---------- time budget of one request ----------

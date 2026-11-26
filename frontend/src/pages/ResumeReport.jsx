@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from '../router.jsx'
 import { createReport, deleteReport, extractCv, getReport, listReports, retryReport, sendReportAnswers } from '../api/client.js'
 import { ChevronRightIcon, ClockIcon, DocIcon, LogoMark } from '../components/Icons.jsx'
+import Confetti from '../components/Confetti.jsx'
 import Thinking from '../components/Thinking.jsx'
 
 const POLL_MS = 2000
@@ -708,6 +709,7 @@ function Result({ report, busy, onRetry, onDelete }) {
   const drillable = report.claims.find((c) => c.verdict !== 'HOLDS_UP' && c.technology)
   return (
     <>
+      <Confetti key={report.id} id={`report:${report.id}`} big={confirmed * 2 >= total} />
       <div className="rp-head">
         <div className="rp-title" style={{ gap: 8 }}>
           <span className="rp-kicker">Resume report · {shortDate(report.createdAt)}</span>

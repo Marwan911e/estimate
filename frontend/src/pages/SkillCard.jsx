@@ -1,35 +1,48 @@
 import { useEffect, useState } from 'react'
-import { Link, useRouter } from '../router.jsx'
-import { deleteAccount, getSkillCard, startDrill } from '../api/client.js'
+import { useRouter } from '../router.jsx'
+import { deleteAccount, getEvaluation, getSkillCard, startDrill } from '../api/client.js'
 import { useAuth } from '../auth.jsx'
-import HexChart, { HexLegend } from '../components/HexChart.jsx'
-import LevelScale from '../components/LevelScale.jsx'
+import HexChart from '../components/HexChart.jsx'
 import TechLogo from '../components/TechLogo.jsx'
 
 // Backend levels on the chart's four rings (Beginner .. Senior). "+" sits halfway to the next step.
 const RING = { Beginner: 1, Junior: 2, 'Junior+': 2.5, 'Mid-level': 3, 'Mid-level+': 3.5, Senior: 4 }
 const MAX_AXES = 8
 
-const STATUS = {
-  NOT_ASSESSED: { label: 'Not assessed', tone: 'muted' },
-  BELOW_GOAL: { label: 'Below Goal', tone: 'goal' },
-  AT_GOAL: { label: 'At Goal', tone: 'ok' },
+const assessedIn = (role) => role.skills.filter((s) => s.level)
+const strongest = (skills) => skills.reduce((best, s) => ((RING[s.level] ?? 0) > (RING[best?.level] ?? 0) ? s : best), null)
+const date = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+
+// Until the backend sends `roles` (needs a restart), fall back to the Goal role from the flat list.
+const rolesOf = (card) => card.roles ?? [{ role: card.goal.role, skills: card.skills.filter((s) => s.inGoalRole) }]
+
+// The first role shown: the Goal role if it has a level, else the role with the most levels.
+function startRole(card) {
+  const roles = rolesOf(card)
+  const goal = roles.find((r) => r.role === card.goal.role) ?? roles[0]
+  if (assessedIn(goal).length) return goal.role
+  const most = roles.reduce((a, b) => (assessedIn(b).length > assessedIn(a).length ? b : a), goal)
+  return most.role
 }
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
-
-// The Skill Card (PDR-003): the Goal as an outline, the level reached in each technology,
-// and a suggested next Drill. Overview first; each technology opens for details.
+// The Skill Card (PDR-003) describes the user: their level in each technology, one card per role.
+// Chart and list are linked: selecting a technology in either shows its details.
 // Grey = not assessed yet, not zero.
 export default function SkillCard() {
   const { navigate } = useRouter()
   const [card, setCard] = useState(null)
+  const [role, setRole] = useState(null)
+  const [selected, setSelected] = useState(null)
   const [error, setError] = useState(null)
   const [starting, setStarting] = useState(null)
 
   useEffect(() => {
     getSkillCard()
-      .then((c) => (c.goal ? setCard(c) : navigate('/goal')))
+      .then((c) => {
+        if (!c.goal) return navigate('/goal')
+        setCard(c)
+        setRole(startRole(c))
+      })
       .catch((e) => setError(e.message))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- load once
   }, [])
@@ -56,31 +69,63 @@ export default function SkillCard() {
     )
   }
 
-  const assessed = card.skills.filter((s) => s.status !== 'NOT_ASSESSED').length
-  const atGoal = card.skills.filter((s) => s.status === 'AT_GOAL').length
-  // ponytail: the chart shows the first 8 technologies (Goal role first); the list below shows all.
-  const axes = card.skills.slice(0, MAX_AXES).map((s) => ({
-    name: s.technology,
-    short: s.technology,
-    level: RING[s.level] ?? 0,
-    label: s.level,
-  }))
-  const suggested = card.skills.find((s) => s.technology === card.suggestion)
+  const roles = rolesOf(card)
+  const current = roles.find((r) => r.role === role) ?? roles[0]
+  const skills = current.skills.slice(0, MAX_AXES) // ponytail: the chart shows 8 axes; the list shows all
+  const assessed = assessedIn(current)
+  const best = strongest(assessed)
+  const empty = assessed.length === 0
+  const active = current.skills.find((s) => s.technology === selected) ?? best ?? current.skills[0]
+  const axes = skills.map((s) => ({ name: s.technology, short: s.technology, level: RING[s.level] ?? 0, label: s.level }))
+  const total = current.skills.length
+
+  const switchRole = (r) => {
+    setRole(r)
+    setSelected(null)
+  }
 
   return (
     <div className="stack stack--lg sc">
       <header className="sc__header">
         <div className="stack stack--xs">
           <h1 className="h1">Skill Card</h1>
-          <p className="sc__goal">
-            <span className="sc__dot" aria-hidden="true" />
-            Goal: {card.goal.level} {card.goal.role} · {assessed} of {card.skills.length} assessed
-            {assessed > 0 && ` · ${atGoal} at Goal`}
+          <p className="sc__lede">
+            {current.role} · {assessed.length} of {total} {total === 1 ? 'technology' : 'technologies'} assessed
+            {best && (
+              <>
+                {' · Strongest: '}
+                <strong>
+                  {best.technology}, {best.level}
+                </strong>
+              </>
+            )}
           </p>
         </div>
-        <Link to="/goal" className="btn btn--secondary btn--sm">
-          Start a Drill
-        </Link>
+        {roles.length > 1 && (
+          <div className="sc__roles" role="group" aria-label="Role">
+            {roles.map((r) => {
+              const n = assessedIn(r).length
+              return (
+                <button
+                  key={r.role}
+                  type="button"
+                  className="sc__role"
+                  aria-pressed={r.role === current.role}
+                  onClick={() => switchRole(r.role)}
+                >
+                  {r.role}
+                  {n > 0 && (
+                    <span className="sc__role-count">
+                      <span className="sc__sr">, </span>
+                      {n}
+                      <span className="sc__sr"> assessed</span>
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        )}
       </header>
 
       {error && (
@@ -90,32 +135,71 @@ export default function SkillCard() {
       )}
 
       <div className="sc__columns">
-        {axes.length >= 3 && (
-          <section className="sc__chart stack stack--sm" aria-label="Chart">
-            <HexChart skills={axes} goalLevel={RING[card.goal.level]} goalLabel={card.goal.level} />
-            <HexLegend />
-          </section>
-        )}
+        <section className="sc__chart stack stack--sm" aria-label={`${current.role} chart`} key={current.role}>
+          {axes.length >= 3 && (
+            <HexChart
+              skills={axes}
+              empty={empty}
+              selected={skills.indexOf(active)}
+              onSelect={(i) => setSelected(skills[i].technology)}
+            />
+          )}
+          {empty ? (
+            <div className="sc__empty stack stack--sm">
+              <p className="small">No {current.role} technology assessed yet. Each Drill fills in one side of the chart.</p>
+              <div>
+                <button type="button" className="btn btn--primary btn--sm" disabled={!!starting} onClick={() => drill(active.technology)}>
+                  {starting === active.technology ? 'Preparing…' : `Start a ${current.role} Drill`}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="legend">
+              <span>
+                <i className="sw-current" aria-hidden="true" />
+                Level
+              </span>
+              <span>
+                <i className="sw-empty" aria-hidden="true" />
+                Not assessed yet (not zero)
+              </span>
+            </div>
+          )}
+        </section>
 
-        <div className="sc__side">
-          <section aria-label="Technologies">
-            {card.skills.map((s) => (
-              <SkillRow key={s.technology} skill={s} starting={starting} onDrill={drill} />
+        <div className="sc__side stack">
+          {active && <SkillDetail key={active.technology} skill={active} starting={starting} onDrill={drill} />}
+
+          <ul className="sc__list" aria-label={`${current.role} technologies`}>
+            {current.skills.map((s) => (
+              <li key={s.technology}>
+                <button
+                  type="button"
+                  className="sc__row"
+                  aria-pressed={s === active}
+                  onClick={() => setSelected(s.technology)}
+                >
+                  <TechLogo name={s.technology} size={20} />
+                  <span className="sc__name">{s.technology}</span>
+                  <LevelBar level={s.level} />
+                  <span className={`sc__level${s.level ? '' : ' sc__muted'}`}>{s.level ?? 'Not assessed'}</span>
+                </button>
+              </li>
             ))}
-          </section>
+          </ul>
 
           {card.suggestion && (
-            <section className="sc__next stack stack--sm">
+            <section className="sc__next stack stack--xs">
               <h2 className="mono sc__kicker">Next Drill</h2>
               <div className="sc__next-row">
                 <TechLogo name={card.suggestion} size={20} />
                 <div className="sc__next-text">
                   <strong>{card.suggestion}</strong>
                   <span className="small">
-                    {suggested?.level ? `${suggested.level}, Goal ${suggested.goalLevel}` : 'Not assessed yet'}
+                    Suggested for your {card.goal.level} {card.goal.role} Goal
                   </span>
                 </div>
-                <button type="button" className="btn btn--primary btn--sm" disabled={!!starting} onClick={() => drill(card.suggestion)}>
+                <button type="button" className="btn btn--secondary btn--sm" disabled={!!starting} onClick={() => drill(card.suggestion)}>
                   {starting === card.suggestion ? 'Preparing…' : 'Start Drill'}
                 </button>
               </div>
@@ -129,48 +213,75 @@ export default function SkillCard() {
   )
 }
 
-// One technology: a compact row (logo, level bar, status) that opens to the level scale and a Drill button.
-function SkillRow({ skill: s, starting, onDrill }) {
-  const status = STATUS[s.status]
-  const level = Math.floor(RING[s.level] ?? 0)
-  const goal = RING[s.goalLevel]
-  const source = s.source === 'RESUME' ? 'From your Resume Report. Take a Drill to confirm.' : plural(s.drills, 'Drill')
+function LevelBar({ level }) {
+  const on = Math.floor(RING[level] ?? 0)
+  return (
+    <span className="sc__bar" aria-hidden="true">
+      {[1, 2, 3, 4].map((i) => (
+        <i key={i} className={i <= on ? 'is-on' : undefined} />
+      ))}
+    </span>
+  )
+}
+
+// The selected technology: level, confidence, Drills, last assessed, and the latest Drill's top strength and gap.
+function SkillDetail({ skill: s, starting, onDrill }) {
+  const [finding, setFinding] = useState(null)
+
+  useEffect(() => {
+    if (!s.lastSessionId) return
+    let live = true
+    getEvaluation(s.lastSessionId)
+      .then((v) => live && v.result && setFinding({ strength: v.result.strengths?.[0]?.text, gap: v.result.gaps?.[0]?.text }))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [s.lastSessionId])
 
   return (
-    <details className="sc__row">
-      <summary className="sc__summary">
-        <span className="sc__chevron" aria-hidden="true" />
-        <TechLogo name={s.technology} size={18} />
-        <span className="sc__name">
-          {s.technology}
-          {!s.inGoalRole && <span className="sc__sr"> (outside your Goal role)</span>}
-        </span>
-        <span className="sc__bar" aria-hidden="true">
-          {[1, 2, 3, 4].map((i) => (
-            <i key={i} className={i <= level ? 'is-on' : i === goal ? 'is-goal' : undefined} />
-          ))}
-        </span>
-        <span className={`sc__status sc__status--${status.tone}`}>{status.label}</span>
-      </summary>
-      <div className="sc__detail stack stack--sm">
-        {s.level ? (
-          <>
-            <LevelScale level={s.level} goal={s.goalLevel} />
-            <p className="small">
-              <span className="mono">{s.level}</span> · {s.confidence} confidence · {source}
-            </p>
-          </>
-        ) : (
-          <p className="small">Goal: {s.goalLevel}. Take a Drill to see your level.</p>
-        )}
-        {!s.inGoalRole && <p className="small">Outside your Goal role.</p>}
+    <section className="sc__detail stack stack--sm" aria-live="polite" aria-label={`${s.technology} details`}>
+      <div className="sc__detail-head">
+        <TechLogo name={s.technology} size={28} />
         <div>
-          <button type="button" className="btn btn--secondary btn--sm" disabled={!!starting} onClick={() => onDrill(s.technology)}>
-            {starting === s.technology ? 'Preparing…' : s.level ? 'Drill again' : 'Start Drill'}
-          </button>
+          <h2 className="h3">{s.technology}</h2>
+          <p className={`sc__detail-level${s.level ? '' : ' sc__muted'}`}>{s.level ?? 'Not assessed'}</p>
         </div>
       </div>
-    </details>
+      {s.level ? (
+        <dl className="sc__facts">
+          <div>
+            <dt>Confidence</dt>
+            <dd>{s.confidence ?? '–'}</dd>
+          </div>
+          <div>
+            <dt>Drills</dt>
+            <dd>{s.source === 'RESUME' ? 'CV check' : s.drills}</dd>
+          </div>
+          <div>
+            <dt>Last assessed</dt>
+            <dd>{s.lastDrill ? date(s.lastDrill) : '–'}</dd>
+          </div>
+        </dl>
+      ) : (
+        <p className="small">Take a Drill to see your level.</p>
+      )}
+      {finding?.strength && (
+        <p className="small sc__finding">
+          <span className="sc__tag sc__tag--ok">Strength</span> {finding.strength}
+        </p>
+      )}
+      {finding?.gap && (
+        <p className="small sc__finding">
+          <span className="sc__tag sc__tag--gap">Gap</span> {finding.gap}
+        </p>
+      )}
+      <div>
+        <button type="button" className="btn btn--primary btn--sm" disabled={!!starting} onClick={() => onDrill(s.technology)}>
+          {starting === s.technology ? 'Preparing…' : s.level ? 'Drill again' : 'Start Drill'}
+        </button>
+      </div>
+    </section>
   )
 }
 

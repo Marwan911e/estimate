@@ -30,17 +30,26 @@ function label(i, n) {
   return { x, y: y + (side ? 5 : y < CY ? -2 : 12), anchor: ['end', 'middle', 'start'][side + 1] }
 }
 
+const levelName = (s) => (s.level ? (s.label ?? LEVELS[s.level - 1]) : 'not assessed')
+
 // Optional: s.label and goalLabel name the level in words when level/goalLevel are fractions.
-export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, empty = false }) {
+// Optional onSelect(i): each skill becomes a focusable button (vertex dot + sector), selected on click,
+// mouse hover or focus. Without goalLevel there is no Goal outline.
+export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, empty = false, onSelect }) {
   const n = skills.length
+  const hasGoal = goalLevel > 0
   const description = empty
     ? `Empty Skill Card: ${n} skills, none assessed yet`
-    : skills
-        .map((s) => `${s.name}: ${s.level ? (s.label ?? LEVELS[s.level - 1]) : 'not assessed'}`)
-        .join('. ') + `. Goal: ${goalLabel ?? LEVELS[goalLevel - 1]} on all.`
+    : skills.map((s) => `${s.name}: ${levelName(s)}`).join('. ') +
+      (hasGoal ? `. Goal: ${goalLabel ?? LEVELS[goalLevel - 1]} on all.` : '.')
 
   return (
-    <svg className="hex-chart" viewBox="-90 0 480 300" role="img" aria-label={description}>
+    <svg
+      className={`hex-chart${onSelect ? ' hex-chart--interactive' : ''}`}
+      viewBox="-90 0 480 300"
+      role={onSelect ? 'group' : 'img'}
+      aria-label={description}
+    >
       <polygon points={hexagon(R, n)} style={{ fill: empty ? 'var(--muted-bg)' : 'var(--chart-bg)', stroke: 'var(--chart-grid)' }} strokeWidth="1.5" />
       {[1, 2, 3].map((l) => (
         <polygon key={l} points={hexagon((R * l) / 4, n)} style={{ fill: 'none', stroke: empty ? 'var(--chart-grid)' : 'var(--chart-ring)' }} />
@@ -69,7 +78,7 @@ export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, 
           )
         })}
 
-      {!empty && (
+      {!empty && hasGoal && (
         <polygon
           points={hexagon((R * goalLevel) / 4, n)}
           style={{ fill: 'none', stroke: 'var(--goal)' }}
@@ -95,6 +104,33 @@ export default function HexChart({ skills, goalLevel, goalLabel, selected = -1, 
           </text>
         )
       })}
+
+      {onSelect &&
+        skills.map((s, i) => {
+          const [x, y] = point(i, s.level > 0 && !empty ? (R * s.level) / 4 : R, n)
+          return (
+            <g
+              key={s.name}
+              className={`hex-chart__hit${selected === i ? ' is-selected' : ''}`}
+              role="button"
+              tabIndex={0}
+              aria-pressed={selected === i}
+              aria-label={`${s.name}: ${empty ? 'not assessed' : levelName(s)}`}
+              onClick={() => onSelect(i)}
+              onFocus={() => onSelect(i)}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && onSelect(i)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  onSelect(i)
+                }
+              }}
+            >
+              <polygon points={sector(i, R, n)} fill="transparent" />
+              <circle className="hex-chart__dot" cx={x} cy={y} r="6" />
+            </g>
+          )
+        })}
     </svg>
   )
 }

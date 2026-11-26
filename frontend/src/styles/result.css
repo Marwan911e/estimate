@@ -226,3 +226,28 @@
     grid-area: chev;
   }
 }
+
+/* Level vs Goal headline under the title */
+.res__verdict {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border-left: 4px solid var(--goal);
+  background: var(--goal-soft);
+  color: var(--goal-soft-text);
+  font-family: 'Space Grotesk', Inter, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.res__verdict--ok {
+  border-left-color: var(--ok-text);
+  background: var(--ok-soft);
+  color: var(--ok-text);
+}
+@media (max-width: 720px) {
+  .res__verdict {
+    font-size: 16px;
+  }
+}

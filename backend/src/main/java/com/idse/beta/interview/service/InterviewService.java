@@ -287,7 +287,7 @@ public class InterviewService {
     }
 
     private static Drill drill(InterviewSessionEntity s, List<String> scenarios, String lastDifficulty) {
-        return new Drill(s.getTechnology(), s.getGoalRole(), s.getGoalLevel(), s.getQuestionCount(), scenarios, lastDifficulty);
+        return new Drill(s.getTechnology(), s.getQuestionCount(), scenarios, lastDifficulty);
     }
 
     private InterviewSessionEntity active(UUID userId, UUID sessionId) {

@@ -1382,47 +1382,6 @@ ol {
   font-weight: 500;
 }
 
-.home-skills {
-  max-width: 560px;
-}
-.home-skills__body {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.home-skills .hex-chart {
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: 400px;
-}
-.home-stats {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin: 0;
-}
-.home-stats:only-child {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 16px 40px;
-}
-.home-stats div {
-  display: flex;
-  flex-direction: column-reverse;
-}
-.home-stats dt {
-  font-size: 13px;
-  color: var(--text-3);
-}
-.home-stats dd {
-  margin: 0;
-  font-family: 'Space Grotesk', Inter, sans-serif;
-  font-size: 26px;
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--text-3);
-}
-
 .hist ul {
   list-style: none;
   margin: 0;
@@ -1579,9 +1538,6 @@ a.hist__row:hover {
   }
   .type-tile__title {
     font-size: 16px;
-  }
-  .home-skills .hex-chart {
-    max-width: 200px;
   }
   .hist__head {
     display: none;

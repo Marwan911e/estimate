@@ -3,6 +3,7 @@ import { Link } from '../router.jsx'
 import { LEVELS, jobTrial, jobTrials } from '../data/mock.js'
 import { BriefcaseIcon, ChevronRightIcon, TargetIcon } from '../components/Icons.jsx'
 import TechLogo from '../components/TechLogo.jsx'
+import Confetti from '../components/Confetti.jsx'
 import Thinking from '../components/Thinking.jsx'
 
 const STEP_MS = 900
@@ -189,6 +190,7 @@ function Result({ trial }) {
   const unknown = reqs.filter((r) => r.you === 0)
   return (
     <>
+      <Confetti key={trial.id} id={`job-trial:${trial.id}`} big={fit >= 70} />
       <div className="rp-title" style={{ gap: 8 }}>
         <span className="rp-kicker">
           {trial.title} · {trial.company}

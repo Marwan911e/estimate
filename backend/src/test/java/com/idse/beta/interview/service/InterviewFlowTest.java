@@ -1,5 +1,6 @@
 package com.idse.beta.interview.service;
 
+import static com.idse.beta.FakeLlm.choice;
 import static com.idse.beta.FakeLlm.interviewer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -85,7 +86,7 @@ class InterviewFlowTest {
         assertThat(s.messages().get(0).difficulty()).isEqualTo("Junior");
 
         String prompt = llm.interviewerRequests().get(0).messages().get(0).content();
-        assertThat(prompt).contains("all about Java").contains("Backend, Mid-level").doesNotContain("Rubric");
+        assertThat(prompt).contains("all about Java").doesNotContain("Backend, Mid-level").doesNotContain("Rubric");
         assertThat(llm.interviewerRequests().get(0).jsonOutput()).isTrue();
     }
 
@@ -350,6 +351,73 @@ class InterviewFlowTest {
         assertThat(transcript).contains("\"options\":[\"final\",\"static\",\"volatile\",\"transient\"]");
         assertThat(transcript).contains("\"answer\":\"volatile\"").contains("\"depth\":\"choose one\"");
         assertThat(llm.evaluatorRequests().get(0).messages().get(0).content()).contains("recognition only");
+    }
+
+    // ---------- difficulty staircase ----------
+
+    @Test
+    void strongAnswersClimbToSeniorAndStayThere() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(choice("Which collection keeps keys sorted?", "Mid-level", "strong"));
+        s = drills.answer(user, s.id(), "Answer 1", false);
+        llm.interviewerReplies.add(interviewer("How would you size a thread pool?", "Senior", "strong"));
+        s = drills.answer(user, s.id(), "A", false);
+        llm.interviewerReplies.add(interviewer("When does escape analysis fail?", "Senior", "strong"));
+        s = drills.answer(user, s.id(), "Answer 3", false);
+        llm.interviewerReplies.add(interviewer("How do you tune G1 pauses?", "Senior", "strong"));
+        s = drills.answer(user, s.id(), "Answer 4", false); // question 5 is Senior, so it stays written
+
+        assertThat(questionDifficulties(s)).containsExactly("Junior", "Mid-level", "Senior", "Senior", "Senior");
+        assertThat(llm.interviewerRequests()).hasSize(5); // no retries
+        assertThat(llm.interviewerRequests().get(4).messages().get(0).content()).contains("keeps getting Senior questions");
+    }
+
+    @Test
+    void aWeakAnswerOrAPassStepsDown() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(choice("Which collection keeps keys sorted?", "Mid-level", "strong"));
+        s = drills.answer(user, s.id(), "Answer 1", false);
+        llm.interviewerReplies.add(interviewer("How would you size a thread pool?", "Senior", "strong"));
+        s = drills.answer(user, s.id(), "A", false);
+        llm.interviewerReplies.add(interviewer("What does a HashMap do on a collision?", "Mid-level", "weak"));
+        s = drills.answer(user, s.id(), "Not sure", false);
+        llm.interviewerReplies.add(choice("Which keyword makes a constant?", "Junior", "pass"));
+        s = drills.answer(user, s.id(), null, true);
+
+        assertThat(questionDifficulties(s)).containsExactly("Junior", "Mid-level", "Senior", "Mid-level", "Junior");
+        assertThat(llm.interviewerRequests()).hasSize(5);
+    }
+
+    @Test
+    void aReplyAtTheWrongDifficultyIsRetriedThenTheServersDifficultyIsStored() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(choice("Which collection keeps keys sorted?", "Senior", "strong"));
+        llm.interviewerReplies.add(choice("Which map keeps insertion order?", "Junior", "strong"));
+
+        s = drills.answer(user, s.id(), "Answer 1", false);
+
+        assertThat(llm.interviewerRequests()).hasSize(3);
+        assertThat(llm.interviewerRequests().get(2).messages().get(llm.interviewerRequests().get(2).messages().size() - 1)
+                .content()).contains("must be at Mid-level difficulty");
+        assertThat(s.messages().get(2).content()).isEqualTo("Which map keeps insertion order?");
+        assertThat(questionDifficulties(s)).containsExactly("Junior", "Mid-level");
+    }
+
+    @Test
+    void aRepeatKeepsTheDifficultyOfTheOpenQuestion() {
+        SessionView s = drills.start(user, "Java", null);
+        llm.interviewerReplies.add(choice("Which collection keeps keys sorted?", "Mid-level", "strong"));
+        s = drills.answer(user, s.id(), "Answer 1", false);
+        llm.interviewerReplies.add(interviewer("REPEAT", "Which collection keeps its keys sorted?"));
+
+        s = drills.answer(user, s.id(), "A", false);
+        assertThat(s.answered()).isEqualTo(1);
+        assertThat(s.messages().get(s.messages().size() - 1).difficulty()).isEqualTo("Mid-level");
+    }
+
+    private static java.util.List<String> questionDifficulties(SessionView s) {
+        return s.messages().stream().filter(m -> m.role() == SessionView.Role.INTERVIEWER).map(SessionView.ShownMessage::difficulty)
+                .toList();
     }
 
     private SessionView finishDrill(String technology, boolean passAll) {
