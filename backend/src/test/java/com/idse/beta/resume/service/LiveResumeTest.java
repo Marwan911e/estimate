@@ -57,6 +57,8 @@ class LiveResumeTest {
     @Autowired
     ResumeService resumes;
     @Autowired
+    ResumeAgent agent;
+    @Autowired
     AccountService accounts;
     @Autowired
     LlmClient llm;
@@ -117,6 +119,45 @@ class LiveResumeTest {
         assertThat(report.claims()).extracting(ResumeService.ClaimView::skill)
                 .contains("Symfony", "Hibernate", "Redux")
                 .doesNotContain("PHP", "Java", "Python", "React", "JavaScript");
+    }
+
+    @Test
+    void correctButPlainAnswersConfirmAClaimAndEmptyOrWrongOnesDoNot() {
+        String cv = """
+                Junior Frontend Developer, 1 year (fictional).
+                Created user interfaces with HTML and CSS. Developed features in JavaScript.
+                Used Git to maintain project documentation.
+                """;
+        var verdicts = agent.evaluate(cv, List.of(
+                // plain answer, and the candidate says the example is not from work
+                claim(1, "HTML & CSS", "Can you describe how you used HTML and CSS to improve a user interface?",
+                        "I don't have personal work experience, but an example would be using HTML to structure a dashboard "
+                                + "and CSS to improve its layout, responsiveness, colors and typography.",
+                        "How did you handle cross-browser compatibility?",
+                        "I used standard HTML and CSS, CSS resets, vendor prefixes when needed, and tested in Chrome, "
+                                + "Firefox, Safari and Edge."),
+                // one general but correct answer, the second question skipped
+                claim(2, "JavaScript", "How did you use JavaScript to enhance user interaction?",
+                        "I added form validation, dynamic content updates, button click events and dropdown menus.",
+                        "What techniques did you use to optimize JavaScript performance?", ""),
+                claim(3, "Git", "Can you explain a Git workflow you use?",
+                        "I create a feature branch, commit with clear messages, push it, open a pull request for review "
+                                + "and merge it into main after approval.",
+                        "How do you handle merge conflicts?", ""),
+                // wrong
+                claim(4, "SQL", "What does a WHERE clause do?", "It deletes the whole table and then sorts it.",
+                        "What is a JOIN?", ""),
+                // nothing
+                claim(5, "Testing", "Which testing strategy did you use?", "", "Which testing tools do you use?", "")));
+        verdicts.forEach(v -> System.out.println("- " + v.claim() + " " + v.verdict() + " (" + v.assessedLevel() + ") " + v.feedback()));
+
+        assertThat(verdicts).extracting(ClaimData.ClaimVerdict::verdict)
+                .containsExactly("HOLDS_UP", "HOLDS_UP", "HOLDS_UP", "NOT_SHOWN", "NOT_SHOWN");
+    }
+
+    private static ClaimData.AnsweredClaim claim(int number, String technology, String q1, String a1, String q2, String a2) {
+        return new ClaimData.AnsweredClaim(number, technology, technology + " skills", "Junior", List.of(
+                new ClaimData.AnsweredQuestion(1, q1, a1), new ClaimData.AnsweredQuestion(2, q2, a2)));
     }
 
     /** Answers all questions with model-written answers in one persona, evaluates, and returns a short summary. */

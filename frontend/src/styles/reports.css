@@ -209,9 +209,6 @@
 .rp-verdict.is-goal {
   color: var(--goal);
 }
-.rp-verdict.is-partly {
-  color: var(--text-2);
-}
 
 /* Stepper: Upload, Assessment, Report. */
 .rp-steps {

@@ -90,7 +90,7 @@ export const retryEvaluation = (id) => send('POST', `/api/sessions/${id}/evaluat
 // Resume Report (PDR-004). extractCv reads a PDF on the server and returns { text, pages }; nothing is saved
 // until createReport. A report: { id, status: AWAITING_ANSWERS | EVALUATING | DONE | FAILED, error, createdAt,
 // claims: [{ id, number, technology, label, claimedLevel, questions: [{ id, number, text, answer }],
-//            verdict: HOLDS_UP | PARTLY | NOT_SHOWN | null, assessedLevel, feedback, cited }] }.
+//            verdict: HOLDS_UP | NOT_SHOWN | null, assessedLevel, feedback, cited }] }.
 export const extractCv = (file) => {
   const body = new FormData()
   body.append('file', file)

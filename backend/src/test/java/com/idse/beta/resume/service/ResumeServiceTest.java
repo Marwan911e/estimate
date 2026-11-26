@@ -312,9 +312,9 @@ class ResumeServiceTest {
     }
 
     @Test
-    void partlyAndNotShownClaimsDoNotChangeTheSkillCard() throws Exception {
+    void notShownClaimsDoNotChangeTheSkillCard() throws Exception {
         ReportView report = resumes.createReport(user, CV);
-        llm.resumeReplies.add("{\"claims\":[{\"claim\":1,\"verdict\":\"PARTLY\",\"assessedLevel\":\"Junior\",\"feedback\":\"Some.\",\"cites\":[1]},"
+        llm.resumeReplies.add("{\"claims\":[{\"claim\":1,\"verdict\":\"NOT_SHOWN\",\"assessedLevel\":\"Junior\",\"feedback\":\"Some.\",\"cites\":[1]},"
                 + "{\"claim\":2,\"verdict\":\"NOT_SHOWN\",\"assessedLevel\":\"Beginner\",\"feedback\":\"None.\",\"cites\":[]}]}");
 
         resumes.submitAnswers(user, report.id(), answerAll(report, "answer"));

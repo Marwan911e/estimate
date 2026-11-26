@@ -36,7 +36,7 @@ import com.idse.beta.resume.service.ClaimData.ExtractedClaim;
 /**
  * Public contract of the resume feature (PDR-004): the optional Resume Report. The user confirms the
  * text of the CV, the model lists every technical claim with two questions each, the user answers, and
- * a background evaluator gives a verdict per claim (holds up, partly, not shown) from the answers only.
+ * a background evaluator gives a verdict per claim (confirmed or not confirmed) from the answers only.
  * The CV text, claims, answers and verdicts are stored with the account and deleted with it. A "holds
  * up" verdict on a catalog technology also shows on the Skill Card (see {@link #verifiedSkills}).
  */
@@ -172,7 +172,7 @@ public class ResumeService {
     public List<ReportSummary> list(UUID userId) {
         return reports.findByOwnerIdOrderByCreatedAtDesc(userId.toString()).stream()
                 .map(r -> new ReportSummary(r.getId(), ReportStatus.valueOf(r.getStatus().name()), r.getCreatedAt(), r.getClaims().size(),
-                        (int) r.getClaims().stream().filter(c -> c.getVerdict() == Verdict.HOLDS_UP).count()))
+                        (int) r.getClaims().stream().filter(c -> ResumeRules.outcome(c) == Verdict.HOLDS_UP).count()))
                 .toList();
     }
 
@@ -208,7 +208,7 @@ public class ResumeService {
             }
             for (ResumeClaimEntity claim : report.getClaims()) {
                 String technology = TopicCatalog.resolve(claim.getTechnology()).orElse(null); // catalog technologies only
-                if (claim.getVerdict() == Verdict.HOLDS_UP && technology != null) {
+                if (ResumeRules.outcome(claim) == Verdict.HOLDS_UP && technology != null) {
                     String level = Goal.rank(claim.getAssessedLevel()) > Goal.rank(ResumeRules.SKILL_CARD_LEVEL_CAP)
                             ? ResumeRules.SKILL_CARD_LEVEL_CAP : claim.getAssessedLevel();
                     VerifiedSkill skill = new VerifiedSkill(technology, level, "low", report.getId(), report.getCompletedAt());
@@ -262,8 +262,13 @@ public class ResumeService {
                 TopicCatalog.resolve(c.getTechnology()).orElse(null), c.getTechnology(), c.getLabel(),
                 c.getClaimedLevel(),
                 c.getQuestions().stream().map(q -> new QuestionView(q.getId(), q.getSeq(), q.getQuestionText(), q.getAnswer())).toList(),
-                c.getVerdict() == null ? null : c.getVerdict().name(), c.getAssessedLevel(), c.getFeedback(), cited(c))).toList();
+                verdictName(c), c.getAssessedLevel(), c.getFeedback(), cited(c))).toList();
         return new ReportView(r.getId(), ReportStatus.valueOf(r.getStatus().name()), r.getError(), r.getCreatedAt(), claims);
+    }
+
+    private static String verdictName(ResumeClaimEntity c) {
+        Verdict verdict = ResumeRules.outcome(c);
+        return verdict == null ? null : verdict.name();
     }
 
     private static List<Integer> cited(ResumeClaimEntity c) {

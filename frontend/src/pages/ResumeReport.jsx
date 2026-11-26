@@ -34,7 +34,6 @@ const store = (key, value) => {
 
 const VERDICT = {
   HOLDS_UP: { label: 'Confirmed', tone: 'ok' },
-  PARTLY: { label: 'Partly', tone: 'partly' },
   NOT_SHOWN: { label: 'Not confirmed', tone: 'goal' },
 }
 
