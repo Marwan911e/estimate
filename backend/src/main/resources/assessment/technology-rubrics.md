@@ -356,16 +356,6 @@ A template that was edited by hand in the database is never overwritten by this 
 - Mid-level: portfolios, timelines, dependencies, rules and automation, forms for intake, status updates.
 - Senior: work management design across teams, goals and portfolios for leadership, governance of fields and templates, adoption and change management.
 
-## ChatGPT
-- Junior: writing clear prompts, giving context and examples, checking answers for errors, what the model cannot know.
-- Mid-level: structured prompts and output formats, iterating on prompts, custom instructions and GPTs, hallucinations and how to reduce them, privacy of shared data.
-- Senior: evaluating output quality systematically, team guidelines and data policies, choosing tasks where AI adds value, combining AI with human review, measuring impact.
-
-## Claude
-- Junior: writing clear prompts, long documents and summaries, checking answers, what the model cannot know.
-- Mid-level: structured prompts (roles, examples, output formats), projects and shared context, artifacts, hallucinations and verification, privacy of shared data.
-- Senior: systematic evaluation of output, agentic and tool-use workflows, team guidelines and data policies, combining AI with human review, measuring impact.
-
 ## GitHub Copilot
 - Junior: code completions, chat in the editor, accepting and rejecting suggestions, reviewing suggested code.
 - Mid-level: giving context through comments and open files, generating tests, refactoring with chat, spotting insecure or outdated suggestions, licence and privacy settings.

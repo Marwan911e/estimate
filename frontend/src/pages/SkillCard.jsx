@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useRouter } from '../router.jsx'
-import { deleteAccount, getEvaluation, getSkillCard, startDrill } from '../api/client.js'
+import { Link, useRouter } from '../router.jsx'
+import { deleteAccount, getSkillCard, startDrill } from '../api/client.js'
 import { useAuth } from '../auth.jsx'
 import HexChart from '../components/HexChart.jsx'
 import TechLogo from '../components/TechLogo.jsx'
@@ -248,35 +248,16 @@ function LevelBar({ level }) {
   )
 }
 
-// The selected technology: level, confidence, Drills, last assessed, and the latest Drill's top strength and gap.
-// Hover previews switch the card often, so each Drill's finding is fetched once per page visit.
-const findings = new Map()
-
+// The selected technology: level, confidence, Drills, last assessed, and a link to the latest Drill's result.
 function SkillDetail({ skill: s, starting, onDrill }) {
   const id = s.lastSessionId
-  const [, loaded] = useState(0)
 
-  useEffect(() => {
-    if (!id || findings.has(id)) return
-    let live = true
-    getEvaluation(id)
-      .then((v) => {
-        if (!v.result) return
-        findings.set(id, { strength: v.result.strengths?.[0]?.text, gap: v.result.gaps?.[0]?.text })
-        if (live) loaded((n) => n + 1)
-      })
-      .catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [id])
-
-  const finding = id ? findings.get(id) : null
-
-  const facts = s.level && [
+  // The same rows for every technology, so hovering the chart never changes the card's height (a height change
+  // near the page bottom scrolls the page, moves the chart under the pointer and makes the hover flicker).
+  const facts = [
     ['Confidence', s.confidence ? cap(s.confidence) : '–'],
     ['Drills', s.source === 'RESUME' ? 'CV check' : s.drills],
-    ['Last assessed', s.lastDrill ? date(s.lastDrill) : '–'],
+    ['Last assessed', s.lastDrill ? date(s.lastDrill) : 'Not yet'],
   ]
 
   return (
@@ -293,42 +274,27 @@ function SkillDetail({ skill: s, starting, onDrill }) {
           <LevelBar level={s.level} />
         </div>
 
-        {facts ? (
-          <dl className="sc__facts">
-            {facts.map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="small sc__detail-hint">Take a Drill to see your level.</p>
-        )}
+        <dl className="sc__facts">
+          {facts.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
 
         <div className="sc__actions">
           <button type="button" className="btn btn--primary" disabled={!!starting} onClick={() => onDrill(s.technology)}>
             {starting === s.technology ? 'Preparing…' : s.level ? 'Drill again' : 'Start Drill'}
           </button>
+          {id && (
+            <Link to={`/result/${id}`} className="btn btn--secondary">
+              View result
+            </Link>
+          )}
         </div>
       </div>
 
-      {(finding?.strength || finding?.gap) && (
-        <ul className="sc__findings">
-          {finding.strength && (
-            <li className="sc__finding sc__finding--ok">
-              <span className="sc__finding-tag">Strength</span>
-              <span>{finding.strength}</span>
-            </li>
-          )}
-          {finding.gap && (
-            <li className="sc__finding sc__finding--gap">
-              <span className="sc__finding-tag">Gap</span>
-              <span>{finding.gap}</span>
-            </li>
-          )}
-        </ul>
-      )}
     </section>
   )
 }

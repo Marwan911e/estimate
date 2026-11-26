@@ -56,8 +56,8 @@ class ProfileSummaryTest {
         assertThat(p.archetype()).isEqualTo("Backend developer");
         assertThat(p.strongest()).containsExactly("Java", "Spring Boot", "CSS");
         assertThat(p.canHelpWith()).containsExactly("Java", "Spring Boot");
-        assertThat(p.prepareNext()).containsExactly("SQL", "Docker", "CI/CD"); // lowest assessed first, then not assessed
-        assertThat(p.summary()).isEqualTo("Strongest in backend work (Java, Spring Boot at Mid-level); prepare SQL and Docker next.");
+        // Only what the person knows: no technologies they have not shown (Docker, CI/CD).
+        assertThat(p.summary()).isEqualTo("Strongest in backend work (Java, Spring Boot at Mid-level).");
     }
 
     @Test
@@ -67,15 +67,13 @@ class ProfileSummaryTest {
                 role("Product", "Scrum=Junior", "Roadmaps=Junior", "Discovery")));
         assertThat(p.archetype()).isEqualTo("Product manager");
         assertThat(p.canHelpWith()).isEmpty();
-        assertThat(p.prepareNext()).containsExactly("Discovery");
-        assertThat(p.summary()).isEqualTo("Strongest in product work (Roadmaps, Scrum at Junior); prepare Discovery next.");
+        assertThat(p.summary()).isEqualTo("Strongest in product work (Roadmaps, Scrum at Junior).");
     }
 
     @Test
-    void differentLevelsAreNamedOneByOneAndNothingToPrepareEndsTheSentence() {
+    void differentLevelsAreNamedOneByOne() {
         ProfileSummary p = ProfileSummary.of(List.of(role("DevOps", "Docker=Senior", "Kubernetes=Mid-level+")));
         assertThat(p.archetype()).isEqualTo("DevOps engineer");
-        assertThat(p.prepareNext()).isEmpty();
         assertThat(p.summary()).isEqualTo("Strongest in DevOps work (Docker at Senior, Kubernetes at Mid-level+).");
     }
 }

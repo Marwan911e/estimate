@@ -87,11 +87,9 @@ public final class TopicCatalog {
             topic("Trello", "Product", false),
             topic("Asana", "Product", false),
             // AI (offered for every role)
-            topic("ChatGPT", "AI", true, "openai", "gpt"),
-            topic("Claude", "AI", true, "anthropic"),
             topic("GitHub Copilot", "AI", true, "copilot"),
-            topic("Claude Code", "AI", true),
-            topic("Codex", "AI", true, "openai codex", "codex cli"),
+            topic("Claude Code", "AI", true, "claude", "anthropic"),
+            topic("Codex", "AI", true, "openai codex", "codex cli", "chatgpt", "openai", "gpt"),
             topic("Cursor", "AI", false, "cursor ide"),
             topic("Prompt engineering", "AI", true, "prompting", "prompts"),
             topic("Gemini", "AI", false, "google gemini"),
@@ -143,6 +141,62 @@ public final class TopicCatalog {
         }
         Topic topic = LOOKUP.get(key(input));
         return Optional.ofNullable(topic).map(Topic::name);
+    }
+
+    /**
+     * The catalog topic whose name or alias the input is a likely typo of: Levenshtein distance at most 1 for
+     * inputs up to 4 characters, at most 2 for longer ones (the closest wins, ties go to the first in the catalog).
+     * Names under 3 characters are too short to tell a typo from another technology (F# is not C#).
+     */
+    public static Optional<String> closest(String input) {
+        if (input == null) {
+            return Optional.empty();
+        }
+        String typed = key(input);
+        if (typed.length() < 3) {
+            return Optional.empty();
+        }
+        int max = typed.length() <= 4 ? 1 : 2;
+        Topic best = null;
+        int bestDistance = max + 1;
+        for (Topic topic : TOPICS) {
+            for (String candidate : concat(topic.name(), topic.aliases())) {
+                String known = key(candidate);
+                if (known.length() < 3 || Math.abs(known.length() - typed.length()) >= bestDistance) {
+                    continue;
+                }
+                int d = distance(typed, known);
+                if (d < bestDistance) {
+                    best = topic;
+                    bestDistance = d;
+                }
+            }
+        }
+        return Optional.ofNullable(best).map(Topic::name);
+    }
+
+    private static List<String> concat(String name, List<String> aliases) {
+        var all = new java.util.ArrayList<String>(aliases);
+        all.add(0, name);
+        return all;
+    }
+
+    /** Levenshtein distance: the fewest single-character insertions, deletions and substitutions from a to b. */
+    static int distance(String a, String b) {
+        int[] prev = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) {
+            prev[j] = j;
+        }
+        for (int i = 1; i <= a.length(); i++) {
+            int[] cur = new int[b.length() + 1];
+            cur[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                int substitute = prev[j - 1] + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1);
+                cur[j] = Math.min(substitute, Math.min(prev[j], cur[j - 1]) + 1);
+            }
+            prev = cur;
+        }
+        return prev[b.length()];
     }
 
     private static Topic topic(String name, String area, boolean featured, String... aliases) {

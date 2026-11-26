@@ -5,7 +5,6 @@ export default function ProfileSummary({ profile }) {
   const rows = [
     ['Strongest in', profile.strongest],
     ['Can help others with', profile.canHelpWith],
-    ['Prepare next', profile.prepareNext],
   ].filter(([, items]) => items?.length)
 
   return (

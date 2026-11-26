@@ -5,6 +5,7 @@ import { login, register } from '../api/client.js'
 import { ThemeToggle } from '../components/Layout.jsx'
 import { LogoMark } from '../components/Icons.jsx'
 import CodeRain from '../components/CodeRain.jsx'
+import PasswordInput from '../components/PasswordInput.jsx'
 import { GITHUB_PROMPT_KEY } from '../components/GithubPrompt.jsx'
 import { RULES, RULES_ERROR, meetsRules, visibleError } from '../passwordRules.js'
 import '../styles/password.css'
@@ -101,10 +102,8 @@ export default function SignUp() {
               <label className="label" htmlFor="su-pass">
                 Password
               </label>
-              <input
-                className="input"
+              <PasswordInput
                 id="su-pass"
-                type="password"
                 autoComplete={signup ? 'new-password' : 'current-password'}
                 required
                 minLength={signup ? 8 : 1}
