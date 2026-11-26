@@ -15,6 +15,8 @@ const TYPES = [
 ]
 
 const MAX_ROWS = 6
+// Recent activity shows only the newest few; the rest is on the History page.
+const RECENT_ROWS = 3
 // Shown on the empty chart before a Goal exists, so the shape is visible from day one.
 const EMPTY_AXES = strongestAxes([])
 
@@ -197,7 +199,7 @@ function NextDrill({ card, starting, onDrill }) {
   const s = card.skills.find((x) => x.technology === card.suggestion)
   const first = card.skills.every((x) => x.status === 'NOT_ASSESSED')
   return (
-    <section className="card card--tight stack stack--sm" aria-labelledby="next-title">
+    <section className="card card--tight stack stack--sm home-next-card" aria-labelledby="next-title">
       <h2 id="next-title" className="kicker kicker--caps">
         {first ? 'Start your first Drill' : 'Next Drill'}
       </h2>
@@ -207,10 +209,11 @@ function NextDrill({ card, starting, onDrill }) {
           <strong>{card.suggestion}</strong>
           <span className="small">{s?.level ? `${s.level}, Goal ${s.goalLevel}` : 'Not assessed yet'}</span>
         </div>
-        <button type="button" className="btn btn--primary btn--sm" disabled={!!starting} onClick={() => onDrill(card.suggestion)}>
-          {starting === card.suggestion ? 'Preparing…' : 'Start Drill'}
-        </button>
       </div>
+      {/* At the bottom, so it lines up with the last Recent activity row (both cards share one height). */}
+      <button type="button" className="btn btn--primary btn--sm home-next-card__start" disabled={!!starting} onClick={() => onDrill(card.suggestion)}>
+        {starting === card.suggestion ? 'Preparing…' : 'Start Drill'}
+      </button>
     </section>
   )
 }
@@ -231,7 +234,7 @@ function RecentActivity({ skills, reports }) {
     })),
   ]
     .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
-    .slice(0, 4)
+    .slice(0, RECENT_ROWS)
 
   return (
     <section className="card card--tight stack stack--sm" aria-labelledby="recent-title">
