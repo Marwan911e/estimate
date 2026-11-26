@@ -321,6 +321,11 @@ A template that was edited by hand in the database is never overwritten by this 
 - Mid-level: research plans, recruiting participants, avoiding leading questions and bias, synthesis (affinity mapping, jobs to be done), turning findings into decisions.
 - Senior: continuous discovery, choosing qualitative vs quantitative methods, research operations, ethics and consent, influencing strategy with evidence, measuring research impact.
 
+## Design Thinking
+- Junior: the phases (empathize, define, ideate, prototype, test), talking to users before building, simple how-might-we questions, brainstorming without judging, paper or clickable prototypes, watching a user try a prototype.
+- Mid-level: planning user research and empathy maps, framing a problem statement from evidence, how-might-we at the right scope, structured ideation and narrowing ideas down, lean MVPs and fake-door tests that answer one assumption, usability tests with tasks, iterating on findings instead of opinions.
+- Senior: choosing which assumption to test first and the cheapest test for it, keeping discovery running next to delivery, reframing a problem when evidence changes, bringing the team and stakeholders into research and ideation, knowing when not to use it (clear problem with a known solution, compliance work, urgent fixes), measuring whether it changed decisions.
+
 ## Product analytics
 - Junior: metrics vs vanity metrics, events and funnels, activation and retention, dashboards.
 - Mid-level: defining a north star metric, cohort analysis, A/B test basics, instrumentation plans, reading data with segment and sample caveats.

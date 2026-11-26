@@ -22,7 +22,7 @@ import com.idse.beta.llm.LlmUnavailableException;
  * questions about one technology, and nothing about how answers are graded (the evaluator's rubric).
  * It answers in JSON, so the server gets the question, its expected depth and its difficulty.
  *
- * <p>The interviewer knows the Goal role (so its work situations fit the job) but not the Goal level: every
+ * <p>The interviewer knows the Goal role (as context only, where it fits the technology) but not the Goal level: every
  * Drill looks for the candidate's true level, and the level only matters when the evaluator compares the result
  * with it. The server owns the difficulty
  * (a staircase, see {@link #nextDifficulty}); the model only judges the last answer.
@@ -150,8 +150,9 @@ class InterviewerAgent {
                 }
                 if (attempt == 1 && normalized.options() != null && ambiguousChoice(normalized)) {
                     throw new InvalidReplyException("a multiple-choice question must have exactly one correct option: no "
-                            + "\"which is NOT\", \"select all\", \"all of the above\" or \"none of the above\". Ask it as "
-                            + "\"Which ... would you ...?\" with one defensibly correct option.");
+                            + "\"which is NOT\", \"select all\", \"all of the above\", \"none of the above\" or \"which would you "
+                            + "use or prefer\". Ask a crisp fact or a code-reading question (\"What does this code return?\") "
+                            + "where every wrong option is actually wrong.");
                 }
                 if (attempt == 1 && normalized.action() == Action.ASK && normalized.options() == null
                         && !formatNote(answered + 1, drill.total()).isEmpty() && !"Senior".equals(normalized.difficulty())) {
@@ -191,12 +192,15 @@ class InterviewerAgent {
                 .replace("{{ROLE}}", role(drill.role(), drill.technology()));
     }
 
-    /** The job the work situations come from; a neutral framing without a role. */
+    /**
+     * The Goal role as light context. Live, "set your questions in situations from that job" made the model force the
+     * role into other technologies (React in a Python Drill), so the role is only context.
+     */
     private static String role(String role, String technology) {
         return role == null || role.isBlank()
-                ? "Set your questions in everyday work with " + technology + "."
+                ? "No job role is given: ask about " + technology + " itself."
                 : "The candidate works as " + (role.matches("(?i)[aeiou].*") ? "an " : "a ") + role.strip()
-                        + ": set your questions in situations from that job.";
+                        + ". Use that job as context only where it fits " + technology + " naturally.";
     }
 
     /** Optional starting scenarios from the template (trusted team content, not candidate input). */
@@ -213,10 +217,16 @@ class InterviewerAgent {
     private static final java.util.regex.Pattern AMBIGUOUS_QUESTION = java.util.regex.Pattern.compile(
             "\\bNOT\\b(?! (NULL|EXISTS|IN|LIKE|BETWEEN)\\b)|(?i:select all|all that apply|which of (the following|these) are\\b)");
     private static final java.util.regex.Pattern AMBIGUOUS_OPTION = java.util.regex.Pattern.compile("(?i)(all|none) of the above");
+    // A preference question ("which library would you use?") usually has several defensible options.
+    private static final java.util.regex.Pattern PREFERENCE_QUESTION = java.util.regex.Pattern.compile(
+            "(?i)\\bwould you (use|choose|pick|prefer)\\b|\\bprefer|\\b(best|most appropriate|recommended) (way|approach|option|choice|practice)\\b|\\bwhich approach\\b");
 
-    /** True for a choice question that can have several (or no) correct options, e.g. "Which is NOT valid?". */
+    /**
+     * True for a choice question that can have several (or no) correct options: "Which is NOT valid?", "select all",
+     * or a preference question such as "Which approach would you use to filter the list?".
+     */
     static boolean ambiguousChoice(Reply reply) {
-        return AMBIGUOUS_QUESTION.matcher(reply.question()).find()
+        return AMBIGUOUS_QUESTION.matcher(reply.question()).find() || PREFERENCE_QUESTION.matcher(reply.question()).find()
                 || reply.options().stream().anyMatch(o -> AMBIGUOUS_OPTION.matcher(o).find());
     }
 

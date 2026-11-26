@@ -79,6 +79,7 @@ public final class TopicCatalog {
             topic("Agile & Scrum", "Product Manager", true, "agile", "scrum", "kanban", "sprints"),
             topic("Roadmapping", "Product Manager", true, "product roadmaps", "roadmaps", "prioritization"),
             topic("User research", "Product Manager", true, "user interviews", "discovery", "product discovery"),
+            topic("Design Thinking", "Product Manager", true, "design-thinking", "human-centered design", "human-centred design", "hcd"),
             topic("Product analytics", "Product Manager", false, "analytics", "mixpanel", "amplitude", "kpis"),
             topic("Figma", "Product Manager", false, "wireframes", "prototyping"),
             topic("Linear", "Product Manager", false),
