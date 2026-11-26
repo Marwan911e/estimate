@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from '../router.jsx'
 import { getSkillCard, listReports } from '../api/client.js'
 import { ChevronRightIcon, DocIcon, TargetIcon } from '../components/Icons.jsx'
+import { openDrill } from '../openDrill.js'
 
 // There is no session history endpoint yet, so the list is built from what exists:
 // one row per drilled technology (Skill Card) and one per Resume Report. Job Trial is mock only.
@@ -32,6 +33,19 @@ const drillRow = (s) => ({
   to: s.lastSessionId ? `/result/${s.lastSessionId}` : '/skill-card',
 })
 
+// The Drill left with Save and exit: opening it continues where it stopped.
+const openRow = (d) => ({
+  key: 'drill-open',
+  kind: 'drill',
+  Icon: TargetIcon,
+  name: d.technology,
+  type: 'Drill',
+  date: d.startedAt,
+  result: `In progress · ${d.answered} of ${d.questionCount}`,
+  pill: 'pill--neutral',
+  to: '/drill',
+})
+
 const reportRow = (r) => {
   const [result, pill] = (REPORT_RESULT[r.status] ?? REPORT_RESULT.AWAITING_ANSWERS)(r)
   return {
@@ -55,7 +69,7 @@ export default function History() {
   const [filter, setFilter] = useState('all')
 
   useEffect(() => {
-    Promise.allSettled([getSkillCard(), listReports()]).then(([card, reports]) => {
+    Promise.allSettled([getSkillCard(), listReports(), openDrill()]).then(([card, reports, open]) => {
       if (card.status === 'rejected' && reports.status === 'rejected') {
         setError(card.reason.message)
         return
@@ -63,6 +77,7 @@ export default function History() {
       const all = [
         ...(card.value?.skills ?? []).filter((s) => s.drills > 0).map(drillRow),
         ...(reports.value ?? []).map(reportRow),
+        ...(open.value ? [openRow(open.value)] : []),
       ]
       all.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
       setRows(all)

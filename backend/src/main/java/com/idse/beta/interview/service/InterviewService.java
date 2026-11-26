@@ -323,7 +323,7 @@ public class InterviewService {
         return new SessionView(session.getId(), session.getTechnology(), session.getGoalRole(), session.getGoalLevel(),
                 session.getQuestionCount(), SessionView.Status.valueOf(session.getStatus().name()),
                 finished ? session.getQuestionCount() + 1 : state.answered() + 1,
-                state.answered(), state.shown(), state.draft());
+                state.answered(), state.shown(), state.draft(), session.getCreatedAt());
     }
 
     private OffsetDateTime now() {

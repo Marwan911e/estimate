@@ -6,6 +6,7 @@ import { checkTechnology, getSkillCard, getTopics, setGoal, startDrill } from '.
 import TechLogo from '../components/TechLogo.jsx'
 import { starterSet } from '../constants/starterSets.js'
 import { clearPicks, loadPicks } from '../drillPicks.js'
+import { mayReplaceOpenDrill } from '../openDrill.js'
 
 // Small stroke icons for the option cards (24px grid, currentColor).
 const Glyph = ({ children }) => (
@@ -117,6 +118,7 @@ export default function Goal() {
 
   // Starts the first technology now; the others wait in the queue and Result starts the next.
   const start = async (list = techs) => {
+    if (!(await mayReplaceOpenDrill())) return
     setBusy(true)
     setError(null)
     try {
