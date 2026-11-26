@@ -17,17 +17,19 @@ import org.springframework.stereotype.Component;
  * Report). The daily limits and turn budgets cap the total; this stops a script from using a whole day's
  * budget in seconds on the shared AI server. A sliding window of one minute per user, kept in memory
  * (a restart resets it). A person never gets near the default of 12 calls per minute.
+ * <p>
+ * Other features may create their own instance with another limit and key, e.g. the public Skill Card page per IP.
  */
 @Component
 public class ModelCallLimiter {
 
     private static final Duration WINDOW = Duration.ofMinutes(1);
 
-    private final Map<UUID, Deque<Instant>> calls = new ConcurrentHashMap<>();
+    private final Map<Object, Deque<Instant>> calls = new ConcurrentHashMap<>();
     private final Clock clock;
     private final int limit;
 
-    ModelCallLimiter(Clock clock, @Value("${limits.model-calls-per-minute:12}") int limit) {
+    public ModelCallLimiter(Clock clock, @Value("${limits.model-calls-per-minute:12}") int limit) {
         this.clock = clock;
         this.limit = limit;
     }
@@ -41,8 +43,13 @@ public class ModelCallLimiter {
      * @throws RateLimitExceededException if the user already made {@code limit} such requests in the last minute
      */
     public void check(UUID userId) {
+        checkKey(userId);
+    }
+
+    /** Counts one request for any key (a user id, an IP address). */
+    public void checkKey(Object key) {
         Instant now = clock.instant();
-        Deque<Instant> recent = calls.computeIfAbsent(userId, id -> new ArrayDeque<>());
+        Deque<Instant> recent = calls.computeIfAbsent(key, id -> new ArrayDeque<>());
         synchronized (recent) {
             while (!recent.isEmpty() && !recent.peekFirst().plus(WINDOW).isAfter(now)) {
                 recent.pollFirst();

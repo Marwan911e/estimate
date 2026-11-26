@@ -57,8 +57,9 @@ public class SkillCardService {
      * @param skills     the Goal role's technologies first, then other drilled ones
      * @param suggestion the suggested next Drill, or null. A suggestion only: the user may pick any technology.
      * @param roles      one card per role of {@link Goal#ROLES}, in that order
+     * @param profile    a short profile computed from the levels (see {@link ProfileSummary})
      */
-    public record SkillCard(Goal goal, List<Skill> skills, String suggestion, List<RoleCard> roles) {
+    public record SkillCard(Goal goal, List<Skill> skills, String suggestion, List<RoleCard> roles, ProfileSummary profile) {
     }
 
     private final AccountService accounts;
@@ -74,7 +75,7 @@ public class SkillCardService {
     public SkillCard card(UUID userId) {
         Goal goal = accounts.goal(userId).orElse(null);
         if (goal == null) {
-            return new SkillCard(null, List.of(), null, List.of());
+            return new SkillCard(null, List.of(), null, List.of(), ProfileSummary.of(List.of()));
         }
         // Newest first, so the first result per technology is the current level.
         Map<String, List<DrillResult>> byTechnology = new LinkedHashMap<>();
@@ -99,7 +100,7 @@ public class SkillCardService {
         // Technologies that only the CV check covered (never drilled), after the drilled ones.
         verified.forEach((technology, v) -> skills.add(skill(technology, false, goal.level(), null, v)));
 
-        return new SkillCard(goal, skills, suggest(skills), roles);
+        return new SkillCard(goal, skills, suggest(skills), roles, ProfileSummary.of(roles));
     }
 
     /** Built before {@link #card} consumes the maps; reads them only. */

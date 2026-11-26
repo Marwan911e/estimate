@@ -4,6 +4,8 @@ import { deleteAccount, getEvaluation, getSkillCard, startDrill } from '../api/c
 import { useAuth } from '../auth.jsx'
 import HexChart from '../components/HexChart.jsx'
 import TechLogo from '../components/TechLogo.jsx'
+import ProfileSummary from '../components/ProfileSummary.jsx'
+import ShareDialog from '../components/ShareDialog.jsx'
 
 // Backend levels on the chart's four rings (Beginner .. Senior). "+" sits halfway to the next step.
 const RING = { Beginner: 1, Junior: 2, 'Junior+': 2.5, 'Mid-level': 3, 'Mid-level+': 3.5, Senior: 4 }
@@ -39,6 +41,7 @@ export default function SkillCard() {
   const [hovered, setHovered] = useState(null) // technology under the mouse or keyboard focus: previewed everywhere
   const [error, setError] = useState(null)
   const [starting, setStarting] = useState(null)
+  const [sharing, setSharing] = useState(false)
 
   useEffect(() => {
     getSkillCard()
@@ -100,7 +103,12 @@ export default function SkillCard() {
     <div className="stack stack--lg sc">
       <header className="sc__header">
         <div className="stack stack--xs">
-          <h1 className="h1">Skill Card</h1>
+          <div className="sc__title">
+            <h1 className="h1">Skill Card</h1>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={() => setSharing(true)}>
+              Share
+            </button>
+          </div>
           <p className="sc__lede">
             {current.role} · {assessed.length} of {total} {total === 1 ? 'technology' : 'technologies'} assessed
             {best && (
@@ -139,6 +147,10 @@ export default function SkillCard() {
           </div>
         )}
       </header>
+
+      {sharing && <ShareDialog onClose={() => setSharing(false)} />}
+
+      <ProfileSummary profile={card.profile} />
 
       {error && (
         <p className="callout callout--goal" role="alert">

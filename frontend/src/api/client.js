@@ -105,3 +105,20 @@ export const deleteReport = (id) => send('DELETE', `/api/resume/reports/${id}`)
 
 // { goal, skills: [{ technology, level, goalLevel, confidence, drills, status, ... }], suggestion }
 export const getSkillCard = () => request('/api/skill-card')
+
+// Share Skill Card. { token } or { token: null } when sharing is off. enableShare keeps a live token;
+// after disableShare the old link answers 404 and the next enableShare makes a new one.
+export const getShare = () => request('/api/skill-card/share')
+export const enableShare = () => send('POST', '/api/skill-card/share')
+export const disableShare = () => send('DELETE', '/api/skill-card/share')
+// Public, no login. { name, generatedAt, profile, roles: [{ role, skills, chart }] }; 404 for an unknown or revoked link.
+export const getSharedCard = (token) => request(`/api/shared/skill-card/${encodeURIComponent(token)}`)
+export const shareUrl = (token) => `${window.location.origin}${window.location.pathname}#/s/${token}`
+
+// Saves the shared card as skill-card-<name>.json.
+export function saveCardJson(card) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(card, null, 2)], { type: 'application/json' }))
+  const a = Object.assign(document.createElement('a'), { href: url, download: `skill-card-${card.name}.json` })
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

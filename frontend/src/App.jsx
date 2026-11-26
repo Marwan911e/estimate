@@ -12,6 +12,7 @@ import ResumeReport from './pages/ResumeReport.jsx'
 import JobTrial from './pages/JobTrial.jsx'
 import Home from './pages/Home.jsx'
 import History from './pages/History.jsx'
+import SharedSkillCard from './pages/SharedSkillCard.jsx'
 
 // The landing page draws its own header.
 const Bare = ({ children }) => children
@@ -29,12 +30,14 @@ const routes = {
   '/skill-card': { page: SkillCard, layout: AppLayout },
   '/resume-report': { page: ResumeReport, layout: AppLayout },
   '/job-trial': { page: JobTrial, layout: AppLayout },
+  // #/s/<token>: a shared Skill Card, public and read-only
+  '/s/': { page: SharedSkillCard, layout: Bare, public: true },
 }
 
 function Screen() {
   const { path } = useRouter()
   const { account } = useAuth()
-  let route = routes[path] || routes['/']
+  let route = routes[path] || (path.startsWith('/s/') ? routes['/s/'] : routes['/'])
 
   if (account === undefined) {
     return (
