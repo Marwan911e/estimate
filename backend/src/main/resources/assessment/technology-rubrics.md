@@ -371,6 +371,21 @@ A template that was edited by hand in the database is never overwritten by this 
 - Mid-level: giving context through comments and open files, generating tests, refactoring with chat, spotting insecure or outdated suggestions, licence and privacy settings.
 - Senior: team policies for AI-generated code, review and security practices, measuring productivity honestly, agent workflows on pull requests, risks of over-reliance.
 
+## Claude Code
+- Junior: running it in a project from the terminal, describing a task in plain words, reading and accepting or rejecting proposed edits, undoing a bad change with git.
+- Mid-level: giving context with a project instructions file (CLAUDE.md), plan-first workflows, permission modes, running tests to check its work, keeping changes small and reviewable, spotting wrong or invented code.
+- Senior: team conventions for agent-written code, hooks, MCP servers and custom commands, subagents for parallel work, safe permissions and secrets, review and security practices, knowing when not to delegate.
+
+## Codex
+- Junior: running the CLI or editor extension in a repository, describing a task clearly, reviewing the proposed diff before applying it.
+- Mid-level: project instructions files (AGENTS.md), approval and sandbox modes, asking it to run tests, splitting a task into reviewable steps, spotting incorrect or insecure changes.
+- Senior: cloud tasks and parallel work on branches, team policies for agent-generated pull requests, sandboxing and secrets, review and security practices, measuring real productivity, risks of over-reliance.
+
+## Cursor
+- Junior: tab completion, chat about the open file, applying and reverting suggested edits.
+- Mid-level: adding context with @-mentions of files and docs, project rules, agent mode on multi-file changes, reviewing diffs, spotting wrong suggestions.
+- Senior: team rules and conventions, privacy mode and code sharing policies, MCP tools, reviewing agent changes at scale, choosing models for cost and quality, risks of over-reliance.
+
 ## Prompt engineering
 - Junior: clear instructions, context, examples (few-shot), asking for a format.
 - Mid-level: system vs user prompts, step-by-step tasks, output schemas, temperature, prompt injection basics, iterating with test cases.

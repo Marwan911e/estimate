@@ -35,6 +35,16 @@ class ProfileSummaryTest {
     }
 
     @Test
+    void aiToolsAreNeverTheSuggestedRole() {
+        ProfileSummary onlyAi = ProfileSummary.of(List.of(role("Backend", "Java"), role("AI tools", "Claude Code=Senior", "Codex=Mid-level")));
+        assertThat(onlyAi.role()).isNull();
+        assertThat(onlyAi.strongest()).containsExactly("Claude Code", "Codex");
+
+        ProfileSummary mixed = ProfileSummary.of(List.of(role("Backend", "Java=Junior"), role("AI tools", "Claude Code=Senior")));
+        assertThat(mixed.role()).isEqualTo("Backend");
+    }
+
+    @Test
     void theRoleWithTheHighestAverageLevelWinsAndTheSentenceExplainsIt() {
         ProfileSummary p = ProfileSummary.of(List.of(
                 role("Frontend", "React=Junior", "CSS=Junior+"),

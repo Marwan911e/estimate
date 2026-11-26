@@ -50,7 +50,7 @@ public record ProfileSummary(String role, String archetype, List<String> stronge
         int bestCount = 0;
         for (RoleCard r : roles) {
             List<Skill> levels = r.skills().stream().filter(s -> s.level() != null).toList();
-            if (levels.isEmpty()) {
+            if (levels.isEmpty() || !Goal.ROLES.contains(r.role())) { // AI tools is a card, not a role
                 continue;
             }
             double average = levels.stream().mapToInt(s -> Goal.rank(s.level())).average().orElse(-1);
@@ -64,6 +64,11 @@ public record ProfileSummary(String role, String archetype, List<String> stronge
         List<String> strongest = assessed.values().stream().sorted(BEST_FIRST).limit(TOP).map(Skill::technology).toList();
         List<String> canHelp = assessed.values().stream().filter(s -> Goal.rank(s.level()) >= HELP_FROM).sorted(BEST_FIRST)
                 .map(Skill::technology).toList();
+
+        if (best == null) { // only AI tools assessed: no role to suggest yet
+            return new ProfileSummary(null, "Not enough data yet", strongest, canHelp, List.of(),
+                    "Take a Drill in a role's technologies to see a suggested role.");
+        }
 
         List<String> prepare = new ArrayList<>();
         best.skills().stream()
