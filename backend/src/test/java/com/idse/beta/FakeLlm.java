@@ -15,7 +15,8 @@ import com.idse.beta.llm.LlmClient;
 
 /**
  * Fake model for tests: plays both agents and records every request. Tests never call the real AI.
- * Interviewer: ASKs "Question N of the drill" (or DONE at the end), unless a reply is queued.
+ * Interviewer: ASKs "Question N of the drill" at Junior with no judgement (counts as weak, so the server's
+ * staircase also stays at Junior), or DONE at the end, unless a reply is queued.
  * Evaluator: returns the queued JSON, else a valid Junior+ result.
  */
 public class FakeLlm implements LlmClient {
@@ -56,6 +57,18 @@ public class FakeLlm implements LlmClient {
     public static String interviewer(String action, String question) {
         return "{\"action\":\"" + action + "\",\"question\":\"" + question
                 + "\",\"depth\":\"one sentence\",\"difficulty\":\"Junior\"}";
+    }
+
+    /** A JSON reply of the interviewer agent with its difficulty and its judgement of the last answer. */
+    public static String interviewer(String question, String difficulty, String lastAnswer) {
+        return "{\"action\":\"ASK\",\"question\":\"" + question + "\",\"depth\":\"a short explanation\",\"difficulty\":\""
+                + difficulty + "\",\"lastAnswer\":\"" + lastAnswer + "\"}";
+    }
+
+    /** A multiple-choice reply of the interviewer agent (options "A" to "D"). */
+    public static String choice(String question, String difficulty, String lastAnswer) {
+        return "{\"action\":\"ASK\",\"question\":\"" + question + "\",\"format\":\"choice\",\"options\":[\"A\",\"B\",\"C\",\"D\"],"
+                + "\"depth\":\"choose one\",\"difficulty\":\"" + difficulty + "\",\"lastAnswer\":\"" + lastAnswer + "\"}";
     }
 
     @Override

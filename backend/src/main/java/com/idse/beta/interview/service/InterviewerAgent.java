@@ -21,6 +21,10 @@ import com.idse.beta.llm.LlmUnavailableException;
  * Agent 1 of the dual-agent model: the interviewer of a Drill. It sees the dialogue and how to ask
  * questions about one technology, and nothing about how answers are graded (the evaluator's rubric).
  * It answers in JSON, so the server gets the question, its expected depth and its difficulty.
+ *
+ * <p>The interviewer does not know the Goal: every Drill looks for the candidate's true level, and the
+ * Goal only matters when the evaluator compares the result with it. The server owns the difficulty
+ * (a staircase, see {@link #nextDifficulty}); the model only judges the last answer.
  */
 @Component
 class InterviewerAgent {
@@ -33,9 +37,10 @@ class InterviewerAgent {
 
     /**
      * The interviewer's decision. For ASK and REPEAT, the question with its depth and difficulty, and for a
-     * multiple-choice question its options (null for a written question).
+     * multiple-choice question its options (null for a written question). {@code lastAnswer} is the model's
+     * judgement of the answer to the previous question ("strong", "weak" or "pass"; empty if missing).
      */
-    record Reply(Action action, String question, String depth, String difficulty, List<String> options) {
+    record Reply(Action action, String question, String depth, String difficulty, List<String> options, String lastAnswer) {
     }
 
     private static final String KICKOFF = "Hello, I am ready to start the Drill.";
@@ -63,7 +68,7 @@ class InterviewerAgent {
         List<String> asked = conversation.stream().filter(m -> m.role() == InterviewMessage.Role.INTERVIEWER)
                 .map(InterviewMessage::content).toList();
         messages.add(LlmMessage.system(systemPrompt(drill) + "\n\n" + progressNote(answered, drill.total(), lastWasPass, mayRepeat)
-                + difficultyNote(drill.lastDifficulty()) + formatNote(answered + 1, drill.total()) + alreadyAsked(asked)));
+                + difficultyNote(answered, drill.total(), drill.lastDifficulty(), lastWasPass) + formatNote(answered + 1, drill.total()) + alreadyAsked(asked)));
         messages.add(LlmMessage.user(KICKOFF));
         for (InterviewMessage message : conversation) {
             messages.add(message.role() == InterviewMessage.Role.INTERVIEWER
@@ -90,11 +95,23 @@ class InterviewerAgent {
                             + drill.technology() + ".");
                 }
                 Reply normalized = normalize(reply, answered, drill.total(), lastWasPass || !mayRepeat);
+                String next = nextDifficulty(answered, drill.lastDifficulty(), lastWasPass ? "pass" : reply.lastAnswer());
+                // The real model kept the Drill near the Goal whatever the answers, so the server sets the
+                // difficulty. One retry; the second time the server's difficulty is stored anyway.
+                if (attempt == 1 && normalized.action() == Action.ASK && !next.equals(normalized.difficulty())) {
+                    throw new InvalidReplyException("by your \"lastAnswer\" (" + judgement(lastWasPass ? "pass" : reply.lastAnswer())
+                            + ") question " + (answered + 1) + " must be at " + next + " difficulty. Ask a " + next
+                            + " question and set \"difficulty\" to \"" + next + "\".");
+                }
+                if (normalized.action() == Action.ASK) {
+                    normalized = new Reply(Action.ASK, normalized.question(), normalized.depth(), next, normalized.options(),
+                            normalized.lastAnswer());
+                }
                 // The real model sometimes asks the same question again after a weak answer. One retry; the
                 // second time the question is accepted, so a stubborn model cannot fail the candidate's turn.
                 if (attempt == 1 && normalized.action() == Action.ASK && repeatsAskedQuestion(normalized.question(), asked)) {
                     throw new InvalidReplyException("that question was already asked. Ask about a different concept of "
-                            + drill.technology() + " (an easier one if the last answer was weak).");
+                            + drill.technology() + " at " + next + " difficulty.");
                 }
                 // The real model ignored the prompt rules for these two (it repeated the question word for word
                 // after "what do you mean?", and asked no choice questions), so the server asks once more.
@@ -128,16 +145,16 @@ class InterviewerAgent {
         }
     }
 
-    /** The Drill the interviewer works on. */
-    /** {@code lastDifficulty}: difficulty of the open question, null before question 1. */
-    record Drill(String technology, String goalRole, String goalLevel, int total, List<String> scenarios, String lastDifficulty) {
+    /**
+     * The Drill the interviewer works on. No Goal on purpose (see the class comment). {@code lastDifficulty}: the
+     * stored difficulty of the open question, null before question 1.
+     */
+    record Drill(String technology, int total, List<String> scenarios, String lastDifficulty) {
     }
 
     String systemPrompt(Drill drill) {
         return prompt.replace("{{TOTAL}}", String.valueOf(drill.total()))
                 .replace("{{TECHNOLOGY}}", drill.technology())
-                .replace("{{GOAL_ROLE}}", drill.goalRole())
-                .replace("{{GOAL_LEVEL}}", drill.goalLevel())
                 .replace("{{SCENARIOS}}", scenarios(drill.scenarios()));
     }
 
@@ -175,10 +192,10 @@ class InterviewerAgent {
                 }
             }
             return new Reply(action, node.path("question").asText(""), node.path("depth").asText(""),
-                    node.path("difficulty").asText(""), options);
+                    node.path("difficulty").asText(""), options, node.path("lastAnswer").asText("").toLowerCase());
         } catch (IOException e) {
             // Not JSON: use the text as the question rather than failing the candidate's turn.
-            return new Reply(Action.ASK, raw.strip(), "", "", null);
+            return new Reply(Action.ASK, raw.strip(), "", "", null, "");
         }
     }
 
@@ -216,7 +233,7 @@ class InterviewerAgent {
                 throw new InvalidReplyException("the Drill is not over, ask question " + (answered + 1) + " of " + total
                         + " with action ASK.");
             }
-            return new Reply(Action.DONE, "", "", "", null);
+            return new Reply(Action.DONE, "", "", "", null, r.lastAnswer());
         }
         String question = r.question().strip();
         if (question.isEmpty()) {
@@ -228,27 +245,52 @@ class InterviewerAgent {
         String difficulty = InterviewRules.DIFFICULTIES.contains(r.difficulty()) ? r.difficulty() : "Junior";
         List<String> options = validOptions(r.options(), question);
         if (options != null) {
-            return new Reply(action, question, InterviewRules.CHOICE_DEPTH, difficulty, options);
+            return new Reply(action, question, InterviewRules.CHOICE_DEPTH, difficulty, options, r.lastAnswer());
         }
         // A written question: "choose one" without usable options falls back to the default depth.
         String depth = InterviewRules.DEPTHS.contains(r.depth()) && !InterviewRules.CHOICE_DEPTH.equals(r.depth())
                 ? r.depth() : DEFAULT_DEPTH;
-        return new Reply(action, question, depth, difficulty, null);
+        return new Reply(action, question, depth, difficulty, null, r.lastAnswer());
     }
 
     /**
-     * A concrete difficulty path for the next question. A general "get harder" rule was ignored by the real
-     * model (strong candidates never got a Senior question), so the server names the levels.
+     * The staircase: question 1 is Junior; after a strong answer one step up (Senior stays Senior, so a strong
+     * candidate keeps getting Senior questions); after a weak answer or a Pass one step down (Junior stays Junior).
+     * A missing or unknown judgement counts as weak, so a confused model never lifts the result.
      */
-    private static String difficultyNote(String last) {
+    static String nextDifficulty(int answered, String last, String lastAnswer) {
         int i = last == null ? -1 : InterviewRules.DIFFICULTIES.indexOf(last);
-        if (i < 0) {
+        if (answered == 0 || i < 0) {
+            return InterviewRules.DIFFICULTIES.get(0);
+        }
+        int step = "strong".equals(lastAnswer) ? 1 : -1;
+        return InterviewRules.DIFFICULTIES.get(Math.max(0, Math.min(i + step, InterviewRules.DIFFICULTIES.size() - 1)));
+    }
+
+    private static String judgement(String lastAnswer) {
+        return "strong".equals(lastAnswer) || "pass".equals(lastAnswer) ? lastAnswer : "weak";
+    }
+
+    /**
+     * The exact difficulty of the next question. A general "get harder" rule was ignored by the real model (strong
+     * candidates never got a Senior question), so the server names it; it only depends on the model's judgement.
+     */
+    static String difficultyNote(int answered, int total, String last, boolean passed) {
+        if (answered == total) {
             return "";
         }
-        String up = InterviewRules.DIFFICULTIES.get(Math.min(i + 1, InterviewRules.DIFFICULTIES.size() - 1));
-        String down = InterviewRules.DIFFICULTIES.get(Math.max(i - 1, 0));
-        return "\n\n## Difficulty\n\nThe previous question was " + last + ". After a good answer ask the next question at "
-                + up + " difficulty. After a weak answer or a Pass ask it at " + down + " difficulty.";
+        String down = nextDifficulty(answered, last, "weak");
+        if (answered == 0 || passed) {
+            return "\n\n## Difficulty\n\nAsk question " + (answered + 1) + " at " + down + " difficulty"
+                    + (passed ? " (set \"lastAnswer\" to \"pass\")." : ".");
+        }
+        String up = nextDifficulty(answered, last, "strong");
+        String senior = "Senior".equals(last)
+                ? " A candidate who keeps answering Senior questions well keeps getting Senior questions, each on a new concept."
+                : "";
+        return "\n\n## Difficulty\n\nQuestion " + answered + " was at " + last + " difficulty. If the last answer is "
+                + "strong (\"lastAnswer\": \"strong\"), ask question " + (answered + 1) + " at " + up + " difficulty. If it is "
+                + "weak (\"lastAnswer\": \"weak\"), ask it at " + down + " difficulty." + senior;
     }
 
     /**
@@ -295,7 +337,7 @@ class InterviewerAgent {
         }
         if (passed) {
             return "## Now\n\nThe candidate pressed Pass on question " + answered + ". It counts as a missing answer. "
-                    + "Ask question " + (answered + 1) + " of " + total + " (action ASK), an easier one.";
+                    + "Ask question " + (answered + 1) + " of " + total + " (action ASK).";
         }
         if (!mayRepeat) {
             String counts = "## Now\n\nThe candidate's last message counts as the answer to question " + answered
