@@ -102,3 +102,22 @@ session (`JSESSIONID`, HttpOnly, SameSite=Lax, 8 h timeout), session id changed 
 CSRF on with the `XSRF-TOKEN` cookie and `X-XSRF-TOKEN` header, and `401` instead of redirects.
 Endpoints: `/api/auth/register`, `/login`, `/logout`, `/me`, `/csrf`. No roles yet; no rate limit
 on login yet (see TDR-005 usage limits). Account deletion is still to be built.
+
+## Implementation status (2026-11-26)
+
+Added since the first status:
+
+- **Login rate limit (2026-11-25):** 5 wrong passwords for the same username and address block
+  login for 15 minutes (429), even with the right password; a success clears the count. Kept in
+  memory, so a restart resets it; behind nginx the address is the proxy's.
+- **Account deletion (2026-11-25):** "Delete my account" needs the password and removes the user
+  and, through `AccountDeletedEvent`, every Drill, answer, result and Resume Report.
+- **Password limits (2026-11-25):** 8 characters to **72 bytes** (BCrypt uses only the first 72
+  bytes, so the limit counts bytes, not characters).
+- **Password rules (2026-11-26):** at least one uppercase letter, one number and one symbol
+  (`AccountService.register`). The sign-up screen shows the rules and a strength meter while
+  typing; the server is the one that enforces them.
+- **Login screens:** create account and log in are separate screens; a logged-out visit to a
+  protected page shows Log in, then opens that page
+  ([PDR-005](../product/PDR-005-design-v3.md)).
+- Still open: roles, and whether self-registration stays (it does for now).

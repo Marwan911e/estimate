@@ -10,8 +10,8 @@ Team Beta project **estimate** (university IDSE course, 5 developers).
   `assessment` holds the blueprint per technology (TDR-006): hidden rubric (evaluator only), turn budget, starting scenarios.
 - Dual-agent model: the interviewer never gets the rubric; the evaluator runs async on the full
   transcript and returns validated JSON. Both use Qwen2.5 (`LLM_*` in `.env`).
-- `qwen-app/` small Node proxy for the bootcamp mini-app (`/api/drill`, port 3100).
-- `frontend/` React 19 + Vite. `src/api/` (backend calls), `components/`, `pages/`, `hooks/`.
+- `frontend/` React 19 + Vite. `src/api/` (backend calls), `components/`, `pages/`, `styles/`,
+  `constants/` (shared values such as levels), `data/mock.js` (mock screens only, e.g. Job Trial).
 - Frontend calls the backend through a same-origin `/api` path: the Vite dev proxy
   (`vite.config.js`) and nginx in Docker (`frontend/nginx.conf`) forward it to port 8080.
 - Docker Compose for the full app, GitLab CI (`.gitlab-ci.yml`) is the quality gate: hygiene, zero-warning lint, tests with
@@ -68,7 +68,7 @@ Full rules:
   (ArchUnit) enforces it, including no cycles between features.
 - LLM access only via `llm.LlmClient`; hidden prompts and the rubric stay server-side, never in a DTO.
 - TDD: write the failing JUnit 5/Mockito test first, then the implementation.
-- Keep changes small and scoped to the current story in `docs/feature-backlog.md`.
+- Keep changes small and scoped to the current story in `docs/planning/feature-backlog.md`.
 
 ## Token discipline (RTK / caveman)
 
@@ -79,9 +79,9 @@ Full rules:
 
 | When | Update |
 |------|--------|
-| Starting work | Take top story from `docs/feature-backlog.md` |
-| New edge case or risk found | Add it to `docs/brainstorming.md` with a backlog story |
+| Starting work | Take top story from `docs/planning/feature-backlog.md` |
+| New edge case or risk found | Add it to `docs/planning/brainstorming.md` with a backlog story |
 | Domain model / layering changes | `docs/architecture.md` (Mermaid) |
-| Feature finished | Move story to `docs/features_history.md` (1-3 line summary) |
+| Feature finished | Move story to `docs/planning/feature-history.md` (1-3 line summary) |
 | Release / merge to main | `docs/changelog.md` |
-| Any non-trivial prompt that shaped the design | Append to `docs/ai_logs/architecture_handover.md` |
+| Any non-trivial prompt that shaped the design | Append to `docs/process/ai-prompt-log.md` |

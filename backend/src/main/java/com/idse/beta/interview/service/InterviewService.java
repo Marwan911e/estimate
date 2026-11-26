@@ -129,7 +129,7 @@ public class InterviewService {
         // Only one open Drill per user: the previous one is closed once the new one really exists.
         sessions.findByOwnerIdAndStatusInOrderByCreatedAtDesc(userId.toString(), List.of(Status.ACTIVE, Status.FINISHED))
                 .stream().filter(other -> !other.getId().equals(session.getId())).forEach(other -> other.close(now()));
-        append(session, 1, Kind.QUESTION, 1, first.question(), first.depth(), first.difficulty(), first.options());
+        appendQuestion(session, 1, 1, first);
         session.endTurn();
         return view(session);
     }
@@ -150,7 +150,7 @@ public class InterviewService {
     /** What the first transaction of a turn hands to the model call (or the finished Drill, when no call is needed). */
     private record Turn(SessionView done, UUID token, Drill drill, List<InterviewMessage> conversation, boolean mayRepeat,
             int open, int seq, boolean last, String openDepth, String openDifficulty, List<String> openOptions,
-            String shownQuestion, boolean lastRepeat) {
+            String shownQuestion, boolean lastRepeat, String judgement) {
     }
 
     /** Answers (or passes) the open question and returns the Drill with the next question. */
@@ -165,7 +165,7 @@ public class InterviewService {
         }
         Reply reply;
         try {
-            reply = interviewer.ask(turn.drill(), turn.conversation(), pass, turn.mayRepeat());
+            reply = interviewer.ask(turn.drill(), turn.conversation(), pass, turn.mayRepeat(), turn.judgement());
         } catch (RuntimeException e) {
             tx.executeWithoutResult(status -> releaseTurn(sessionId, token));
             throw e;
@@ -190,16 +190,19 @@ public class InterviewService {
         if (pass && last) {
             // No model call is needed: the Drill ends here.
             append(session, seq, Kind.PASS, open, content, null, null, null);
-            return new Turn(finish(session), token, null, null, false, open, seq, true, null, null, null, null, false);
+            return new Turn(finish(session), token, null, null, false, open, seq, true, null, null, null, null, false, null);
         }
         List<InterviewMessage> conversation = new ArrayList<>(state.conversation());
         conversation.add(InterviewMessage.answer(content));
         session.beginTurn(token, now());
         // A picked option is always an answer: the candidate cannot say more on a multiple-choice question.
         boolean choice = openQuestion.getOptions() != null && !openQuestion.getOptions().isEmpty();
+        // The server judges what it can itself (a pick against the stored correct option, a message written at the
+        // grader); the model's label only decides the rest. The audit (2026-11-26) talked the model into "strong".
+        String judgement = pass ? null : InterviewRules.serverJudgement(content, openQuestion.getOptions(), openQuestion.getCorrectOption());
         return new Turn(null, token, drill(session, List.of(), openQuestion.getDifficulty()), conversation, state.mayRepeat() && !choice, open, seq, last,
                 openQuestion.getDepth(), openQuestion.getDifficulty(), openQuestion.getOptions(), state.openQuestionText(),
-                state.repeatWouldBeLast());
+                state.repeatWouldBeLast(), judgement);
     }
 
     private void releaseTurn(UUID sessionId, UUID token) {
@@ -227,9 +230,14 @@ public class InterviewService {
         if (turn.last()) {
             return finish(session);
         }
-        append(session, turn.seq() + 1, Kind.QUESTION, turn.open() + 1, reply.question(), reply.depth(), reply.difficulty(),
-                reply.options());
+        appendQuestion(session, turn.seq() + 1, turn.open() + 1, reply);
         return view(session);
+    }
+
+    /** A new question; a choice question keeps the correct option server-side, for the server's own judgement. */
+    private void appendQuestion(InterviewSessionEntity session, int seq, int questionNumber, Reply reply) {
+        transcript.save(new TranscriptEntryEntity(session.getId(), seq, Kind.QUESTION, questionNumber, reply.question(), reply.depth(),
+                reply.difficulty(), reply.options(), null, reply.correct(), now()));
     }
 
     /** "Previous question": reopens the last answered question. Appends a BACK entry. */
@@ -323,7 +331,7 @@ public class InterviewService {
         return new SessionView(session.getId(), session.getTechnology(), session.getGoalRole(), session.getGoalLevel(),
                 session.getQuestionCount(), SessionView.Status.valueOf(session.getStatus().name()),
                 finished ? session.getQuestionCount() + 1 : state.answered() + 1,
-                state.answered(), state.shown(), state.draft());
+                state.answered(), state.shown(), state.draft(), session.getCreatedAt());
     }
 
     private OffsetDateTime now() {

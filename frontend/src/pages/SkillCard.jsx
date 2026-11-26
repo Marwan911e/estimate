@@ -9,6 +9,7 @@ import ShareDialog from '../components/ShareDialog.jsx'
 import { GithubDialog } from '../components/GithubPrompt.jsx'
 import { RING, strongestAxes } from '../skillAxes.js'
 import { GithubIcon, ShareIcon } from '../components/Icons.jsx'
+import { mayReplaceOpenDrill } from '../openDrill.js'
 
 const assessedIn = (role) => role.skills.filter((s) => s.level)
 const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
@@ -53,6 +54,7 @@ export default function SkillCard() {
   }, [])
 
   const drill = async (technology) => {
+    if (!(await mayReplaceOpenDrill())) return
     setStarting(technology)
     setError(null)
     try {

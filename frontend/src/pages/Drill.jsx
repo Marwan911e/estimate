@@ -16,6 +16,26 @@ function readQueue() {
   }
 }
 
+// The unsent answer per Drill, in localStorage. Storage may be blocked: then it is simply not kept.
+const typed = {
+  key: (id) => `drill-answer:${id}`,
+  load(id) {
+    try {
+      return localStorage.getItem(typed.key(id)) ?? ''
+    } catch {
+      return ''
+    }
+  },
+  save(id, text) {
+    try {
+      if (text) localStorage.setItem(typed.key(id), text)
+      else localStorage.removeItem(typed.key(id))
+    } catch {
+      // not kept
+    }
+  },
+}
+
 // A Drill (PDR-003) as a chat: questions on the left, answers on the right. The Drill lives on the server,
 // so a reload continues where it was. A question with `options` is multiple choice: the answer is the text
 // of the option picked, and the written composer is hidden (Pass and Previous stay available).
@@ -36,7 +56,7 @@ export default function Drill() {
         else if (d.status === 'FINISHED') navigate('/result')
         else {
           setDrill(d)
-          setAnswer(d.draft ?? '')
+          setAnswer(d.draft || typed.load(d.id))
         }
       })
       .catch((e) => setError(e.message))
@@ -46,6 +66,11 @@ export default function Drill() {
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' })
   }, [drill, pending])
+
+  // The answer being typed survives Save and exit and reloads (this browser only).
+  useEffect(() => {
+    if (drill) typed.save(drill.id, answer)
+  }, [drill, answer])
 
   const busy = pending !== null
 

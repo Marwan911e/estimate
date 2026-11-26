@@ -3,7 +3,7 @@
 Date: 2026-11-25. No code was changed for this step; E1 and E2 were fixed afterwards, test-first.
 
 **Sources.** Persona and pain points are taken from
-[PDR-003](decisions/product/PDR-003-goal-and-drills.md); the raw Day 1 Design Thinking notes are
+[PDR-003](../decisions/product/PDR-003-goal-and-drills.md); the raw Day 1 Design Thinking notes are
 not in the repository. Edge cases come from reading the code on this date. They have **not** been
 reproduced with tests yet: each backlog story starts with that failing test.
 
@@ -15,7 +15,7 @@ Lukas Brandt, junior full-stack developer aiming for a mid-level frontend role.
 | Pain point | Feature that answers it | Where it still breaks |
 |------------|-------------------------|-----------------------|
 | Context overload: one session mixes topics | Drill on one technology | none found |
-| Sessions too long | the user picks 8, 10 or 12 questions (default 8), at most 6 extra turns | even the shortest Drill is longer than the first version (6); check with users |
+| Sessions too long | 10 questions per Drill since Design v3 (before: the user picked 8, 10 or 12), at most 6 extra turns; some questions are multiple choice (PDR-006) | longer than the first version (6) and no choice any more; check with users |
 | Unclear how detailed an answer should be | expected depth on every question | an unknown depth from the model silently becomes "a short explanation" |
 | Level without reasons | strengths, gaps and learn-next items cite questions | no written level rubric per technology, so "Mid-level" means what the model thinks it means (E12) |
 
@@ -38,6 +38,11 @@ Severity: **High** = money, data or a blocked user; **Medium** = wrong behaviour
 | E11 | A user cannot delete the account, although TDR-002 decided they can | not built | Medium | S19 |
 | E12 | Two people with the same answers may get different levels | rubric is one generic list for all technologies | Medium | S20 |
 | E13 | Two domain models in one database; the slide model is never used at runtime, its transcript table can be updated | S1 and the Drill work were built in parallel | Medium | S21 |
+| E14 | *(2026-11-26)* In a classroom demo on one network, the GitHub pop-up stops working after 60 look-ups in an hour | the browser calls GitHub without a token; the limit is per IP address (TDR-007) | Medium | Post-MVP: GitHub on the backend |
+| E15 | *(2026-11-26)* The other technologies of a New Drill are lost when the tab closes or the user switches device | the queue is in `sessionStorage` (PDR-005) | Low | Post-MVP: queue on the server |
+| E16 | *(2026-11-26)* A candidate guesses the choice questions | 3-4 options, 25-33 % chance each | Low | **Fixed** 2026-11-26: `EvaluationValidator` rejects a level above Mid-level without a strength from a written answer (PDR-006) |
+| E17 | *(2026-11-26)* In Docker a slow turn shows an error (504) although the backend saves it a moment later | nginx waits 120 s; one model call may take 90 s and can be retried (TDR-008) | Medium | Post-MVP: raise the nginx timeout |
+| E18 | *(2026-11-26)* `LLM_INTERVIEWER_MODEL`, `LLM_EVALUATOR_MODEL`, `LLM_TIMEOUT_SECONDS`, `MODEL_CALLS_PER_MINUTE` set in `.env` are ignored in Docker | `docker-compose.yml` passes only `LLM_MODEL` (TDR-008) | Low | **Fixed** 2026-11-26: passed through in `docker-compose.yml`, each falling back to `LLM_MODEL` or its default |
 
 ## Handled already
 
@@ -52,8 +57,10 @@ Severity: **High** = money, data or a blocked user; **Medium** = wrong behaviour
 
 ## Open questions for the team
 
-1. How many Drills per day? (S12) Spare turns stay at 6 (developer decision, 2026-11-25); revisit after user tests.
-2. Which domain model do we keep? [TDR-006](decisions/technical/TDR-006-domain-model.md)
-3. Who writes the level rubric, and for which technologies first? (S20)
+1. ~~How many Drills per day? (S12)~~ 10 per user per UTC day (built). Spare turns stay at 6 (developer decision, 2026-11-25); revisit after user tests.
+2. ~~Which domain model do we keep?~~ Option C of [TDR-006](../decisions/technical/TDR-006-domain-model.md) (built).
+3. Who reviews the AI-written draft rubrics, and which technologies first? (S20; drafts exist for every catalog technology, including Product Manager and AI tools.)
 4. The course slide names Claude Haiku and Sonnet; we run Qwen2.5 for both agents. The models are
    configurable (`LLM_INTERVIEWER_MODEL`, `LLM_EVALUATOR_MODEL`). Is Qwen enough for the demo?
+5. *(2026-11-26)* Keep the Drill at a fixed 10 questions, or show the length choice again? ([PDR-005](../decisions/product/PDR-005-design-v3.md))
+6. *(2026-11-26)* Is a Mid-level cap for correct choice answers right? ([PDR-006](../decisions/product/PDR-006-choice-questions.md))

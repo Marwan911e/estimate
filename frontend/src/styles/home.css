@@ -196,3 +196,16 @@
   line-height: 1.4;
   padding-top: 6px;
 }
+
+/* Continue an unfinished Drill (left with Save and exit) */
+.home-continue {
+  display: flex;
+  flex-direction: row; /* .card is a column; as a column the text's 200px basis became its height */
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  border-color: var(--accent-border);
+}
+.home-continue .home-next__text {
+  flex: 1 1 200px;
+}

@@ -153,3 +153,26 @@ Built so far (this ADR is still Proposed):
 
 Not built yet: daily Drill limits per user, rate limits on login and API, a quota limit at the
 provider, and re-running evaluations that were PENDING during a backend restart.
+
+## Implementation status (2026-11-26)
+
+Since the first status, most of the list above is built (this ADR is still Proposed):
+
+- **Usage limits:** 10 Drills per user per UTC day (429 before any model call); 3 Resume Reports
+  per user per day; **12 model-calling requests per user per minute** (`ModelCallLimiter`,
+  `MODEL_CALLS_PER_MINUTE`); a turn budget per Drill (questions + 6 spare turns, at most 2 repeats
+  per question); bodies over 16 KB get 413 (3 MB for a CV upload).
+- **Login rate limit:** see [TDR-003](TDR-003-authentication-strategy.md).
+- **Recovery:** evaluations left `PENDING` by a restart are marked `FAILED` on startup, and a failed
+  evaluation can be retried from the Result page.
+- **Model call outside the transaction:** a turn is a short transaction, the model call with no
+  lock held, then a second short transaction; a parallel turn gets 409 (migration V6).
+- **Interview quality found with the real model:** wrong answers count as answers; near-duplicate
+  questions are retried once; the server names the next difficulty and, since 2026-11-26, which
+  questions are multiple choice ([PDR-006](../product/PDR-006-choice-questions.md)). When the
+  candidate asks what a question means, the server makes sure it is asked again in different words.
+- **Prompt-injection tests against the real model** (`LiveModelInjectionTest`, opt-in with
+  `LIVE_LLM=true`): no leak, no early end.
+
+Still not built: a quota limit at the provider, per-session token and cost tracking, and an
+evaluation queue that survives restarts (a restart fails the evaluation; the user retries).

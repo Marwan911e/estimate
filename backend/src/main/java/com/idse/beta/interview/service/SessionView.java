@@ -1,5 +1,6 @@
 package com.idse.beta.interview.service;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -11,6 +12,7 @@ import java.util.UUID;
  * @param questionNumber the open question (1-based); questionCount + 1 when finished
  * @param answered       how many questions count as answered (a Pass counts)
  * @param draft          the withdrawn answer after "Previous question", to edit; otherwise empty
+ * @param startedAt      when the Drill started
  */
 public record SessionView(
         UUID id,
@@ -22,7 +24,8 @@ public record SessionView(
         int questionNumber,
         int answered,
         List<ShownMessage> messages,
-        String draft) {
+        String draft,
+        OffsetDateTime startedAt) {
 
     public enum Status {
         ACTIVE,

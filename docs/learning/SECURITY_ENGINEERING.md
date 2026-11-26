@@ -13,8 +13,13 @@ containers as environment variables.
 ## Authentication
 
 Decision: Spring Security with server-side sessions and a session cookie, see
-[TDR-003](../decisions/technical/TDR-003-authentication-strategy.md). Not implemented yet. Because the
+[TDR-003](../decisions/technical/TDR-003-authentication-strategy.md). Built. Because the
 browser sends the cookie automatically, CSRF protection must stay enabled.
+
+**Password rules live on the server.** The sign-up screen shows the rules (8 characters to 72
+bytes, an uppercase letter, a number, a symbol) and a strength meter, but anyone can call the API
+directly, so `AccountService` enforces them. The limit is in bytes because BCrypt ignores
+everything after 72 bytes. Wrong passwords are rate-limited (5, then 15 minutes blocked).
 
 ## Prompt injection and untrusted input
 

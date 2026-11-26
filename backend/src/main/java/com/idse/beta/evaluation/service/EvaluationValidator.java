@@ -38,10 +38,13 @@ final class EvaluationValidator {
 
         Set<Integer> answered = new HashSet<>();
         Set<Integer> passed = new HashSet<>();
+        Set<Integer> written = new HashSet<>();
         for (AnsweredQuestion q : drill.answers()) {
             answered.add(q.number());
             if (q.passed()) {
                 passed.add(q.number());
+            } else if (q.options() == null) {
+                written.add(q.number());
             }
         }
 
@@ -75,6 +78,13 @@ final class EvaluationValidator {
             problems.add("half or more questions were passed, so the level is at most Junior");
         } else if (!answered.isEmpty() && Goal.rank(r.level()) > Goal.rank("Mid-level") && passed.size() * 4 >= answered.size()) {
             problems.add("a quarter or more questions were passed, so the level is at most Mid-level");
+        }
+        // A choice question checks recognition only (PDR-006, E16): above Mid-level, at least one strength must cite
+        // a written answer. Until now only the prompt said so; the model is not trusted to follow it.
+        if (Goal.rank(r.level()) > Goal.rank("Mid-level")
+                && nonNull(r.strengths()).stream().noneMatch(s -> s != null && written.contains(s.question()))) {
+            problems.add("a level above Mid-level needs a strength from a written answer; correct choice answers alone"
+                    + " cap the level at Mid-level");
         }
         if (!passed.isEmpty() && "high".equals(r.confidence())) {
             problems.add("with a Pass the confidence cannot be high");

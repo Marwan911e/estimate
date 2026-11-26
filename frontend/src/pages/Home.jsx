@@ -6,6 +6,7 @@ import { RING, strongestAxes } from '../skillAxes.js'
 import GithubPrompt from '../components/GithubPrompt.jsx'
 import TechLogo from '../components/TechLogo.jsx'
 import { ArrowUpRightIcon, BriefcaseIcon, ChevronRightIcon, ClockIcon, DocIcon, TargetIcon } from '../components/Icons.jsx'
+import { mayReplaceOpenDrill, openDrill } from '../openDrill.js'
 import '../styles/home.css'
 
 const TYPES = [
@@ -28,6 +29,7 @@ export default function Home() {
   const [card, setCard] = useState(undefined)
   const [reports, setReports] = useState([])
   const [starting, setStarting] = useState(null)
+  const [open, setOpen] = useState(null) // the Drill left with Save and exit
   const [error, setError] = useState(null)
 
   useEffect(() => {
@@ -37,9 +39,11 @@ export default function Home() {
     listReports()
       .then(setReports)
       .catch(() => {})
+    openDrill().then(setOpen)
   }, [])
 
   const drill = async (technology) => {
+    if (!(await mayReplaceOpenDrill())) return
     setStarting(technology)
     setError(null)
     try {
@@ -55,6 +59,7 @@ export default function Home() {
     <div className="stack stack--lg">
       <h1 className="sr-only">Home</h1>
       <GithubPrompt />
+      {open && <ContinueDrill drill={open} />}
       <section className="stack stack--sm" aria-labelledby="start-title">
         <h2 id="start-title" className="kicker kicker--caps">
           Start an assessment
@@ -100,7 +105,7 @@ export default function Home() {
           <SkillCardPreview card={card} />
           <div className="home-grid">
             <NextDrill card={card} starting={starting} onDrill={drill} />
-            <RecentActivity skills={card.skills} reports={reports} />
+            <RecentActivity skills={card.skills} reports={reports} open={open} />
           </div>
         </>
       )}
@@ -194,6 +199,26 @@ function SkillCardPreview({ card }) {
   )
 }
 
+// The unfinished Drill, above everything else so it is easy to pick up again.
+function ContinueDrill({ drill }) {
+  return (
+    <section className="card card--tight home-continue" aria-labelledby="continue-title">
+      <TechLogo name={drill.technology} size={24} />
+      <div className="home-next__text">
+        <h2 id="continue-title" className="h3">
+          Continue your {drill.technology} Drill
+        </h2>
+        <span className="small">
+          {drill.answered} of {drill.questionCount} questions answered
+        </span>
+      </div>
+      <Link to="/drill" className="btn btn--primary btn--sm">
+        Continue
+      </Link>
+    </section>
+  )
+}
+
 function NextDrill({ card, starting, onDrill }) {
   if (!card.suggestion) return null
   const s = card.skills.find((x) => x.technology === card.suggestion)
@@ -219,8 +244,9 @@ function NextDrill({ card, starting, onDrill }) {
 }
 
 // Same rows as the History page, newest first: one per drilled technology and one per Resume Report.
-function RecentActivity({ skills, reports }) {
+function RecentActivity({ skills, reports, open }) {
   const rows = [
+    ...(open ? [{ key: 'open', Icon: TargetIcon, name: `${open.technology} Drill`, date: open.startedAt, result: 'In progress', to: '/drill' }] : []),
     ...skills
       .filter((s) => s.drills > 0 && s.lastDrill)
       .map((s) => ({ key: 'd-' + s.technology, Icon: TargetIcon, name: `${s.technology} Drill`, date: s.lastDrill, result: s.level ?? 'Pending', to: s.lastSessionId ? `/result/${s.lastSessionId}` : '/skill-card' })),

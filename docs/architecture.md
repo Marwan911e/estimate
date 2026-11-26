@@ -41,6 +41,38 @@ flowchart LR
   EV --> DB
 ```
 
+## Frontend (Design v3, PDR-005)
+```mermaid
+flowchart LR
+  L["/ Landing (public)"] --> SU["/signup, /login (public)"]
+  SU --> H["/home"]
+  H --> G["/goal = New Drill"]
+  G --> D["/drill (focus layout)"]
+  D --> R["/result"]
+  R -->|next queued technology| D
+  H --> RR["/resume-report"]
+  H --> JT["/job-trial (mock)"]
+  H --> HI["/history"]
+  H --> SC["/skill-card = Profile"]
+  H -.->|"once after sign-up (TDR-007)"| GH[(api.github.com)]
+```
+All calls go through `src/api/client.js` to same-origin `/api`, except the GitHub pop-up, which
+calls `api.github.com` from the browser (TDR-007). Browser-only state in `sessionStorage`: the
+queue of technologies still to drill, Resume Report draft answers, the GitHub pop-up flag, the
+technology picked on the landing page. The theme is in `localStorage`.
+
+## Deployment (TDR-008)
+```mermaid
+flowchart LR
+  B[Browser] -->|":PORT (8080)"| N["frontend: nginx 1.27<br/>static files + /api proxy, 120 s"]
+  N -->|"/api/"| BE["backend: Spring Boot, Java 21<br/>one instance (TDR-010)"]
+  BE --> DB[("db: PostgreSQL 17<br/>volume db-data, 127.0.0.1:DB_PORT")]
+  BE --> Q[FH Dortmund Qwen2.5 server]
+  B -.->|GitHub pop-up| GH[(api.github.com)]
+```
+CI (GitLab): frontend lint, test, build; backend `mvn verify` with a PostgreSQL service. No
+deploy stage.
+
 ## Dual-agent security model
 Agent 1 sees the dialogue only (no rubric). Agent 2 sees the full transcript and the hidden
 rubric and returns JSON that the server validates.
@@ -54,8 +86,8 @@ sequenceDiagram
   participant A2 as Agent 2: Evaluator
   UI->>IS: POST /api/sessions/{id}/turn
   IS->>A1: dialogue + technology + Goal
-  A1-->>IS: ASK, REPEAT or DONE (JSON)
-  IS->>L: append
+  A1-->>IS: ASK, REPEAT or DONE (JSON; a choice question carries 3-4 options)
+  IS->>L: append (choice_options for a choice question, PDR-006)
   IS-->>UI: next question
   IS-)ES: InterviewFinishedEvent (after commit)
   ES->>A2: full transcript + hidden rubric
@@ -85,7 +117,12 @@ erDiagram
   app_user ||..o{ interview_session : "owner_id (no foreign key)"
   interview_session ||--o{ transcript_entry : owns
   interview_session ||--o| evaluation : receives
+  transcript_entry {
+    String choice_options "JSON array, null for written questions (V8)"
+  }
 ```
+Migrations: V1 interview sessions, V3 accounts / Goal / Drills, V4 assessment lifecycle, V5 one
+domain model, V6 turn in flight, V7 Resume Report, V8 choice questions.
 
 ## Domain model (TDR-006 Option C)
 The slide model's blueprint entities are used at runtime; the running tables replace the other three.
@@ -128,7 +165,8 @@ sequenceDiagram
   A-->>RS: claims (validated, no contact details)
   RS->>DB: store CV text, claims, questions
   RS-->>UI: questions
-  UI->>RS: POST .../answers
+  Note over UI: chat, one question at a time; drafts in sessionStorage
+  UI->>RS: POST .../answers (all answers at once)
   RS-)A: background: CV + claims + answers
   A-->>RS: verdicts (validated: cite an answered question)
   RS->>DB: store verdicts
@@ -139,7 +177,7 @@ erDiagram
   resume_report ||--o{ resume_claim : contains
   resume_claim ||--o{ resume_question : asks
 ```
-A claim that holds up on a catalog technology feeds the Skill Card (level capped at Mid-level, confidence low); a Drill result always wins.
+A claim that holds up on a catalog technology feeds the Skill Card (level capped at Mid-level, confidence low); a Drill result always wins. Claims outside the catalog keep their own skill name and never reach the Skill Card.
 
 ## Timeout budget
 Every waiting step has a limit, and the limits are ordered so that the user normally reads the backend's own
@@ -172,3 +210,6 @@ and database statements have no timeout.
 - CV upload: PDF only (magic bytes), 2 MB, 10 pages, text 100-20,000 characters; 3 reports per user per day; the body limit is 3 MB for the upload and 128 KB for the other resume calls.
 - Burst: 12 model-calling requests per user per minute (`ModelCallLimiter`), 429 before the model is called.
 - Cost: 10 Drills per user per day, turn budget per Drill (`max_turns`), model calls only after the checks pass.
+- Choice answers must be one of the stored options or a Pass (400 otherwise); the evaluator prompt says correct choice answers alone never lift the level above Mid-level (prompt rule, not validated).
+- In memory, one instance only: login sessions, login throttle, burst limit, running evaluations (TDR-010).
+- Accounts: passwords of 8 characters to 72 bytes with an uppercase letter, a number and a symbol; 5 wrong passwords block login for 15 minutes.

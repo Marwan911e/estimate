@@ -101,6 +101,17 @@ The open questions were answered, and one decision above was **changed**:
   answered question (validator). The CV and the answers are untrusted data inside tags, and a CV that
   tells the model to mark everything as holding up was ignored in a real-model test.
 
+## Changes of 2026-11-26 (for the team review)
+
+- **The assessment is a chat.** The questions are asked one at a time in the Drill's chat layout
+  instead of one long form. Draft answers are kept in the browser (`sessionStorage`) across a
+  reload and are **sent together after the last question**, so it is still one background model
+  call for the verdicts. "Two model calls per report" above still holds.
+- **Drag and drop:** a PDF can be dropped on the upload zone, with the same checks as choosing one.
+- **Skill names outside the catalog** are kept as the model named them (for example "Django",
+  "React Native"), at most 40 characters, instead of showing "Other". **Only catalog
+  technologies reach the Skill Card**, so a held-up "Django" claim changes nothing there.
+
 ## Change of 2026-11-26 (developer, for the team review)
 
 - **Changed: two verdicts instead of three.** A claim is **confirmed** or **not confirmed**; "partly" is

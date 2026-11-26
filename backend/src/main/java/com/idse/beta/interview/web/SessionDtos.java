@@ -1,5 +1,6 @@
 package com.idse.beta.interview.web;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,12 +31,13 @@ final class SessionDtos {
             int questionNumber,
             int answered,
             List<Message> messages,
-            String draft) {
+            String draft,
+            OffsetDateTime startedAt) {
 
         static SessionResponse from(SessionView v) {
             return new SessionResponse(v.id(), v.technology(), v.goalRole(), v.goalLevel(), v.questionCount(),
                     v.status().name(), v.questionNumber(), v.answered(), v.messages().stream().map(Message::from).toList(),
-                    v.draft());
+                    v.draft(), v.startedAt());
         }
     }
 

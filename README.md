@@ -17,17 +17,25 @@ https://scrumproj.atlassian.net/wiki/x/rwDb
 ```
 backend/    Spring Boot 3 (Java 21) REST API
   src/main/java/com/idse/beta/
-    account/ interview/ evaluation/ skillcard/ llm/   one package per feature,
+    account/ interview/ evaluation/ resume/ skillcard/   one package per feature,
                   each layered web/ -> service/ -> repository/
-    assessment/   course ER entities (not used at runtime yet, TDR-006)
-    config/       shared web/security configuration
-qwen-app/   small stand-alone Node prototype (port 3100)
+    assessment/   rubric, turn budget and scenarios per technology (TDR-006)
+    llm/          the only way to call the AI model (LlmClient)
+    config/       shared web/security configuration, limits
+  src/main/resources/
+    db/migration/ Flyway migrations; db/postgres/ PostgreSQL-only parts
+    prompts/      hidden prompts (server-side only)
+    assessment/   level scale and draft rubric per technology
 frontend/   React + Vite app
   src/
     api/          calls to the backend
     components/   reusable UI pieces
     pages/        one component per screen
-    hooks/        custom React hooks
+    styles/       CSS per area
+    constants/    shared values (levels)
+    data/         mock data for screens without a backend yet (Job Trial)
+    App.jsx, router.jsx, auth.jsx, theme.jsx   app shell, hash router, login state, theme
+docs/       decisions (PDR/TDR), architecture, backlog, learning notes
 ```
 
 ## Requirements
@@ -91,6 +99,7 @@ Every push and merge request runs frontend lint, tests and build, and backend `m
 
 ## Engineering docs
 
+- [Docs overview](docs/README.md)
 - [Architecture decisions (ADRs)](docs/decisions/README.md)
 - [Engineering knowledge base](docs/learning/README.md)
 - [How we work with AI](docs/process/HUMAN_IN_THE_LOOP.md) (rules for Claude Code are in `CLAUDE.md`)

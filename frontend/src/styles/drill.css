@@ -258,6 +258,34 @@
 .ndr__tech[aria-pressed='true']:hover svg:last-child {
   color: var(--text);
 }
+/* "Not sure? Pick for me": starts the starter set straight away (PDR-010). */
+.ndr__auto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px dashed var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.ndr__auto:hover:not(:disabled) {
+  border-style: solid;
+}
+.ndr__auto:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.ndr__auto-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
 .ndr__note {
   display: flex;
   align-items: center;
