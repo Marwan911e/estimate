@@ -17,7 +17,7 @@ cannot drain the AI budget, lose a result or get stuck. **All MVP stories are bu
 - [ ] GitHub on the backend with a token, store base levels on the account (TDR-007 "revisit when"; E14).
 - [ ] Store the technology queue of a New Drill on the server (E15).
 - [ ] Job Trial backend, Training Plan (screens show mock data).
-- [ ] Raise the nginx `proxy_read_timeout` above the longest model wait (E17, TDR-008).
+- [x] Raise the nginx `proxy_read_timeout` above the longest model wait (E17, TDR-008).
 - [x] Pass `LLM_INTERVIEWER_MODEL`, `LLM_EVALUATOR_MODEL`, `LLM_TIMEOUT_SECONDS`, `MODEL_CALLS_PER_MINUTE` through `docker-compose.yml` (E18).
 - [x] Enforce the choice-answer Mid-level cap in `EvaluationValidator` (E16, PDR-006).
 - [ ] Team decision on an Author entry point for assessments and rubrics (PDR-009, Proposed).

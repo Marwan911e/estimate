@@ -64,7 +64,7 @@ technology picked on the landing page. The theme is in `localStorage`.
 ## Deployment (TDR-008)
 ```mermaid
 flowchart LR
-  B[Browser] -->|":PORT (8080)"| N["frontend: nginx 1.27<br/>static files + /api proxy, 120 s"]
+  B[Browser] -->|":PORT (8080)"| N["frontend: nginx 1.27<br/>static files + /api proxy, 300 s"]
   N -->|"/api/"| BE["backend: Spring Boot, Java 21<br/>one instance (TDR-010)"]
   BE --> DB[("db: PostgreSQL 17<br/>volume db-data, 127.0.0.1:DB_PORT")]
   BE --> Q[FH Dortmund Qwen2.5 server]

@@ -41,7 +41,7 @@ Severity: **High** = money, data or a blocked user; **Medium** = wrong behaviour
 | E14 | *(2026-11-26)* In a classroom demo on one network, the GitHub pop-up stops working after 60 look-ups in an hour | the browser calls GitHub without a token; the limit is per IP address (TDR-007) | Medium | Post-MVP: GitHub on the backend |
 | E15 | *(2026-11-26)* The other technologies of a New Drill are lost when the tab closes or the user switches device | the queue is in `sessionStorage` (PDR-005) | Low | Post-MVP: queue on the server |
 | E16 | *(2026-11-26)* A candidate guesses the choice questions | 3-4 options, 25-33 % chance each | Low | **Fixed** 2026-11-26: `EvaluationValidator` rejects a level above Mid-level without a strength from a written answer (PDR-006) |
-| E17 | *(2026-11-26)* In Docker a slow turn shows an error (504) although the backend saves it a moment later | nginx waits 120 s; one model call may take 90 s and can be retried (TDR-008) | Medium | Post-MVP: raise the nginx timeout |
+| E17 | *(2026-11-26)* In Docker a slow turn shows an error (504) although the backend saves it a moment later | nginx waits 120 s; one model call may take 90 s and can be retried (TDR-008) | Medium | **Fixed** 2026-11-26: nginx waits 300 s, above the 4-minute turn limit |
 | E18 | *(2026-11-26)* `LLM_INTERVIEWER_MODEL`, `LLM_EVALUATOR_MODEL`, `LLM_TIMEOUT_SECONDS`, `MODEL_CALLS_PER_MINUTE` set in `.env` are ignored in Docker | `docker-compose.yml` passes only `LLM_MODEL` (TDR-008) | Low | **Fixed** 2026-11-26: passed through in `docker-compose.yml`, each falling back to `LLM_MODEL` or its default |
 
 ## Handled already
