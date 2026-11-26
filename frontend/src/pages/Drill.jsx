@@ -326,6 +326,7 @@ function Answer({ m, explained }) {
         ) : (
           <span className="small">Not counted as an answer. Answer the question, or pass.</span>
         ))}
+      {m.forced && <span className="drl__tag">Counted (no retries left)</span>}
     </div>
   )
 }

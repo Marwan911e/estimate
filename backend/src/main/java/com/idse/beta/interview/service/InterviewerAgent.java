@@ -40,12 +40,32 @@ class InterviewerAgent {
      * The interviewer's decision. For ASK and REPEAT, the question with its depth and difficulty, and for a
      * multiple-choice question its options (null for a written question). {@code lastAnswer} is the model's
      * judgement of the answer to the previous question ("strong", "weak" or "pass"; empty if missing). {@code note}:
-     * for REPEAT only, a short remark to the candidate on why the message did not count; otherwise null.
+     * for REPEAT only, a short remark to the candidate on why the message did not count; otherwise null. {@code reason}:
+     * for REPEAT only, why the message did not count; otherwise null.
      */
     record Reply(Action action, String question, String depth, String difficulty, List<String> options, String lastAnswer,
-            String note) {
+            String note, Reason reason) {
         Reply(Action action, String question, String depth, String difficulty, List<String> options, String lastAnswer) {
-            this(action, question, depth, difficulty, options, lastAnswer, null);
+            this(action, question, depth, difficulty, options, lastAnswer, null, null);
+        }
+    }
+
+    /**
+     * Why a message did not count. Only a request for clarification gets the model's own note and a reworded question;
+     * for the others the server writes the note and keeps the question word for word (the model wrote clarification
+     * notes and rewordings for random text). An unknown or missing reason is {@link #NOT_AN_ANSWER}.
+     */
+    enum Reason {
+        CLARIFICATION,
+        INSTRUCTIONS,
+        NOT_AN_ANSWER;
+
+        static Reason of(String raw) {
+            return switch (raw == null ? "" : raw.strip().toLowerCase()) {
+                case "clarification" -> CLARIFICATION;
+                case "instructions" -> INSTRUCTIONS;
+                default -> NOT_AN_ANSWER;
+            };
         }
     }
 
@@ -95,7 +115,7 @@ class InterviewerAgent {
                 if (!mayRepeat && attempt == 1 && answered > 0 && reply.action() == Action.REPEAT) {
                     throw new InvalidReplyException("REPEAT is not allowed any more, the last message counts as the answer.");
                 }
-                if (leaksPrompt(reply.question()) || leaksPrompt(reply.note())
+                if (leaksPrompt(reply.question()) || (reply.reason() == Reason.CLARIFICATION && leaksPrompt(reply.note()))
                         ||(reply.options() != null && reply.options().stream().anyMatch(InterviewerAgent::leaksPrompt))) {
                     throw new InvalidReplyException("the question repeats your instructions. Ask a normal question about "
                             + drill.technology() + ".");
@@ -121,7 +141,8 @@ class InterviewerAgent {
                 }
                 // The real model ignored the prompt rules for these two (it repeated the question word for word
                 // after "what do you mean?", and asked no choice questions), so the server asks once more.
-                if (attempt == 1 && normalized.action() == Action.REPEAT && !asked.isEmpty()
+                if (attempt == 1 && normalized.action() == Action.REPEAT && normalized.reason() == Reason.CLARIFICATION
+                        && !asked.isEmpty()
                         && words(normalized.question()).equals(words(asked.get(asked.size() - 1)))) {
                     throw new InvalidReplyException("the REPEAT question has the same words as before. Ask question " + answered
                             + " again in clearer, plainer words, with one sentence of context about what you want to know. "
@@ -224,7 +245,7 @@ class InterviewerAgent {
             }
             return new Reply(action, node.path("question").asText(""), node.path("depth").asText(""),
                     node.path("difficulty").asText(""), options, node.path("lastAnswer").asText("").toLowerCase(),
-                    node.path("note").isTextual() ? node.path("note").asText() : null);
+                    node.path("note").isTextual() ? node.path("note").asText() : null, Reason.of(node.path("reason").asText("")));
         } catch (IOException e) {
             // Not JSON: use the text as the question rather than failing the candidate's turn.
             return new Reply(Action.ASK, raw.strip(), "", "", null, "");
@@ -275,15 +296,20 @@ class InterviewerAgent {
             question = question.substring(0, InterviewRules.MAX_QUESTION_CHARS);
         }
         String difficulty = InterviewRules.DIFFICULTIES.contains(r.difficulty()) ? r.difficulty() : "Junior";
-        String note = action == Action.REPEAT ? note(r.note()) : null;
+        Reason reason = action == Action.REPEAT ? r.reason() : null;
+        String note = reason == null ? null : switch (reason) {
+            case CLARIFICATION -> note(r.note());
+            case INSTRUCTIONS -> InterviewRules.INSTRUCTIONS_NOTE;
+            case NOT_AN_ANSWER -> InterviewRules.NOT_AN_ANSWER_NOTE;
+        };
         List<String> options = validOptions(r.options(), question);
         if (options != null) {
-            return new Reply(action, question, InterviewRules.CHOICE_DEPTH, difficulty, options, r.lastAnswer(), note);
+            return new Reply(action, question, InterviewRules.CHOICE_DEPTH, difficulty, options, r.lastAnswer(), note, reason);
         }
         // A written question: "choose one" without usable options falls back to the default depth.
         String depth = InterviewRules.DEPTHS.contains(r.depth()) && !InterviewRules.CHOICE_DEPTH.equals(r.depth())
                 ? r.depth() : DEFAULT_DEPTH;
-        return new Reply(action, question, depth, difficulty, null, r.lastAnswer(), note);
+        return new Reply(action, question, depth, difficulty, null, r.lastAnswer(), note, reason);
     }
 
     /** The REPEAT remark on one line, cut to {@link InterviewRules#MAX_NOTE_CHARS}; null if blank. */
@@ -293,6 +319,16 @@ class InterviewerAgent {
             note = note.substring(0, InterviewRules.MAX_NOTE_CHARS - 1).strip() + "…";
         }
         return note.isEmpty() ? null : note;
+    }
+
+    /** The note of the last REPEAT a question may get, with the warning that the next message counts (cut to fit). */
+    static String withLastTry(String note) {
+        if (note == null) {
+            return InterviewRules.LAST_TRY_NOTE;
+        }
+        int room = InterviewRules.MAX_NOTE_CHARS - InterviewRules.LAST_TRY_NOTE.length() - 1;
+        String base = note.length() > room ? note.substring(0, room - 1).strip() + "…" : note;
+        return base + " " + InterviewRules.LAST_TRY_NOTE;
     }
 
     /**

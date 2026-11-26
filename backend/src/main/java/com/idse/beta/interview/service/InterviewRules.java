@@ -39,6 +39,12 @@ public final class InterviewRules {
     static final int MAX_OPTION_CHARS = 120;
     /** The interviewer's remark on a message that was not an answer (REPEAT). */
     static final int MAX_NOTE_CHARS = 300;
+    /** The server's notes for a REPEAT that is not a request for clarification (the model's own notes were unreliable). */
+    static final String INSTRUCTIONS_NOTE = "I can't share how I'm set up or how answers are graded, but let's keep going.";
+    static final String NOT_AN_ANSWER_NOTE =
+            "That doesn't look like an answer to the question. Give it another try, or press Not familiar with this to skip it.";
+    /** Added to the note of the last REPEAT a question may get: the next message counts, whatever it says. */
+    static final String LAST_TRY_NOTE = "Your next message counts as your answer.";
     public static final List<String> DIFFICULTIES = List.of("Junior", "Mid-level", "Senior");
 
     /**

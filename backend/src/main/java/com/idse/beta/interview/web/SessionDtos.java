@@ -41,14 +41,15 @@ final class SessionDtos {
 
     /**
      * Role is "assistant" (interviewer) or "user". Depth and difficulty are set on questions; options only
-     * on choice questions (null for written ones); note only on a repeated question, if the interviewer gave one.
+     * on choice questions (null for written ones); note only on a repeated question, if the interviewer gave one;
+     * forced on an answer that counted only because no retries were left.
      */
     record Message(String role, int questionNumber, String content, String depth, String difficulty, boolean counted,
-            boolean passed, List<String> options, String note) {
+            boolean passed, List<String> options, String note, boolean forced) {
 
         static Message from(SessionView.ShownMessage m) {
             return new Message(m.role() == SessionView.Role.INTERVIEWER ? "assistant" : "user", m.questionNumber(),
-                    m.content(), m.depth(), m.difficulty(), m.counted(), m.passed(), m.options(), m.note());
+                    m.content(), m.depth(), m.difficulty(), m.counted(), m.passed(), m.options(), m.note(), m.forced());
         }
     }
 }
