@@ -33,7 +33,7 @@ hygiene:
     # alpine ships BusyBox grep and find: no --exclude-dir and no -size +5M, so skipped folders are pruned with find.
     - |
       skip="-name .git -o -name node_modules -o -name target -o -name dist -o -name .m2 -o -name .npm"
-      marked=$(find . \( $skip \) -prune -o -type f -exec grep -lE '^(<<<<<<< |>>>>>>> )' {} +)
+      marked=$(find . \( $skip \) -prune -o -type f -exec grep -qE '^(<<<<<<< |>>>>>>> )' {} \; -print)
       if [ -n "$marked" ]; then echo "$marked"; echo "Merge conflict markers found in the files above"; exit 1; fi
     - echo "No file over 5 MB"
     - |
