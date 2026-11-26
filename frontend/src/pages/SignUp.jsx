@@ -6,15 +6,9 @@ import { ThemeToggle } from '../components/Layout.jsx'
 import { LogoMark } from '../components/Icons.jsx'
 import CodeRain from '../components/CodeRain.jsx'
 import { GITHUB_PROMPT_KEY } from '../components/GithubPrompt.jsx'
+import { RULES, RULES_ERROR, meetsRules, visibleError } from '../passwordRules.js'
 import '../styles/password.css'
 
-// The same rules as the backend (AccountService.register).
-const RULES = [
-  { label: 'At least 8 characters', test: (p) => p.length >= 8 },
-  { label: 'An uppercase letter', test: (p) => /\p{Lu}/u.test(p) },
-  { label: 'A number', test: (p) => /\d/.test(p) },
-  { label: 'A symbol', test: (p) => /[^\p{L}\p{N}]/u.test(p) },
-]
 const STRENGTH = ['Too weak', 'Weak', 'Weak', 'Good', 'Strong']
 
 // Create account or log in (TDR-003). Opens on Log in, except on '/signup'. On a protected page the
@@ -35,8 +29,8 @@ export default function SignUp() {
   const onSubmit = async (e) => {
     e.preventDefault()
     setError(null)
-    if (mode === 'signup' && !RULES.every((r) => r.test(form.password))) {
-      setError('Your password does not meet all the rules below the password field.')
+    if (mode === 'signup' && !meetsRules(form.password)) {
+      setError(RULES_ERROR)
       document.getElementById('su-pass')?.focus()
       return
     }
@@ -69,6 +63,8 @@ export default function SignUp() {
   const met = RULES.map((r) => r.test(form.password))
   // Every rule met and 12 or more characters counts as strong; otherwise the number of rules met.
   const score = met.every(Boolean) ? (form.password.length >= 12 ? 4 : 3) : Math.min(met.filter(Boolean).length, 2)
+
+  const shownError = visibleError(error, form.password)
 
   return (
     <div className="landing landing--auth">
@@ -133,9 +129,9 @@ export default function SignUp() {
                 </div>
               )}
             </div>
-            {error && (
+            {shownError && (
               <p className="callout callout--goal" role="alert">
-                {error}
+                {shownError}
               </p>
             )}
             <button type="submit" className="btn btn--primary btn--block landing__submit" disabled={busy}>

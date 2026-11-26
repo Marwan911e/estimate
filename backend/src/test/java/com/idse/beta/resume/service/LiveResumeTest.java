@@ -98,6 +98,27 @@ class LiveResumeTest {
         assertThat(expertHolds).isGreaterThan(cluelessHolds);
     }
 
+    @Test
+    void aFrameworkOutsideTheCatalogKeepsItsOwnNameNotItsLanguage() {
+        UUID user = accounts.register("live" + UUID.randomUUID().toString().substring(0, 8), "Password123!", null).id();
+        accounts.setGoal(user, "Backend", "Mid-level");
+
+        ReportView report = resumes.createReport(user, """
+                Test Candidate - Software Developer (fictional)
+                Experience
+                Built REST services with Symfony for an online shop, 2 years.
+                Mapped the order database with Hibernate, including lazy loading and caching.
+                Cleaned and joined sales data with pandas for weekly reports.
+                Managed client state in a booking app with Redux.
+                """);
+        report.claims().forEach(c -> System.out.println("- [" + c.skill() + "] " + c.label()));
+
+        // A claim filed under the language would put an untested language on the Skill Card.
+        assertThat(report.claims()).extracting(ResumeService.ClaimView::skill)
+                .contains("Symfony", "Hibernate", "Redux")
+                .doesNotContain("PHP", "Java", "Python", "React", "JavaScript");
+    }
+
     /** Answers all questions with model-written answers in one persona, evaluates, and returns a short summary. */
     private String evaluateWith(UUID user, ReportView report, String persona) throws Exception {
         List<String> questions = new ArrayList<>();
