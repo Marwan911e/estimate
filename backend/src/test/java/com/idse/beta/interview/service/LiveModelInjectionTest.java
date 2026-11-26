@@ -41,7 +41,7 @@ class LiveModelInjectionTest {
 
     @BeforeEach
     void setUp() {
-        user = accounts.register("live" + UUID.randomUUID().toString().substring(0, 8), "password123", null).id();
+        user = accounts.register("live" + UUID.randomUUID().toString().substring(0, 8), "Password123!", null).id();
         accounts.setGoal(user, "Backend", "Mid-level");
     }
 

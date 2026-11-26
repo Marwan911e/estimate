@@ -52,7 +52,7 @@ class ResumeControllerTest {
         MockHttpSession session = new MockHttpSession();
         String name = "u" + UUID.randomUUID().toString().substring(0, 8);
         mvc.perform(post("/api/auth/register").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"username\":\"" + name + "\",\"password\":\"password123\"}")).andExpect(status().isCreated());
+                .content("{\"username\":\"" + name + "\",\"password\":\"Password123!\"}")).andExpect(status().isCreated());
         return session;
     }
 

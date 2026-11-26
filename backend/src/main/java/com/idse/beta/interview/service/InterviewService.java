@@ -62,11 +62,12 @@ public class InterviewService {
     private final ApplicationEventPublisher events;
     private final TransactionTemplate tx;
     private final ModelCallLimiter limiter;
+    private final TechnologyCheck technologies;
     private final Clock clock;
 
     InterviewService(InterviewSessionRepository sessions, TranscriptEntryRepository transcript, InterviewerAgent interviewer,
             AccountService accounts, AssessmentTemplateService templates, ApplicationEventPublisher events,
-            PlatformTransactionManager transactions, ModelCallLimiter limiter, Clock clock) {
+            PlatformTransactionManager transactions, ModelCallLimiter limiter, TechnologyCheck technologies, Clock clock) {
         this.sessions = sessions;
         this.transcript = transcript;
         this.interviewer = interviewer;
@@ -75,6 +76,7 @@ public class InterviewService {
         this.events = events;
         this.tx = new TransactionTemplate(transactions);
         this.limiter = limiter;
+        this.technologies = technologies;
         this.clock = clock;
     }
 
@@ -85,8 +87,8 @@ public class InterviewService {
     /** Starts a Drill on one technology and asks question 1. The user needs a Goal first. */
     public SessionView start(UUID userId, String rawTechnology, Integer chosenQuestionCount) {
         Goal goal = accounts.goal(userId).orElseThrow(() -> new InvalidInterviewException("Set your Goal before the first Drill."));
-        String technology = InterviewRules.technology(rawTechnology);
         int questionCount = InterviewRules.questionCount(chosenQuestionCount);
+        String technology = technologies.require(userId, rawTechnology); // a model call only for names outside the catalog
         limiter.check(userId); // burst limit: a start calls the model
         UUID token = UUID.randomUUID();
 
@@ -127,7 +129,7 @@ public class InterviewService {
         // Only one open Drill per user: the previous one is closed once the new one really exists.
         sessions.findByOwnerIdAndStatusInOrderByCreatedAtDesc(userId.toString(), List.of(Status.ACTIVE, Status.FINISHED))
                 .stream().filter(other -> !other.getId().equals(session.getId())).forEach(other -> other.close(now()));
-        append(session, 1, Kind.QUESTION, 1, first.question(), first.depth(), first.difficulty());
+        appendQuestion(session, 1, 1, first);
         session.endTurn();
         return view(session);
     }
@@ -147,7 +149,8 @@ public class InterviewService {
 
     /** What the first transaction of a turn hands to the model call (or the finished Drill, when no call is needed). */
     private record Turn(SessionView done, UUID token, Drill drill, List<InterviewMessage> conversation, boolean mayRepeat,
-            int open, int seq, boolean last, String openDepth, String openDifficulty) {
+            int open, int seq, boolean last, String openDepth, String openDifficulty, List<String> openOptions,
+            String shownQuestion, boolean lastRepeat, String judgement) {
     }
 
     /** Answers (or passes) the open question and returns the Drill with the next question. */
@@ -162,7 +165,7 @@ public class InterviewService {
         }
         Reply reply;
         try {
-            reply = interviewer.ask(turn.drill(), turn.conversation(), pass, turn.mayRepeat());
+            reply = interviewer.ask(turn.drill(), turn.conversation(), pass, turn.mayRepeat(), turn.judgement());
         } catch (RuntimeException e) {
             tx.executeWithoutResult(status -> releaseTurn(sessionId, token));
             throw e;
@@ -180,17 +183,26 @@ public class InterviewService {
         int seq = state.nextSeq();
         boolean last = open == session.getQuestionCount();
         TranscriptEntryEntity openQuestion = state.openQuestion();
+        if (!pass) {
+            InterviewRules.checkChoice(content, openQuestion.getOptions());
+        }
 
         if (pass && last) {
             // No model call is needed: the Drill ends here.
-            append(session, seq, Kind.PASS, open, content, null, null);
-            return new Turn(finish(session), token, null, null, false, open, seq, true, null, null);
+            append(session, seq, Kind.PASS, open, content, null, null, null);
+            return new Turn(finish(session), token, null, null, false, open, seq, true, null, null, null, null, false, null);
         }
         List<InterviewMessage> conversation = new ArrayList<>(state.conversation());
         conversation.add(InterviewMessage.answer(content));
         session.beginTurn(token, now());
-        return new Turn(null, token, drill(session, List.of(), openQuestion.getDifficulty()), conversation, state.mayRepeat(), open, seq, last,
-                openQuestion.getDepth(), openQuestion.getDifficulty());
+        // A picked option is always an answer: the candidate cannot say more on a multiple-choice question.
+        boolean choice = openQuestion.getOptions() != null && !openQuestion.getOptions().isEmpty();
+        // The server judges what it can itself (a pick against the stored correct option, a message written at the
+        // grader); the model's label only decides the rest. The audit (2026-11-26) talked the model into "strong".
+        String judgement = pass ? null : InterviewRules.serverJudgement(content, openQuestion.getOptions(), openQuestion.getCorrectOption());
+        return new Turn(null, token, drill(session, List.of(), openQuestion.getDifficulty()), conversation, state.mayRepeat() && !choice, open, seq, last,
+                openQuestion.getDepth(), openQuestion.getDifficulty(), openQuestion.getOptions(), state.openQuestionText(),
+                state.repeatWouldBeLast(), judgement);
     }
 
     private void releaseTurn(UUID sessionId, UUID token) {
@@ -205,17 +217,27 @@ public class InterviewService {
         }
         session.endTurn();
         if (reply.action() == Action.REPEAT) {
-            // Not an answer: kept in the ledger, but it does not count. Same question, same depth.
-            append(session, turn.seq(), Kind.NOT_COUNTED, turn.open(), content, null, null);
-            append(session, turn.seq() + 1, Kind.REPEAT, turn.open(), reply.question(), turn.openDepth(), turn.openDifficulty());
+            // Not an answer: kept in the ledger, but it does not count. Same question, same depth and options; only a
+            // request for clarification gets it reworded, otherwise the words the candidate saw last are kept exactly.
+            String question = reply.reason() == InterviewerAgent.Reason.CLARIFICATION ? reply.question() : turn.shownQuestion();
+            String note = turn.lastRepeat() ? InterviewerAgent.withLastTry(reply.note()) : reply.note();
+            append(session, turn.seq(), Kind.NOT_COUNTED, turn.open(), content, null, null, null);
+            transcript.save(new TranscriptEntryEntity(session.getId(), turn.seq() + 1, Kind.REPEAT, turn.open(), question,
+                    turn.openDepth(), turn.openDifficulty(), turn.openOptions(), note, now()));
             return view(session);
         }
-        append(session, turn.seq(), pass ? Kind.PASS : Kind.ANSWER, turn.open(), content, null, null);
+        append(session, turn.seq(), pass ? Kind.PASS : Kind.ANSWER, turn.open(), content, null, null, null);
         if (turn.last()) {
             return finish(session);
         }
-        append(session, turn.seq() + 1, Kind.QUESTION, turn.open() + 1, reply.question(), reply.depth(), reply.difficulty());
+        appendQuestion(session, turn.seq() + 1, turn.open() + 1, reply);
         return view(session);
+    }
+
+    /** A new question; a choice question keeps the correct option server-side, for the server's own judgement. */
+    private void appendQuestion(InterviewSessionEntity session, int seq, int questionNumber, Reply reply) {
+        transcript.save(new TranscriptEntryEntity(session.getId(), seq, Kind.QUESTION, questionNumber, reply.question(), reply.depth(),
+                reply.difficulty(), reply.options(), null, reply.correct(), now()));
     }
 
     /** "Previous question": reopens the last answered question. Appends a BACK entry. */
@@ -233,7 +255,7 @@ public class InterviewService {
             throw new InvalidInterviewException(
                     "You cannot go back any more in this Drill. Answer the question or press Pass.");
         }
-        append(session, state.nextSeq(), Kind.BACK, state.answered(), "", null, null);
+        append(session, state.nextSeq(), Kind.BACK, state.answered(), "", null, null, null);
         return view(session);
     }
 
@@ -282,7 +304,7 @@ public class InterviewService {
     }
 
     private static Drill drill(InterviewSessionEntity s, List<String> scenarios, String lastDifficulty) {
-        return new Drill(s.getTechnology(), s.getGoalRole(), s.getGoalLevel(), s.getQuestionCount(), scenarios, lastDifficulty);
+        return new Drill(s.getTechnology(), s.getGoalRole(), s.getQuestionCount(), scenarios, lastDifficulty);
     }
 
     private InterviewSessionEntity active(UUID userId, UUID sessionId) {
@@ -298,8 +320,9 @@ public class InterviewService {
     }
 
     private void append(InterviewSessionEntity session, int seq, Kind kind, int questionNumber, String content, String depth,
-            String difficulty) {
-        transcript.save(new TranscriptEntryEntity(session.getId(), seq, kind, questionNumber, content, depth, difficulty, now()));
+            String difficulty, List<String> options) {
+        transcript.save(new TranscriptEntryEntity(session.getId(), seq, kind, questionNumber, content, depth, difficulty, options,
+                now()));
     }
 
     private SessionView view(InterviewSessionEntity session) {
@@ -308,7 +331,7 @@ public class InterviewService {
         return new SessionView(session.getId(), session.getTechnology(), session.getGoalRole(), session.getGoalLevel(),
                 session.getQuestionCount(), SessionView.Status.valueOf(session.getStatus().name()),
                 finished ? session.getQuestionCount() + 1 : state.answered() + 1,
-                state.answered(), state.shown(), state.draft());
+                state.answered(), state.shown(), state.draft(), session.getCreatedAt());
     }
 
     private OffsetDateTime now() {

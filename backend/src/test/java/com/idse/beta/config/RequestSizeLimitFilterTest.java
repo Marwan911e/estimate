@@ -23,7 +23,7 @@ class RequestSizeLimitFilterTest {
 
     @Test
     void aBodyOverTheLimitGets413() throws Exception {
-        String huge = "{\"username\":\"" + "a".repeat(RequestSizeLimitFilter.MAX_BODY_BYTES) + "\",\"password\":\"password123\"}";
+        String huge = "{\"username\":\"" + "a".repeat(RequestSizeLimitFilter.MAX_BODY_BYTES) + "\",\"password\":\"Password123!\"}";
 
         mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(huge))
                 .andExpect(status().isPayloadTooLarge());
@@ -40,7 +40,7 @@ class RequestSizeLimitFilterTest {
     @Test
     void aNormalBodyPassesTheFilter() throws Exception {
         mvc.perform(post("/api/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"sizeok" + System.nanoTime() % 100000 + "\",\"password\":\"password123\"}"))
+                        .content("{\"username\":\"sizeok" + System.nanoTime() % 100000 + "\",\"password\":\"Password123!\"}"))
                 .andExpect(status().isCreated());
     }
 }

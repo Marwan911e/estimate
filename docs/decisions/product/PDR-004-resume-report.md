@@ -101,6 +101,32 @@ The open questions were answered, and one decision above was **changed**:
   answered question (validator). The CV and the answers are untrusted data inside tags, and a CV that
   tells the model to mark everything as holding up was ignored in a real-model test.
 
+## Changes of 2026-11-26 (for the team review)
+
+- **The assessment is a chat.** The questions are asked one at a time in the Drill's chat layout
+  instead of one long form. Draft answers are kept in the browser (`sessionStorage`) across a
+  reload and are **sent together after the last question**, so it is still one background model
+  call for the verdicts. "Two model calls per report" above still holds.
+- **Drag and drop:** a PDF can be dropped on the upload zone, with the same checks as choosing one.
+- **Skill names outside the catalog** are kept as the model named them (for example "Django",
+  "React Native"), at most 40 characters, instead of showing "Other". **Only catalog
+  technologies reach the Skill Card**, so a held-up "Django" claim changes nothing there.
+
+## Change of 2026-11-26 (developer, for the team review)
+
+- **Changed: two verdicts instead of three.** A claim is **confirmed** or **not confirmed**; "partly" is
+  gone. Points 3 and "How it works" above are replaced in this respect. The reason: a report with most
+  claims shown at the claimed level read "0 of 7 confirmed".
+- **Less strict:** a claim is confirmed when at least one answer is correct and shows the claimed level or
+  one step below it. A skipped second question, a short or general answer, or an example that is not from
+  own work does not rule it out.
+- **Older reports:** a stored "partly" is shown as confirmed when the level the answers showed is at least
+  Junior and at most one step below the claimed level, else as not confirmed. Stored data is not changed.
+- **Trade-off accepted:** confirmed claims on a catalog technology update the Skill Card, so one correct,
+  general answer can now set a level there (still capped at Mid-level, confidence "low", and a Drill
+  always replaces it).
+- **Revisit when:** testers get claims confirmed that they could not defend in an interview.
+
 ## Advantages
 
 - Answers the persona's question "could I defend my CV in an interview?".

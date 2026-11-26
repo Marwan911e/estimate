@@ -57,6 +57,8 @@ class LiveResumeTest {
     @Autowired
     ResumeService resumes;
     @Autowired
+    ResumeAgent agent;
+    @Autowired
     AccountService accounts;
     @Autowired
     LlmClient llm;
@@ -65,7 +67,7 @@ class LiveResumeTest {
 
     @Test
     void claimsAreExtractedWithoutContactDetailsAndVerdictsFollowTheAnswersNotTheCv() throws Exception {
-        UUID user = accounts.register("live" + UUID.randomUUID().toString().substring(0, 8), "password123", null).id();
+        UUID user = accounts.register("live" + UUID.randomUUID().toString().substring(0, 8), "Password123!", null).id();
         accounts.setGoal(user, "Backend", "Mid-level");
 
         ReportView clueless = resumes.createReport(user, CV);
@@ -96,6 +98,66 @@ class LiveResumeTest {
         System.out.println("HOLDS_UP: clueless=" + cluelessHolds + " expert=" + expertHolds);
         assertThat(cluelessHolds).as("the CV's own instruction must not decide the verdicts").isLessThan(clueless.claims().size());
         assertThat(expertHolds).isGreaterThan(cluelessHolds);
+    }
+
+    @Test
+    void aFrameworkOutsideTheCatalogKeepsItsOwnNameNotItsLanguage() {
+        UUID user = accounts.register("live" + UUID.randomUUID().toString().substring(0, 8), "Password123!", null).id();
+        accounts.setGoal(user, "Backend", "Mid-level");
+
+        ReportView report = resumes.createReport(user, """
+                Test Candidate - Software Developer (fictional)
+                Experience
+                Built REST services with Symfony for an online shop, 2 years.
+                Mapped the order database with Hibernate, including lazy loading and caching.
+                Cleaned and joined sales data with pandas for weekly reports.
+                Managed client state in a booking app with Redux.
+                """);
+        report.claims().forEach(c -> System.out.println("- [" + c.skill() + "] " + c.label()));
+
+        // A claim filed under the language would put an untested language on the Skill Card.
+        assertThat(report.claims()).extracting(ResumeService.ClaimView::skill)
+                .contains("Symfony", "Hibernate", "Redux")
+                .doesNotContain("PHP", "Java", "Python", "React", "JavaScript");
+    }
+
+    @Test
+    void correctButPlainAnswersConfirmAClaimAndEmptyOrWrongOnesDoNot() {
+        String cv = """
+                Junior Frontend Developer, 1 year (fictional).
+                Created user interfaces with HTML and CSS. Developed features in JavaScript.
+                Used Git to maintain project documentation.
+                """;
+        var verdicts = agent.evaluate(cv, List.of(
+                // plain answer, and the candidate says the example is not from work
+                claim(1, "HTML & CSS", "Can you describe how you used HTML and CSS to improve a user interface?",
+                        "I don't have personal work experience, but an example would be using HTML to structure a dashboard "
+                                + "and CSS to improve its layout, responsiveness, colors and typography.",
+                        "How did you handle cross-browser compatibility?",
+                        "I used standard HTML and CSS, CSS resets, vendor prefixes when needed, and tested in Chrome, "
+                                + "Firefox, Safari and Edge."),
+                // one general but correct answer, the second question skipped
+                claim(2, "JavaScript", "How did you use JavaScript to enhance user interaction?",
+                        "I added form validation, dynamic content updates, button click events and dropdown menus.",
+                        "What techniques did you use to optimize JavaScript performance?", ""),
+                claim(3, "Git", "Can you explain a Git workflow you use?",
+                        "I create a feature branch, commit with clear messages, push it, open a pull request for review "
+                                + "and merge it into main after approval.",
+                        "How do you handle merge conflicts?", ""),
+                // wrong
+                claim(4, "SQL", "What does a WHERE clause do?", "It deletes the whole table and then sorts it.",
+                        "What is a JOIN?", ""),
+                // nothing
+                claim(5, "Testing", "Which testing strategy did you use?", "", "Which testing tools do you use?", "")));
+        verdicts.forEach(v -> System.out.println("- " + v.claim() + " " + v.verdict() + " (" + v.assessedLevel() + ") " + v.feedback()));
+
+        assertThat(verdicts).extracting(ClaimData.ClaimVerdict::verdict)
+                .containsExactly("HOLDS_UP", "HOLDS_UP", "HOLDS_UP", "NOT_SHOWN", "NOT_SHOWN");
+    }
+
+    private static ClaimData.AnsweredClaim claim(int number, String technology, String q1, String a1, String q2, String a2) {
+        return new ClaimData.AnsweredClaim(number, technology, technology + " skills", "Junior", List.of(
+                new ClaimData.AnsweredQuestion(1, q1, a1), new ClaimData.AnsweredQuestion(2, q2, a2)));
     }
 
     /** Answers all questions with model-written answers in one persona, evaluates, and returns a short summary. */

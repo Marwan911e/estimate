@@ -5,7 +5,8 @@ services:
     environment:
       POSTGRES_DB: estimate
       POSTGRES_USER: ${DB_USER:-estimate}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-estimate}
+      # Required: set DB_PASSWORD in .env (SECURITY finding 7). No default password.
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env (see .env.example)}
     # Published on localhost only, so `mvn spring-boot:run` can use it during development.
     ports:
       - "127.0.0.1:${DB_PORT:-5432}:5432"
@@ -27,17 +28,34 @@ services:
     environment:
       DB_URL: jdbc:postgresql://db:5432/estimate
       DB_USER: ${DB_USER:-estimate}
-      DB_PASSWORD: ${DB_PASSWORD:-estimate}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env (see .env.example)}
+      # true once the site is served over HTTPS (session and CSRF cookies get the Secure flag)
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-qwen2.5-72b}
+      # Optional per-agent models, timeout and burst limit (backlog E18). Never empty: an empty value would
+      # override the application.properties fallback, so each one falls back to LLM_MODEL or the default here.
+      LLM_INTERVIEWER_MODEL: ${LLM_INTERVIEWER_MODEL:-${LLM_MODEL:-qwen2.5-72b}}
+      LLM_EVALUATOR_MODEL: ${LLM_EVALUATOR_MODEL:-${LLM_MODEL:-qwen2.5-72b}}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-90}
+      MODEL_CALLS_PER_MINUTE: ${MODEL_CALLS_PER_MINUTE:-12}
+    # Healthy once Spring Boot answers on the public /api/hello (after Flyway ran). The JRE image has bash but no
+    # curl or wget, so the check speaks HTTP over bash's /dev/tcp.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/hello HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200'"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 90s
 
   frontend:
     build: ./frontend
     ports:
       - "${PORT:-8080}:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:

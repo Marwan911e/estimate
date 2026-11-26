@@ -38,7 +38,7 @@ class BurstLimitTest {
     @BeforeEach
     void setUp() {
         llm.reset();
-        user = accounts.register("u" + UUID.randomUUID().toString().substring(0, 8), "password123", null).id();
+        user = accounts.register("u" + UUID.randomUUID().toString().substring(0, 8), "Password123!", null).id();
         accounts.setGoal(user, "Backend", "Mid-level");
     }
 
@@ -72,7 +72,7 @@ class BurstLimitTest {
         for (int i = 0; i < 3; i++) {
             drills.start(user, "Java", null);
         }
-        UUID other = accounts.register("u" + UUID.randomUUID().toString().substring(0, 8), "password123", null).id();
+        UUID other = accounts.register("u" + UUID.randomUUID().toString().substring(0, 8), "Password123!", null).id();
         accounts.setGoal(other, "Backend", "Junior");
 
         assertThat(drills.start(other, "Java", null).status()).isEqualTo(SessionView.Status.ACTIVE);

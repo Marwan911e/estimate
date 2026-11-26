@@ -20,7 +20,11 @@ public record InterviewFinishedEvent(
         int questionCount,
         List<AnsweredQuestion> answers) {
 
-    /** One question and the answer that counted. {@code passed}: the candidate pressed Pass. */
-    public record AnsweredQuestion(int number, String question, String depth, String difficulty, String answer, boolean passed) {
+    /**
+     * One question and the answer that counted. {@code passed}: the candidate pressed Pass. {@code options}: the
+     * options of a choice question (the answer is the option picked), null for a written question.
+     */
+    public record AnsweredQuestion(int number, String question, String depth, String difficulty, String answer, boolean passed,
+            List<String> options) {
     }
 }

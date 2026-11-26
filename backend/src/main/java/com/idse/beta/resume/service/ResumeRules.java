@@ -1,5 +1,9 @@
 package com.idse.beta.resume.service;
 
+import com.idse.beta.account.service.Goal;
+import com.idse.beta.resume.repository.ResumeClaimEntity;
+import com.idse.beta.resume.repository.ResumeClaimEntity.Verdict;
+
 /** The limits of the Resume Report (PDR-004). */
 public final class ResumeRules {
 
@@ -26,6 +30,20 @@ public final class ResumeRules {
 
     /** Appears only in the hidden resume prompts; a reply containing it leaked them. */
     static final String PROMPT_CANARY = "estimate-canary-7f3a9c";
+
+    /**
+     * The verdict the user sees (PDR-004): confirmed ({@code HOLDS_UP}) or not confirmed ({@code NOT_SHOWN}),
+     * null until evaluated. A "partly" stored before 2026-11-26 counts as confirmed when the level the
+     * answers showed is at least Junior and at most one step below the claimed level.
+     */
+    static Verdict outcome(ResumeClaimEntity claim) {
+        if (claim.getVerdict() != Verdict.PARTLY) {
+            return claim.getVerdict();
+        }
+        int shown = Goal.rank(claim.getAssessedLevel());
+        return shown >= Goal.rank("Junior") && shown >= Goal.rank(claim.getClaimedLevel()) - 1
+                ? Verdict.HOLDS_UP : Verdict.NOT_SHOWN;
+    }
 
     private ResumeRules() {
     }
