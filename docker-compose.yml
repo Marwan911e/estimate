@@ -1,7 +1,36 @@
 services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: estimate
+      POSTGRES_USER: ${DB_USER:-estimate}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-estimate}
+    # Published on localhost only, so `mvn spring-boot:run` can use it during development.
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d estimate"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   backend:
     build: ./backend
     restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    # Settings come from .env in this folder (see .env.example). Never commit .env.
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/estimate
+      DB_USER: ${DB_USER:-estimate}
+      DB_PASSWORD: ${DB_PASSWORD:-estimate}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5-72b}
 
   frontend:
     build: ./frontend
@@ -10,3 +39,6 @@ services:
     depends_on:
       - backend
     restart: unless-stopped
+
+volumes:
+  db-data:

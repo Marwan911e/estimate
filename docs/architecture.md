@@ -1,0 +1,150 @@
+# Architecture
+
+## Layers
+```mermaid
+flowchart LR
+  FE[React frontend] --> C[controller]
+  C --> S[service]
+  S --> R[repository]
+  R --> DB[(PostgreSQL)]
+  C -. DTO .- S
+  S -. Entity .- R
+```
+
+## Current backend (package by feature)
+```mermaid
+flowchart LR
+  FE[React app] -->|"/api/auth, /api/account"| AC[account]
+  FE -->|"/api/topics, /api/sessions"| IN[interview]
+  FE -->|"/api/sessions/{id}/evaluation"| EV[evaluation]
+  FE -->|"/api/skill-card"| SK[skillcard]
+  FE -->|"/api/resume/..."| RS[resume]
+  IN --> AC
+  EV -.->|listens to InterviewFinishedEvent| IN
+  SK --> AC
+  SK --> EV
+  SK --> RS
+  RS --> LC
+  RS --> AC
+  RS --> DB
+  SK --> IN
+  EV --> AC
+  IN --> AS[assessment]
+  EV --> AS
+  EV --> IN
+  AS --> DB
+  IN --> LC[llm.LlmClient]
+  EV --> LC
+  LC --> Q[Qwen2.5 server]
+  AC --> DB[(PostgreSQL)]
+  IN --> DB
+  EV --> DB
+```
+
+## Dual-agent security model
+Agent 1 sees the dialogue only (no rubric). Agent 2 sees the full transcript and the hidden
+rubric and returns JSON that the server validates.
+```mermaid
+sequenceDiagram
+  participant UI as Candidate web UI
+  participant IS as InterviewService
+  participant A1 as Agent 1: Interviewer
+  participant L as transcript_entry (append-only)
+  participant ES as EvaluationService (async)
+  participant A2 as Agent 2: Evaluator
+  UI->>IS: POST /api/sessions/{id}/turn
+  IS->>A1: dialogue + technology + Goal
+  A1-->>IS: ASK, REPEAT or DONE (JSON)
+  IS->>L: append
+  IS-->>UI: next question
+  IS-)ES: InterviewFinishedEvent (after commit)
+  ES->>A2: full transcript + hidden rubric
+  A2-->>ES: result JSON, validated, one retry
+  UI->>ES: GET /api/sessions/{id}/evaluation (polls)
+```
+
+## One turn, three steps (S15)
+The model call holds no database connection and no lock.
+```mermaid
+sequenceDiagram
+  participant C as Controller
+  participant S as InterviewService
+  participant DB as PostgreSQL
+  participant M as Interviewer model
+  C->>S: answer
+  S->>DB: tx 1: check Drill, mark turn in flight, read transcript
+  S->>M: ask (no transaction, no lock)
+  M-->>S: reply
+  S->>DB: tx 2: re-check mark and sequence, append, clear mark
+  Note over S: a second turn meanwhile gets 409
+```
+
+## Running data model
+```mermaid
+erDiagram
+  app_user ||..o{ interview_session : "owner_id (no foreign key)"
+  interview_session ||--o{ transcript_entry : owns
+  interview_session ||--o| evaluation : receives
+```
+
+## Domain model (TDR-006 Option C)
+The slide model's blueprint entities are used at runtime; the running tables replace the other three.
+```mermaid
+erDiagram
+  AssessmentTemplate ||--o{ QuestionDefinition : contains
+  AssessmentTemplate ||..o{ interview_session : "technology = topic (copied: max_turns)"
+  interview_session ||--o{ transcript_entry : owns
+  interview_session ||--o| evaluation : receives
+  AssessmentTemplate {
+    UUID id PK
+    String topic "unique, catalog name"
+    String hiddenRubric "evaluator only, never in a DTO"
+    int maxTurns "8 questions + spare turns"
+  }
+  QuestionDefinition {
+    UUID id PK
+    UUID template_id FK
+    String baseScenario "optional hint for question 1"
+  }
+```
+| Slide entity | Running table |
+|--------------|---------------|
+| AssessmentSession (status, currentTurn) | `interview_session` (status, turns counted from the transcript) |
+| TranscriptLog | `transcript_entry` (append-only trigger on PostgreSQL) |
+| EvaluationScorecard | `evaluation` |
+
+## Resume Report (PDR-004)
+Two model calls per report, no chat. The CV and the answers are untrusted data.
+```mermaid
+sequenceDiagram
+  participant UI as Candidate web UI
+  participant RS as ResumeService
+  participant A as ResumeAgent (model)
+  participant DB as PostgreSQL
+  UI->>RS: POST /api/resume/extract (PDF, in memory)
+  RS-->>UI: text (shown, editable: hidden text becomes visible)
+  UI->>RS: POST /api/resume/reports (confirmed text)
+  RS->>A: CV in tags: every technical claim + 2 questions each
+  A-->>RS: claims (validated, no contact details)
+  RS->>DB: store CV text, claims, questions
+  RS-->>UI: questions
+  UI->>RS: POST .../answers
+  RS-)A: background: CV + claims + answers
+  A-->>RS: verdicts (validated: cite an answered question)
+  RS->>DB: store verdicts
+  UI->>RS: GET .../reports/{id} (polls)
+```
+```mermaid
+erDiagram
+  resume_report ||--o{ resume_claim : contains
+  resume_claim ||--o{ resume_question : asks
+```
+A claim that holds up on a catalog technology feeds the Skill Card (level capped at Mid-level, confidence low); a Drill result always wins.
+
+## Abuse protection
+- `RequestSizeLimitFilter`: bodies over 16 KB get 413 before parsing.
+- Answers: at most 2000 characters, control characters removed, empty rejected.
+- Candidate text reaches the model only inside `<candidate_answer>` tags (tags typed by the candidate are removed); both prompts declare it untrusted data. A reply that quotes the hidden prompt is rejected.
+- CV upload: PDF only (magic bytes), 2 MB, 10 pages, text 100-20,000 characters; 3 reports per user per day; the body limit is 3 MB for the upload and 128 KB for the other resume calls.
+- Burst: 12 model-calling requests per user per minute (`ModelCallLimiter`), 429 before the model is called.
+- Cost: 10 Drills per user per day, turn budget per Drill (`max_turns`), model calls only after the checks pass.

@@ -134,3 +134,22 @@ the result JSON is usable?
 - The FH Dortmund AI turns out to be too limited or unavailable outside the campus. Then another
   provider is needed, which is the reason for the interface.
 - Quizzes are slow because of database round trips. Then consider caching the conversation.
+
+## Implementation status (2026-11-24)
+
+Built so far (this ADR is still Proposed):
+
+- **Server-side Drills in PostgreSQL**, owned by the logged-in user, with an **append-only
+  transcript** ("Previous question" appends a BACK entry instead of editing history).
+- **Dual-agent model:** the *interviewer* agent only sees the dialogue and how to ask; the
+  *evaluator* agent gets the full transcript and the hidden rubric, runs asynchronously after the
+  last answer, and returns JSON. The UI polls `GET /api/sessions/{id}/evaluation`.
+- **Validated results:** `EvaluationValidator` checks levels, confidence, citations, Pass rules;
+  one retry with the list of problems, then FAILED.
+- **Provider behind `LlmClient`**, configured by environment variables (`LLM_*`); tests use a fake.
+- **Prompt-injection defenses:** answers are data in the prompts, messages that are not answers
+  are not counted (REPEAT), the browser cannot send system messages, technologies must come from
+  the catalog, prompts never reach the browser.
+
+Not built yet: daily Drill limits per user, rate limits on login and API, a quota limit at the
+provider, and re-running evaluations that were PENDING during a backend restart.

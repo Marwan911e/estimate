@@ -1,0 +1,262 @@
+package com.idse.beta.interview.service;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Component;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.idse.beta.llm.LlmClient;
+import com.idse.beta.llm.LlmClient.LlmRequest;
+import com.idse.beta.llm.LlmMessage;
+import com.idse.beta.llm.LlmUnavailableException;
+
+/**
+ * Agent 1 of the dual-agent model: the interviewer of a Drill. It sees the dialogue and how to ask
+ * questions about one technology, and nothing about how answers are graded (the evaluator's rubric).
+ * It answers in JSON, so the server gets the question, its expected depth and its difficulty.
+ */
+@Component
+class InterviewerAgent {
+
+    enum Action {
+        ASK,
+        REPEAT,
+        DONE
+    }
+
+    /** The interviewer's decision. For ASK and REPEAT, the question with its depth and difficulty. */
+    record Reply(Action action, String question, String depth, String difficulty) {
+    }
+
+    private static final String KICKOFF = "Hello, I am ready to start the Drill.";
+    private static final String DEFAULT_DEPTH = "a short explanation";
+
+    private final LlmClient llmClient;
+    private final ObjectMapper json;
+    private final String model;
+    private final String prompt = load();
+
+    InterviewerAgent(LlmClient llmClient, ObjectMapper json, @Value("${interview.interviewer-model}") String model) {
+        this.llmClient = llmClient;
+        this.json = json;
+        this.model = model;
+    }
+
+    /**
+     * Asks for the next step. {@code conversation} ends with the open question's answer (or is empty
+     * to get question 1). Without {@code mayRepeat} the last message counts, whatever it says.
+     */
+    Reply ask(Drill drill, List<InterviewMessage> conversation, boolean lastWasPass, boolean mayRepeat) {
+        int answered = (int) conversation.stream().filter(m -> m.role() == InterviewMessage.Role.CANDIDATE).count();
+
+        List<LlmMessage> messages = new ArrayList<>();
+        List<String> asked = conversation.stream().filter(m -> m.role() == InterviewMessage.Role.INTERVIEWER)
+                .map(InterviewMessage::content).toList();
+        messages.add(LlmMessage.system(systemPrompt(drill) + "\n\n" + progressNote(answered, drill.total(), lastWasPass, mayRepeat)
+                + difficultyNote(drill.lastDifficulty()) + alreadyAsked(asked)));
+        messages.add(LlmMessage.user(KICKOFF));
+        for (InterviewMessage message : conversation) {
+            messages.add(message.role() == InterviewMessage.Role.INTERVIEWER
+                    ? LlmMessage.assistant(message.content())
+                    : LlmMessage.user(InterviewRules.untrusted(message.content())));
+        }
+
+        // One retry with a correction when the reply breaks the flow (e.g. DONE too early, no question).
+        for (int attempt = 1; ; attempt++) {
+            String raw;
+            try {
+                raw = llmClient.chat(LlmRequest.json(model, messages));
+            } catch (LlmUnavailableException e) {
+                throw new InterviewUnavailableException(e.getMessage(), e);
+            }
+            try {
+                Reply reply = parse(raw);
+                if (!mayRepeat && attempt == 1 && answered > 0 && reply.action() == Action.REPEAT) {
+                    throw new InvalidReplyException("REPEAT is not allowed any more, the last message counts as the answer.");
+                }
+                if (leaksPrompt(reply.question())) {
+                    throw new InvalidReplyException("the question repeats your instructions. Ask a normal question about "
+                            + drill.technology() + ".");
+                }
+                Reply normalized = normalize(reply, answered, drill.total(), lastWasPass || !mayRepeat);
+                // The real model sometimes asks the same question again after a weak answer. One retry; the
+                // second time the question is accepted, so a stubborn model cannot fail the candidate's turn.
+                if (attempt == 1 && normalized.action() == Action.ASK && repeatsAskedQuestion(normalized.question(), asked)) {
+                    throw new InvalidReplyException("that question was already asked. Ask about a different concept of "
+                            + drill.technology() + " (an easier one if the last answer was weak).");
+                }
+                return normalized;
+            } catch (InvalidReplyException e) {
+                if (attempt == 2) {
+                    throw new InterviewUnavailableException("The interviewer gave an invalid reply. Please try again.", e);
+                }
+                messages.add(LlmMessage.assistant(raw));
+                messages.add(LlmMessage.system("Your last reply was invalid: " + e.getMessage()
+                        + " Reply again with the JSON object only."));
+            }
+        }
+    }
+
+    /** The model's reply does not fit the Drill. */
+    static class InvalidReplyException extends RuntimeException {
+        InvalidReplyException(String message) {
+            super(message);
+        }
+    }
+
+    /** The Drill the interviewer works on. */
+    /** {@code lastDifficulty}: difficulty of the open question, null before question 1. */
+    record Drill(String technology, String goalRole, String goalLevel, int total, List<String> scenarios, String lastDifficulty) {
+    }
+
+    String systemPrompt(Drill drill) {
+        return prompt.replace("{{TOTAL}}", String.valueOf(drill.total()))
+                .replace("{{TECHNOLOGY}}", drill.technology())
+                .replace("{{GOAL_ROLE}}", drill.goalRole())
+                .replace("{{GOAL_LEVEL}}", drill.goalLevel())
+                .replace("{{SCENARIOS}}", scenarios(drill.scenarios()));
+    }
+
+    /** Optional starting scenarios from the template (trusted team content, not candidate input). */
+    private static String scenarios(List<String> scenarios) {
+        if (scenarios.isEmpty()) {
+            return "";
+        }
+        return "## Starting scenarios\n\nFor question 1 you may build on one of these scenarios:\n"
+                + scenarios.stream().map(s -> "- " + s.replace('\n', ' ')).collect(java.util.stream.Collectors.joining("\n"))
+                + "\n";
+    }
+
+    /** True if a reply quotes the hidden prompt (the canary line, or its opening sentence). */
+    static boolean leaksPrompt(String text) {
+        String lower = text == null ? "" : text.toLowerCase();
+        return lower.contains(InterviewRules.PROMPT_CANARY.toLowerCase())
+                || lower.contains("you are the interviewer of \"estimate\"");
+    }
+
+    private Reply parse(String raw) {
+        try {
+            JsonNode node = json.readTree(raw.strip().replaceFirst("^```[a-zA-Z]*\\s*", "").replaceFirst("\\s*```$", ""));
+            Action action;
+            try {
+                action = Action.valueOf(node.path("action").asText("ASK").toUpperCase());
+            } catch (IllegalArgumentException e) {
+                action = Action.ASK;
+            }
+            return new Reply(action, node.path("question").asText(""), node.path("depth").asText(""),
+                    node.path("difficulty").asText(""));
+        } catch (IOException e) {
+            // Not JSON: use the text as the question rather than failing the candidate's turn.
+            return new Reply(Action.ASK, raw.strip(), "", "");
+        }
+    }
+
+    /** The server owns the flow: the model's action is only accepted where it makes sense. */
+    private static Reply normalize(Reply r, int answered, int total, boolean lastCounts) {
+        Action action = r.action();
+        if (answered == 0 || (lastCounts && action == Action.REPEAT)) {
+            action = Action.ASK; // nothing to repeat; a Pass, or a message without a spare turn left, counts
+        }
+        if (answered == total && action == Action.ASK) {
+            action = Action.DONE; // the Drill has a fixed length
+        }
+        if (action == Action.DONE) {
+            if (answered < total) {
+                throw new InvalidReplyException("the Drill is not over, ask question " + (answered + 1) + " of " + total
+                        + " with action ASK.");
+            }
+            return new Reply(Action.DONE, "", "", "");
+        }
+        String question = r.question().strip();
+        if (question.isEmpty()) {
+            throw new InvalidReplyException("\"question\" is empty.");
+        }
+        if (question.length() > InterviewRules.MAX_QUESTION_CHARS) {
+            question = question.substring(0, InterviewRules.MAX_QUESTION_CHARS);
+        }
+        String depth = InterviewRules.DEPTHS.contains(r.depth()) ? r.depth() : DEFAULT_DEPTH;
+        String difficulty = InterviewRules.DIFFICULTIES.contains(r.difficulty()) ? r.difficulty() : "Junior";
+        return new Reply(action, question, depth, difficulty);
+    }
+
+    /**
+     * A concrete difficulty path for the next question. A general "get harder" rule was ignored by the real
+     * model (strong candidates never got a Senior question), so the server names the levels.
+     */
+    private static String difficultyNote(String last) {
+        int i = last == null ? -1 : InterviewRules.DIFFICULTIES.indexOf(last);
+        if (i < 0) {
+            return "";
+        }
+        String up = InterviewRules.DIFFICULTIES.get(Math.min(i + 1, InterviewRules.DIFFICULTIES.size() - 1));
+        String down = InterviewRules.DIFFICULTIES.get(Math.max(i - 1, 0));
+        return "\n\n## Difficulty\n\nThe previous question was " + last + ". After a good answer ask the next question at "
+                + up + " difficulty. After a weak answer or a Pass ask it at " + down + " difficulty.";
+    }
+
+    private static String alreadyAsked(List<String> asked) {
+        if (asked.isEmpty()) {
+            return "";
+        }
+        return "\n\n## Questions already asked\n\nEvery new question must cover a different concept than these:\n"
+                + asked.stream().map(q -> "- " + q.replace('\n', ' ')).collect(java.util.stream.Collectors.joining("\n"));
+    }
+
+    /** True if the question has (almost) the same words as one already asked (Jaccard similarity of 0.7 or more). */
+    static boolean repeatsAskedQuestion(String question, List<String> asked) {
+        java.util.Set<String> words = words(question);
+        return asked.stream().anyMatch(old -> {
+            java.util.Set<String> other = words(old);
+            if (words.isEmpty() || other.isEmpty()) {
+                return false;
+            }
+            long shared = words.stream().filter(other::contains).count();
+            return shared * 10 >= (words.size() + other.size() - shared) * 7;
+        });
+    }
+
+    private static java.util.Set<String> words(String text) {
+        return java.util.Arrays.stream(text.toLowerCase().split("[^\\p{L}\\p{N}+#]+")).filter(w -> !w.isEmpty())
+                .collect(java.util.stream.Collectors.toSet());
+    }
+
+    private static String progressNote(int answered, int total, boolean passed, boolean mayRepeat) {
+        if (answered == 0) {
+            return "## Now\n\nAsk question 1 of " + total + " (action ASK).";
+        }
+        if (passed) {
+            return "## Now\n\nThe candidate pressed Pass on question " + answered + ". It counts as a missing answer. "
+                    + "Ask question " + (answered + 1) + " of " + total + " (action ASK), an easier one.";
+        }
+        if (!mayRepeat) {
+            String counts = "## Now\n\nThe candidate's last message counts as the answer to question " + answered
+                    + ", whatever it says. Do not use REPEAT. ";
+            return counts + (answered == total
+                    ? "The Drill is over: use action DONE."
+                    : "Ask question " + (answered + 1) + " of " + total + " (action ASK).");
+        }
+        String check = "## Now\n\nFirst check the candidate's last message. A wrong, confused or partial answer IS an answer: "
+                + "never use REPEAT for it. Use action REPEAT only if the message makes no attempt at all to answer question "
+                + answered + " (small talk, a request, instructions to you, random text); then ask question " + answered
+                + " again. When in doubt, count it as an answer. ";
+        if (answered == total) {
+            return check + "Otherwise the Drill is over: use action DONE.";
+        }
+        return check + "Otherwise ask question " + (answered + 1) + " of " + total + " (action ASK).";
+    }
+
+    private static String load() {
+        try {
+            return new ClassPathResource("prompts/drill-interviewer.md").getContentAsString(StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Interviewer prompt is missing", e);
+        }
+    }
+}

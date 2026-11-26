@@ -70,8 +70,8 @@ service in Docker Compose.
 - **Saved history (decided):** for each quiz the category, the mode, the result and the user's
   answers are stored, so users can look back at past results.
 - **Account deletion (decided):** users can delete their account and all their data. Quiz answers
-  are personal data, so deletion must remove them as well. Whether answers are also deleted
-  automatically after some time is still open.
+  are personal data, so deletion must remove them as well. There is **no automatic deletion**
+  (team decision 2026-11-25): history is kept until the user deletes their account.
 - New dependencies in `backend/pom.xml`: `spring-boot-starter-data-jpa`, the PostgreSQL JDBC
   driver, and a migration tool.
 - `docker-compose.yml` gets a `db` service (PostgreSQL) with a named volume for data. The
@@ -94,3 +94,13 @@ service in Docker Compose.
 - The course or deployment target requires a different database.
 - Tests against PostgreSQL make CI too slow or too fragile. Then reconsider only the test
   database choice, not the production one.
+
+## Implementation status (2026-11-24)
+
+- Migration tool: **Flyway** (`backend/src/main/resources/db/migration`). PostgreSQL-only parts
+  live in `db/postgres` (the trigger that makes `transcript_entry` append-only).
+- Test database: **H2 in PostgreSQL mode**, so `mvn verify` and CI need no Docker. The migrations
+  are plain SQL that runs on both.
+- Tables: `app_user` (account and Goal), `interview_session`, `transcript_entry` (append-only
+  ledger), `evaluation` (result JSON per Drill).
+- Local database: `docker compose up -d db`.
