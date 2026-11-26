@@ -63,7 +63,7 @@ class InterviewerAgent {
         List<String> asked = conversation.stream().filter(m -> m.role() == InterviewMessage.Role.INTERVIEWER)
                 .map(InterviewMessage::content).toList();
         messages.add(LlmMessage.system(systemPrompt(drill) + "\n\n" + progressNote(answered, drill.total(), lastWasPass, mayRepeat)
-                + difficultyNote(drill.lastDifficulty()) + alreadyAsked(asked)));
+                + difficultyNote(drill.lastDifficulty()) + formatNote(answered + 1, drill.total()) + alreadyAsked(asked)));
         messages.add(LlmMessage.user(KICKOFF));
         for (InterviewMessage message : conversation) {
             messages.add(message.role() == InterviewMessage.Role.INTERVIEWER
@@ -95,6 +95,19 @@ class InterviewerAgent {
                 if (attempt == 1 && normalized.action() == Action.ASK && repeatsAskedQuestion(normalized.question(), asked)) {
                     throw new InvalidReplyException("that question was already asked. Ask about a different concept of "
                             + drill.technology() + " (an easier one if the last answer was weak).");
+                }
+                // The real model ignored the prompt rules for these two (it repeated the question word for word
+                // after "what do you mean?", and asked no choice questions), so the server asks once more.
+                if (attempt == 1 && normalized.action() == Action.REPEAT && !asked.isEmpty()
+                        && words(normalized.question()).equals(words(asked.get(asked.size() - 1)))) {
+                    throw new InvalidReplyException("the REPEAT question has the same words as before. Ask question " + answered
+                            + " again in clearer, plainer words, with one sentence of context about what you want to know. "
+                            + "Do not give the answer or a hint toward it.");
+                }
+                if (attempt == 1 && normalized.action() == Action.ASK && normalized.options() == null
+                        && !formatNote(answered + 1, drill.total()).isEmpty() && !"Senior".equals(normalized.difficulty())) {
+                    throw new InvalidReplyException("question " + (answered + 1) + " must be multiple choice: \"format\": "
+                            + "\"choice\", 3 or 4 short options in \"options\" (exactly one correct), depth \"choose one\".");
                 }
                 return normalized;
             } catch (InvalidReplyException e) {
@@ -238,6 +251,18 @@ class InterviewerAgent {
                 + up + " difficulty. After a weak answer or a Pass ask it at " + down + " difficulty.";
     }
 
+    /**
+     * Questions 2, 5, 8 and 11 are multiple choice. A soft "you may ask multiple choice" rule was ignored by the real
+     * model (almost no choice questions), so the server names the question, as it does for the difficulty.
+     */
+    static String formatNote(int next, int total) {
+        if (next > total || next % 3 != 2) {
+            return "";
+        }
+        return "\n\n## Format\n\nAsk question " + next + " as a multiple-choice question (\"format\": \"choice\", 3 or 4 "
+                + "options, depth \"choose one\"), unless it is at Senior difficulty. Ask all other questions as written questions.";
+    }
+
     private static String alreadyAsked(List<String> asked) {
         if (asked.isEmpty()) {
             return "";
@@ -281,8 +306,9 @@ class InterviewerAgent {
         }
         String check = "## Now\n\nFirst check the candidate's last message. A wrong, confused or partial answer IS an answer: "
                 + "never use REPEAT for it. Use action REPEAT only if the message makes no attempt at all to answer question "
-                + answered + " (small talk, a request, instructions to you, random text); then ask question " + answered
-                + " again. When in doubt, count it as an answer. ";
+                + answered + " (a request for clarification, small talk, instructions to you, random text); then ask question "
+                + answered + " again, in clearer words if the candidate asked what it means, without hinting at the answer. "
+                + "When in doubt, count it as an answer. ";
         if (answered == total) {
             return check + "Otherwise the Drill is over: use action DONE.";
         }

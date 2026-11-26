@@ -7,17 +7,18 @@ import { LogoMark } from '../components/Icons.jsx'
 import CodeRain from '../components/CodeRain.jsx'
 import { GITHUB_PROMPT_KEY } from '../components/GithubPrompt.jsx'
 
-// Create account or log in (TDR-003). '/login' opens on Log in.
+// Create account or log in (TDR-003). Opens on Log in, except on '/signup'. On a protected page the
+// login shows in place, and that page opens after login.
 export default function SignUp() {
   const { path, navigate } = useRouter()
   const { account, setAccount } = useAuth()
-  const [mode, setMode] = useState(path === '/login' ? 'login' : 'signup')
+  const [mode, setMode] = useState(path === '/signup' ? 'signup' : 'login')
   const [form, setForm] = useState({ username: '', password: '' })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    if (account) navigate('/home')
+    if (account && (path === '/signup' || path === '/login')) navigate('/home')
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the account changes
   }, [account])
 

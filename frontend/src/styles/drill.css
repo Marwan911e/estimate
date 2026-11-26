@@ -350,6 +350,10 @@
   gap: 22px;
   padding: 28px 0 24px;
 }
+/* Scroll past the sticky composer: the browser stops at the bottom of the page. */
+.drl__end {
+  scroll-margin-bottom: 50vh;
+}
 .drl__ai {
   display: flex;
   gap: 12px;

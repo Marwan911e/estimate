@@ -167,7 +167,7 @@ export default function Drill() {
             {error}
           </p>
         )}
-        <div ref={end} />
+        <div ref={end} className="drl__end" />
       </div>
 
       <div className="drl__composer">

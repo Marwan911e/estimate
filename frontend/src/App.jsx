@@ -44,7 +44,7 @@ function Screen() {
     )
   }
   if (!account && !route.public) {
-    route = routes['/'] // log in first
+    route = routes['/login'] // log in first, then this page opens
   }
   const Page = route.page
   const Layout = route.layout

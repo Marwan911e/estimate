@@ -236,8 +236,9 @@ class InterviewFlowTest {
         }
 
         assertThat(s.status()).isEqualTo(SessionView.Status.FINISHED);
-        // first question + one per answer + one per spare turn
-        assertThat(llm.interviewerRequests()).hasSize(1 + InterviewRules.DEFAULT_QUESTIONS + SPARE_TURNS);
+        // first question + one per answer + one per spare turn + one retry for each written reply to a choice
+        // question (2, 5 and 8: the fake model only writes written questions)
+        assertThat(llm.interviewerRequests()).hasSize(1 + InterviewRules.DEFAULT_QUESTIONS + SPARE_TURNS + 3);
     }
 
     /** Uses all 6 spare turns: two repeats on each of questions 1-3, which are then answered. Question 4 is open. */
@@ -245,7 +246,7 @@ class InterviewFlowTest {
         UUID id = drills.start(user, "Java", null).id();
         for (int question = 1; question <= 3; question++) {
             for (int i = 0; i < InterviewRules.MAX_REPEATS_PER_QUESTION; i++) {
-                llm.interviewerReplies.add(interviewer("REPEAT", "Please answer: what is the JVM?"));
+                llm.interviewerReplies.add(interviewer("REPEAT", "Please answer, in other words (" + i + "): what is the JVM?"));
                 drills.answer(user, id, "What is the weather?", false);
             }
             drills.answer(user, id, "A real answer " + question, false);
@@ -301,7 +302,9 @@ class InterviewFlowTest {
         "[\"final\",\"static\",\"x121\"]" })
     void unusableOptionsTurnTheQuestionIntoAWrittenOne(String options) {
         SessionView s = drills.start(user, "Java", null);
-        llm.interviewerReplies.add(CHOICE.replaceFirst("\\[.*?]", options.replace("x121", "x".repeat(121))));
+        String unusable = CHOICE.replaceFirst("\\[.*?]", options.replace("x121", "x".repeat(121)));
+        llm.interviewerReplies.add(unusable);
+        llm.interviewerReplies.add(unusable); // question 2 must be a choice question: the server asks once more
 
         s = drills.answer(user, s.id(), "Answer 1", false);
 

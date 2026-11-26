@@ -191,8 +191,8 @@ class DrillSafetyTest {
 
         assertThatThrownBy(() -> drills.answer(user, s.id(), "x".repeat(InterviewRules.MAX_ANSWER_CHARS + 1), false))
                 .isInstanceOf(InvalidInterviewException.class).hasMessageContaining("at most");
+        assertThat(llm.interviewerRequests()).hasSize(calls);
         assertThat(drills.answer(user, s.id(), "x".repeat(InterviewRules.MAX_ANSWER_CHARS), false).answered()).isEqualTo(1);
-        assertThat(llm.interviewerRequests()).hasSize(calls + 1);
     }
 
     @Test
